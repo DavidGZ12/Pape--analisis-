@@ -13,7 +13,8 @@ test("complete demo purchase, sale, expense, price change, and persistence flow"
   await page.getByRole("button", { name: "Agregar producto" }).click();
 
   await page.getByRole("button", { name: "Compras y precios" }).click();
-  await page.getByLabel("Producto", { exact: true }).selectOption({ index: 1 });
+  await expect(page.getByRole("heading", { name: "Registrar compra de mercancía" })).toBeVisible();
+  await page.getByTestId("purchase-product").selectOption({ index: 1 });
   await page.getByLabel("Cantidad").fill("100");
   await page.getByLabel("Costo unitario").fill("10");
   await page.getByRole("button", { name: "Registrar compra" }).click();
