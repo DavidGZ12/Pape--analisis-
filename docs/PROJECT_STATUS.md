@@ -1,42 +1,45 @@
 # Estado del proyecto
 
-**Última actualización:** 2026-12-03  
-**Fase:** 1 — base inicial, sistema visual demo y esquema SQL preliminar.  
+**Actualización:** 2026-12-03  
+**Etapa trabajada:** preparación de validación, cálculo financiero inicial y endurecimiento preliminar del esquema.  
 **Repositorio exclusivo:** https://github.com/DavidGZ12/Pape--analisis-
 
-## Avances comprobables
-- Se verificó que el repositorio estaba vacío y público.
-- Se creó una estructura inicial de Next.js + TypeScript y una pantalla responsive con navegación, búsqueda local y señalización visible del modo demostración.
-- Se añadieron instrucciones maestras en `AGENTS.md`, archivos de configuración y `.env.example` sin secretos.
-- Se añadió migración SQL inicial para perfiles, categorías, proveedores, productos, ventas, líneas, movimientos, finanzas y sesiones de caja.
-- La migración habilita RLS, pero sus políticas CRUD son provisionales y demasiado amplias para producción; no usar datos reales hasta reemplazarlas por autorización por rol y probar la seguridad.
-- La lista inicial de dependencias está en `package.json`; aún no se instalaron ni resolvieron en lockfile.
-- No se conectó Supabase y no hay credenciales configuradas.
-- No se ejecutaron pruebas, build, análisis de accesibilidad ni escáneres en este entorno de edición remota.
+## Inspección y ejecución
+- Se leyó `AGENTS.md`, `docs/PROJECT_STATUS.md` y todos los archivos del árbol del repositorio antes de editar.
+- Entorno disponible: Node.js v24.21.0 y npm 11.19.0.
+- Se clonó el repositorio en una carpeta temporal dentro del espacio de trabajo para intentar instalación. `npm install` no terminó y se detuvo tras permanecer sin progreso visible; el caché npm reportó cero paquetes. No hay evidencia de descarga, instalación ni lockfile.
+- No se ejecutaron typecheck, lint, build, Vitest, Playwright, npm audit, Trivy ni Gitleaks. No se afirma que compilen o pasen.
+- Se añadió GitHub Actions para Node 22 que intentará instalar dependencias y ejecutar typecheck, lint, pruebas unitarias, build, un smoke test de Playwright y `npm audit`. Su resultado queda pendiente de una ejecución real de Actions.
 
-## Dependencias propuestas
-Next.js 15, React 19, Tailwind CSS 3, Supabase JS/SSR, Lucide React, Apache ECharts, ExcelJS, Decimal.js, Zod, React Hook Form, date-fns, Vitest, Playwright, ESLint, Prettier y TypeScript. Se deberá verificar resolución y estabilidad en una máquina con Node antes de congelar versiones y lockfile.
+## Avances realizados
+- Configuración ESLint flat, Prettier, Vitest y Playwright.
+- Cálculos de precio con Decimal.js: ganancia sobre costo, margen sobre venta y costo promedio ponderado; se añadieron pruebas unitarias para casos de 50% y promedio ponderado.
+- Smoke test E2E para comprobar que dashboard indique demo y exponga el botón Nueva venta.
+- Migración inicial actualizada a roles `owner`, `admin`, `cashier`.
+- Segunda migración elimina políticas abiertas y limita lecturas/escrituras según rol. Vendedores pueden leer catálogo y ventas propias; costos/inventario/finanzas/configuración quedan restringidos. No hay RPC de ventas todavía, por lo que ninguna operación real de POS debe habilitarse.
+- Esquema ampliado con compras y partidas, servicios, devoluciones, métodos de pago, historial de precios y bitácora de auditoría.
+- Auditoría preliminar de skills en `docs/SKILLS_AUDIT.md`. No se copió ni instaló contenido externo.
 
-## Referencias consultadas
-Se consultaron metadatos públicos de los repositorios de referencia. Esto confirma existencia y algunos metadatos generales, pero no equivale a auditoría de código, licencia de cada archivo ni inspección de cada skill. No se copió ni instaló contenido externo.
-- `openaccountant/skills`: MIT declarada; revisar el SKILL financiero específico y su contenido antes de adoptarlo.
-- `anthropics/skills`: API del repositorio sin licencia declarada; no copiar hasta comprobar licencias aplicables.
-- `openai/skills`, `addyosmani/agent-skills`, `vercel-labs/agent-skills`, `iCodeCraft/anti-slop`, `cursor/plugins` y `glichtenthal/the-quorum`: licencia/contenidos de las skills candidatas pendientes de inspección.
-- `microsoft/playwright`, `apache/echarts`, `exceljs/exceljs`, `aquasecurity/trivy` y `gitleaks/gitleaks`: herramientas/referencias técnicas. Se deben confirmar licencias y versiones exactas al instalarlas.
+## Dependencias y lockfile
+La lista está en `package.json`, incluyendo Next/React/TypeScript, Supabase, Decimal.js, ECharts, ExcelJS, Lucide, Zod, React Hook Form, ESLint, Prettier, Vitest y Playwright. El lockfile no existe y las versiones no están resueltas ni auditadas en este entorno. TanStack Table/shadcn no están integrados todavía; Serwist no se seleccionó porque no se ha comprobado compatibilidad.
 
-## Limitaciones y riesgos actuales
-- La página es una interfaz demostrativa con datos escritos en el código; no es POS ni administra existencias reales.
-- Los controles de módulos cambian el título, pero todavía no implementan esos módulos.
-- La búsqueda opera sobre un arreglo local; la gráfica es estática.
-- El logotipo adjunto todavía no se agregó como archivo de marca.
-- No hay autenticación implementada, conexión/persistencia Supabase, función transaccional de venta, exportación Excel ni pruebas.
-- La migración SQL aún no se ha aplicado a Supabase ni ejecutado/validado.
-- Las fuentes Google Fonts usan conexión externa.
-- Sin Node/npm en un entorno de ejecución, no se puede confirmar compilación ni compatibilidad efectiva.
+## Funcionalidad que aún es demo o pendiente
+- El dashboard y navegación continúan usando datos estáticos locales. Los módulos aún no tienen pantallas funcionales independientes.
+- No existe autenticación ni conexión Supabase en la aplicación.
+- Faltan RPC transaccionales idempotentes de venta, compra, cancelación, devolución y movimientos simultáneos de stock.
+- Faltan triggers de auditoría, historial de costos, cierre financiero y pantallas de productos, carrito, compra, caja, informes y configuración.
+- La migración no se ha aplicado ni ejecutado contra PostgreSQL/Supabase.
+- El logo recibido visualmente no está almacenado como archivo del repo.
+- La auditoría de skills es parcial: anti-slop no fue recuperable en la consulta; faltan revisar licencias/archivos específicos restantes y fijar SHA exactos. Ver `docs/SKILLS_AUDIT.md`.
 
-## Próximos pasos
-1. Instalar dependencias en un entorno Node, generar lockfile, resolver lint/typecheck y build; documentar resultados reales.
-2. Auditar licencias, README y contenido de skills candidatas con versión/commit exacto antes de incorporarlas.
-3. Revisar esquema SQL, endurecer políticas RLS y diseñar RPC transaccionales para ventas, inventario, devoluciones y caja.
-4. Implementar por módulos con pruebas unitarias/e2e para dinero, costos, stock y permisos.
-5. Agregar el archivo digital original del logo cuando esté disponible en el repositorio.
+## Bloqueos y riesgos
+- La instalación npm no progresó en este entorno y no generó `package-lock.json`; CI de GitHub se preparó como verificación alternativa, aún sin evidencia de ejecución.
+- Las políticas RLS ahora son más restrictivas, pero no se han sometido a prueba en Supabase. Aún no se autoriza conectar datos reales.
+- No se debe operar el POS ni considerar el sistema listo para producción hasta revisar resultados CI, aplicar migraciones en una instancia de prueba y validar RPC, roles, simultaneidad, cálculos y respaldos.
+
+## Siguientes entregas por orden
+1. Revisar el primer resultado real de CI; corregir errores; cuando la instalación sea posible, generar y confirmar `package-lock.json`.
+2. Completar auditoría de licencias/skills y registrar hashes de commit.
+3. Añadir pruebas de acceso/DB y ejecutar migraciones en Supabase de prueba.
+4. Implementar RPC transaccionales e idempotentes de venta/devolución/compra y probar concurrencia.
+5. Implementar POS e inventario en pantallas separadas; después compras/precios, finanzas/caja, informes e Insights con datos de base real.
