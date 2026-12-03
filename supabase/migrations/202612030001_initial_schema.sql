@@ -2,7 +2,7 @@
 -- Ejecutar únicamente en un proyecto Supabase dedicado a esta aplicación.
 create extension if not exists pgcrypto;
 
-create type public.app_role as enum ('owner', 'manager', 'cashier');
+create type public.app_role as enum ('owner', 'admin', 'cashier');
 create type public.stock_movement_kind as enum ('purchase', 'sale', 'return', 'adjustment', 'waste', 'damage');
 create type public.financial_entry_kind as enum ('operating_expense', 'other_income', 'capital_contribution', 'owner_withdrawal', 'equipment_investment');
 
