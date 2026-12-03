@@ -49,4 +49,5 @@ test("complete demo purchase, sale, expense, price change, and persistence flow"
   await expect(page.getByText("$15.00").first()).toBeVisible();
   await page.getByRole("button", { name: "Inventario" }).click();
   await expect(page.getByText("90", { exact: true })).toBeVisible();
+  await expect(page.getByText("Venta · Lápiz HB", { exact: false })).toBeVisible();
 });
