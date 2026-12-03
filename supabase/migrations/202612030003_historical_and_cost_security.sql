@@ -1,0 +1,57 @@
+-- Security correction: protect cost data, role ownership, and historical records.
+-- Safe for pre-production. Do not edit prior migrations.
+
+-- Cost/margin is separated from the seller-readable catalog. The sales line retains
+-- unit_cost as an immutable snapshot, but sellers have no row policy for sale_items.
+create table public.product_costs (
+  product_id uuid primary key references public.products(id) on delete cascade,
+  average_cost numeric(14,4) not null default 0 check (average_cost >= 0 and average_cost <= 999999999999.9999),
+  updated_at timestamptz not null default now()
+);
+alter table public.product_costs enable row level security;
+create policy "product costs admin only" on public.product_costs for all to authenticated
+  using (public.is_owner_or_admin()) with check (public.is_owner_or_admin());
+
+alter table public.products drop column if exists cost;
+
+-- A role change to owner may only be performed by an existing owner.
+create or replace function public.protect_profile_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare actor_role public.app_role;
+begin
+  select role into actor_role from public.profiles where id = auth.uid();
+  if tg_op = 'INSERT' then
+    if new.role = 'owner' and actor_role is distinct from 'owner' then
+      raise exception 'Only an owner can create another owner';
+    end if;
+  elsif new.role is distinct from old.role then
+    if actor_role is distinct from 'owner' then
+      raise exception 'Only an owner can change profile roles';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.protect_profile_role() from public, anon, authenticated;
+create trigger protect_profile_role_before_write
+  before insert or update of role on public.profiles
+  for each row execute function public.protect_profile_role();
+
+-- A seller can read own sale headers but cannot read line snapshots containing
+-- historical unit costs. No client may directly insert/update/delete sale history.
+drop policy if exists "sales manage admin" on public.sales;
+drop policy if exists "sale items manage admin" on public.sale_items;
+drop policy if exists "sale items read own or admin" on public.sale_items;
+
+-- Helper functions are intentionally callable only by logged-in users; never by anon.
+revoke all on function public.current_app_role() from public, anon;
+revoke all on function public.is_owner_or_admin() from public, anon;
+grant execute on function public.current_app_role() to authenticated;
+grant execute on function public.is_owner_or_admin() to authenticated;
+
+-- Default PostgreSQL function execute is public. New privileged RPCs must revoke
+-- PUBLIC/anon execute in their own migration and grant only authenticated roles.
