@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("complete demo purchase, sale, expense, price change, and persistence flow", async ({ page }) => {
   await page.goto("/");
+  await page.waitForFunction(() => document.documentElement.dataset.demoHydrated === "true");
   await expect(page.getByRole("heading", { name: "Resumen de operaciones" })).toBeVisible();
   await page.getByRole("button", { name: "Inventario" }).click();
   await expect(page.getByRole("heading", { name: "Alta de producto" })).toBeVisible();
