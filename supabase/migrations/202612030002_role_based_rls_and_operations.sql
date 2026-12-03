@@ -1,6 +1,4 @@
 -- Replace permissive bootstrap policies with role-aware policies.
-alter type public.app_role add value if not exists 'admin';
-
 create or replace function public.current_app_role()
 returns public.app_role
 language sql
