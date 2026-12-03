@@ -1,0 +1,24 @@
+# Auditoría de skills y repositorios
+
+**Fecha de consulta:** 2026-12-03  
+**Resultado:** no se copió ni instaló ninguna skill externa. Se revisaron metadatos del repositorio y el contenido de las skills candidatas enumeradas abajo. Los repositorios `main` son mutables; todavía no se fijaron commits porque no se incorporó código de ellos.
+
+## Hallazgos
+
+| Fuente/candidato | Licencia visible | Utilidad para Papelería | Decisión |
+|---|---|---|---|
+| `anthropics/skills` — `skills/xlsx` | El encabezado remite a `skills/xlsx/LICENSE.txt`; el repositorio no declara licencia en metadatos. Falta validar texto exacto de términos del subdirectorio. | Está enfocada a tareas de edición de hojas de cálculo con Python/openpyxl/pandas. No coincide con la app web y la dependencia ExcelJS ya cubre exportación desde Node. | No incorporar. Consultar licencia exacta antes de reutilizar scripts en futuras tareas Excel. |
+| `openai/skills` — `playwright` | El repo no declara licencia en metadatos y el archivo de skill no declara licencia propia. | Está orientada al uso CLI interactivo y desaconseja usar Playwright Test salvo petición explícita. Este proyecto sí requiere pruebas automatizadas. | No incorporar la skill; se utiliza `@playwright/test` como dependencia de pruebas, sin copiar la skill. |
+| `openai/skills` — skills de seguridad | Licencia de repositorio/archivo pendiente. | Podrían servir como checklist, pero no son necesarias para implementar autorización de forma verificable. | No copiar. Mantener controles y pruebas dentro del proyecto. |
+| `vercel-labs/agent-skills` — `react-best-practices` | MIT declarada en el encabezado; versión de skill `1.0.0`. | Recomendaciones de rendimiento React/Next pertinentes; es una guía, no código de aplicación. | Referencia útil; no copiar contenido. Puede orientar una futura revisión de rendimiento. |
+| `addyosmani/agent-skills` — `security-and-hardening`, `incremental-implementation` | MIT declarada en el repositorio. Las skills consultadas recomiendan modelado de amenazas, seguridad desde diseño e incrementos probables. | Relevantes como proceso, pero las instrucciones del proyecto ya exigen seguridad, verificación y avance por etapas. | No incorporar archivos duplicados. Se conserva la disciplina equivalente en `AGENTS.md`. |
+| `openaccountant/skills` — `profit-loss`, `break-even-calc` | MIT declarada en el repositorio. | Las fórmulas conceptuales de resultados y punto de equilibrio son relevantes, pero las skills dependen de herramientas Wilson y mezclan clasificación contable con categorías del usuario. No son ejecutables aquí y no se deben asumir como fuente de datos. | No incorporar; definir fórmulas propias sobre movimientos reales y validar con pruebas. |
+| `glichtenthal/the-quorum` | MIT declarada en el repositorio. | La skill solo debe invocarse cuando el usuario convoca explícitamente The Quorum; no aporta funcionalidad a la aplicación. | No incorporar. |
+| `iCodeCraft/anti-slop` | No se pudieron recuperar metadatos/árbol de archivos en esta consulta. | Candidatos mencionados previamente (kill-slop, security-review y pr-hygiene) no están auditados en contenido, licencia ni versión. | Pendiente; no ejecutar ni incorporar hasta inspección efectiva. |
+| `microsoft/playwright` | Apache-2.0 declarada en metadatos del repositorio. | Framework de pruebas de navegador. La app usa `@playwright/test` de su ecosistema para un smoke test. | Dependencia de desarrollo; la versión instalada sigue sin comprobarse y no hay lockfile. |
+
+## Seguridad y control de cadena de suministro
+- No se ejecutaron scripts externos ni herramientas Trivy/Gitleaks.
+- Los metadatos de licencia del repositorio no garantizan que cada archivo, skill o script tenga el mismo permiso de reutilización.
+- Antes de copiar una skill se debe registrar URL, ruta, commit SHA, licencia aplicable y lista de archivos revisados.
+- La revisión de dependencias y vulnerabilidades está pendiente de que la instalación pueda completarse y corra CI.
