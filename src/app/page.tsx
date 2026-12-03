@@ -1,7 +1,7 @@
 "use client";
 
 import Decimal from "decimal.js";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowDown, ArrowUp, BarChart3, Boxes, CircleDollarSign, CreditCard, LayoutDashboard, PackagePlus, Search, ShoppingCart, Wallet, type LucideIcon } from "lucide-react";
 
 type Product={id:string;sku:string;name:string;category:string;barcode:string;image:string;stock:number;cost:string;price:string;minimum:number;favorite:boolean};
@@ -42,6 +42,7 @@ const today=()=>new Date().toISOString();
 const nav=[["Dashboard",LayoutDashboard],["Punto de venta",ShoppingCart],["Inventario",Boxes],["Compras y precios",PackagePlus],["Ingresos y gastos",CircleDollarSign],["Reportes",BarChart3]] as const;
 
 export default function Home(){
+ useEffect(()=>{document.documentElement.dataset.demoHydrated="true";return ()=>{delete document.documentElement.dataset.demoHydrated}},[]);
  const data=useSyncExternalStore(subscribeDemo,getDemoSnapshot,()=>empty),[tab,setTab]=useState("Dashboard"),[q,setQ]=useState(""),[notice,setNotice]=useState("");
  const [name,setName]=useState(""),[category,setCategory]=useState("Papelería"),[barcode,setBarcode]=useState(""),[price,setPrice]=useState("15"),[cost,setCost]=useState("10"),[minimum,setMinimum]=useState("5");
  const [selected,setSelected]=useState<Record<string,number>>({}),[payment,setPayment]=useState("Efectivo"),[tendered,setTendered]=useState("");
