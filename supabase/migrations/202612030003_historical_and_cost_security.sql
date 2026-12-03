@@ -8,6 +8,17 @@ create table public.product_costs (
   average_cost numeric(14,4) not null default 0 check (average_cost >= 0 and average_cost <= 999999999999.9999),
   updated_at timestamptz not null default now()
 );
+-- Copy historical cost data before dropping the legacy column.
+do $migration$
+begin
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='products' and column_name='cost') then
+    insert into public.product_costs(product_id, average_cost)
+      select id, cost from public.products
+      on conflict (product_id) do update set average_cost=excluded.average_cost;
+  end if;
+end;
+$migration$;
+
 alter table public.product_costs enable row level security;
 create policy "product costs admin only" on public.product_costs for all to authenticated
   using (public.is_owner_or_admin()) with check (public.is_owner_or_admin());
@@ -25,6 +36,10 @@ declare actor_role public.app_role;
 begin
   select role into actor_role from public.profiles where id = auth.uid();
   if tg_op = 'INSERT' then
+    if new.role = 'owner' and current_setting('request.jwt.claim.role', true) = 'service_role'
+       and not exists (select 1 from public.profiles where role = 'owner') then
+      return new;
+    end if;
     if new.role = 'owner' and actor_role is distinct from 'owner' then
       raise exception 'Only an owner can create another owner';
     end if;
@@ -37,6 +52,28 @@ begin
 end;
 $$;
 revoke all on function public.protect_profile_role() from public, anon, authenticated;
+create or replace function public.bootstrap_first_owner(target_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+begin
+  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+    raise exception 'Only the Supabase service role may bootstrap the first owner';
+  end if;
+  if exists (select 1 from public.profiles where role = 'owner') then
+    raise exception 'An owner is already configured';
+  end if;
+  if not exists (select 1 from auth.users where id = target_user) then
+    raise exception 'Target auth user does not exist';
+  end if;
+  insert into public.profiles(id, display_name, role) values (target_user, 'Owner', 'owner');
+end;
+$;
+revoke all on function public.bootstrap_first_owner(uuid) from public, anon, authenticated;
+grant execute on function public.bootstrap_first_owner(uuid) to service_role;
+
 create trigger protect_profile_role_before_write
   before insert or update of role on public.profiles
   for each row execute function public.protect_profile_role();
@@ -46,6 +83,7 @@ create trigger protect_profile_role_before_write
 drop policy if exists "sales manage admin" on public.sales;
 drop policy if exists "sale items manage admin" on public.sale_items;
 drop policy if exists "sale items read own or admin" on public.sale_items;
+create policy "sale items admin read" on public.sale_items for select to authenticated using (public.is_owner_or_admin());
 
 -- Helper functions are intentionally callable only by logged-in users; never by anon.
 revoke all on function public.current_app_role() from public, anon;
