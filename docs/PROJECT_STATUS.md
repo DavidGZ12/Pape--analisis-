@@ -1,38 +1,42 @@
 # Estado del proyecto
 
 **Última actualización:** 2026-12-03  
-**Fase:** 1 — base inicial y sistema visual demostrativo.  
+**Fase:** 1 — base inicial, sistema visual demo y esquema SQL preliminar.  
 **Repositorio exclusivo:** https://github.com/DavidGZ12/Pape--analisis-
 
 ## Avances comprobables
 - Se verificó que el repositorio estaba vacío y público.
-- Se creó una primera estructura de Next.js + TypeScript y una pantalla inicial responsive con navegación, búsqueda local y señalización visible de modo demostración.
-- Se preparó una lista inicial de dependencias previstas en `package.json`; aún no se instalaron ni resolvieron en lockfile.
+- Se creó una estructura inicial de Next.js + TypeScript y una pantalla responsive con navegación, búsqueda local y señalización visible del modo demostración.
+- Se añadieron instrucciones maestras en `AGENTS.md`, archivos de configuración y `.env.example` sin secretos.
+- Se añadió migración SQL inicial para perfiles, categorías, proveedores, productos, ventas, líneas, movimientos, finanzas y sesiones de caja.
+- La migración habilita RLS, pero sus políticas CRUD son provisionales y demasiado amplias para producción; no usar datos reales hasta reemplazarlas por autorización por rol y probar la seguridad.
+- La lista inicial de dependencias está en `package.json`; aún no se instalaron ni resolvieron en lockfile.
 - No se conectó Supabase y no hay credenciales configuradas.
 - No se ejecutaron pruebas, build, análisis de accesibilidad ni escáneres en este entorno de edición remota.
 
 ## Dependencias propuestas
 Next.js 15, React 19, Tailwind CSS 3, Supabase JS/SSR, Lucide React, Apache ECharts, ExcelJS, Decimal.js, Zod, React Hook Form, date-fns, Vitest, Playwright, ESLint, Prettier y TypeScript. Se deberá verificar resolución y estabilidad en una máquina con Node antes de congelar versiones y lockfile.
 
-## Referencias revisadas
-Se consultaron metadatos públicos del repositorio de las referencias listadas en la orden. Esto verifica existencia y metadatos generales, pero no equivale a auditoría del código o de cada skill. No se copió ni instaló contenido externo. Siguiente paso: inspeccionar README, licencia, manifiestos y contenido exacto de skills candidatas antes de incorporar cualquiera.
-- openaccountant/skills: licencia MIT declarada; skills financieras; requiere inspección individual antes de seleccionar.
-- anthropics/skills: repositorio público; API no declara una licencia de repositorio; no copiar contenido sin revisar archivos/licencias aplicables.
-- openai/skills, addyosmani/agent-skills, vercel-labs/agent-skills, iCodeCraft/anti-slop, cursor/plugins y glichtenthal/the-quorum: repositorios indicados; inspección de licencias/contenidos pendientes.
-- microsoft/playwright, apache/echarts, exceljs/exceljs, aquasecurity/trivy y gitleaks/gitleaks: herramientas/referencias técnicas, no skills para copiar. Confirmar versiones y licencias de la versión que se instale.
+## Referencias consultadas
+Se consultaron metadatos públicos de los repositorios de referencia. Esto confirma existencia y algunos metadatos generales, pero no equivale a auditoría de código, licencia de cada archivo ni inspección de cada skill. No se copió ni instaló contenido externo.
+- `openaccountant/skills`: MIT declarada; revisar el SKILL financiero específico y su contenido antes de adoptarlo.
+- `anthropics/skills`: API del repositorio sin licencia declarada; no copiar hasta comprobar licencias aplicables.
+- `openai/skills`, `addyosmani/agent-skills`, `vercel-labs/agent-skills`, `iCodeCraft/anti-slop`, `cursor/plugins` y `glichtenthal/the-quorum`: licencia/contenidos de las skills candidatas pendientes de inspección.
+- `microsoft/playwright`, `apache/echarts`, `exceljs/exceljs`, `aquasecurity/trivy` y `gitleaks/gitleaks`: herramientas/referencias técnicas. Se deben confirmar licencias y versiones exactas al instalarlas.
 
 ## Limitaciones y riesgos actuales
 - La página es una interfaz demostrativa con datos escritos en el código; no es POS ni administra existencias reales.
 - Los controles de módulos cambian el título, pero todavía no implementan esos módulos.
-- La búsqueda opera sobre un arreglo local; los gráficos son estáticos.
-- El logotipo adjunto no se ha agregado como archivo de marca; requiere disponer de archivo binario autorizado en el repositorio.
-- No hay autenticación, RLS, persistencia, funciones transaccionales ni exportación Excel.
-- La dependencia de fuentes externas Google Fonts se puede sustituir por fuentes locales en una fase posterior.
-- Sin node_modules ni lockfile, no se puede confirmar compilación ni compatibilidad efectiva.
+- La búsqueda opera sobre un arreglo local; la gráfica es estática.
+- El logotipo adjunto todavía no se agregó como archivo de marca.
+- No hay autenticación implementada, conexión/persistencia Supabase, función transaccional de venta, exportación Excel ni pruebas.
+- La migración SQL aún no se ha aplicado a Supabase ni ejecutado/validado.
+- Las fuentes Google Fonts usan conexión externa.
+- Sin Node/npm en un entorno de ejecución, no se puede confirmar compilación ni compatibilidad efectiva.
 
 ## Próximos pasos
-1. Añadir configuración Tailwind/Next, layouts y validar instalación/build en entorno con Node; fijar lockfile.
-2. Auditar README/licencias/skills candidatas y documentar decisión con versión o commit exacto.
-3. Incorporar migración SQL inicial: perfiles/roles, SKU, proveedores, compras, movimientos, ventas/líneas, caja y finanzas con RLS y transacciones.
-4. Reemplazar navegación demo gradualmente por módulos funcionales y pruebas unitarias/e2e.
-5. Integrar logo original del usuario cuando se disponga del archivo autorizado en el repositorio.
+1. Instalar dependencias en un entorno Node, generar lockfile, resolver lint/typecheck y build; documentar resultados reales.
+2. Auditar licencias, README y contenido de skills candidatas con versión/commit exacto antes de incorporarlas.
+3. Revisar esquema SQL, endurecer políticas RLS y diseñar RPC transaccionales para ventas, inventario, devoluciones y caja.
+4. Implementar por módulos con pruebas unitarias/e2e para dinero, costos, stock y permisos.
+5. Agregar el archivo digital original del logo cuando esté disponible en el repositorio.
