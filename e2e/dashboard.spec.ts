@@ -2,8 +2,10 @@ import { expect, test } from "@playwright/test";
 
 test("complete demo purchase, sale, expense, price change, and persistence flow", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Resumen de operaciones" })).toBeVisible();
   await page.getByRole("button", { name: "Inventario" }).click();
-  await page.getByLabel("Nombre", { exact: true }).fill("Lápiz HB");
+  await expect(page.getByRole("heading", { name: "Alta de producto" })).toBeVisible();
+  await page.getByTestId("new-product-name").fill("Lápiz HB");
   await page.getByLabel("Costo unitario").fill("10");
   await page.getByLabel("Precio de venta").fill("15");
   await page.getByLabel("Stock mínimo").fill("5");
