@@ -59,7 +59,7 @@ security definer
 set search_path = public, auth
 as $
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Only the Supabase service role may bootstrap the first owner';
   end if;
   if exists (select 1 from public.profiles where role = 'owner') then
