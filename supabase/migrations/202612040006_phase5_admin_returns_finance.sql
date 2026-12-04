@@ -154,7 +154,7 @@ set search_path = public, private, pg_temp
 as $$
 declare
   v_actor uuid:=auth.uid();v_role public.app_role;v_existing uuid;v_sale public.sales%rowtype;v_session uuid;v_return uuid;
-  v_line record;v_sold numeric(14,3);v_previously_returned numeric(14,3);v_requested numeric(14,3);
+  v_line record;v_product_id uuid;v_sold numeric(14,3);v_previously_returned numeric(14,3);v_requested numeric(14,3);
   v_line_total numeric(14,2);v_prior_refund numeric(14,2);v_refund numeric(14,2);v_total numeric(14,2):=0;
 begin
   select role into v_role from public.profiles where id=v_actor;
@@ -172,12 +172,12 @@ begin
     from jsonb_array_elements(p_items) e(value) group by 1 order by 1
   loop
     if v_line.quantity<=0 or v_line.quantity>99999999999.999 or scale(v_line.quantity)>3 then raise exception 'Invalid return quantity'; end if;
+    perform 1 from public.sale_items i where i.id=v_line.sale_item_id and i.sale_id=p_sale_id and i.product_id is not null for update;
+    if not found then raise exception 'Sale item not found or not returnable'; end if;
     select i.quantity,i.line_total,coalesce(sum(r.quantity),0),coalesce(sum(r.refund_amount),0)
       into v_sold,v_line_total,v_previously_returned,v_prior_refund
       from public.sale_items i left join public.return_items r on r.sale_item_id=i.id
-      where i.id=v_line.sale_item_id and i.sale_id=p_sale_id and i.product_id is not null
-      group by i.id for update of i;
-    if not found then raise exception 'Sale item not found or not returnable'; end if;
+      where i.id=v_line.sale_item_id and i.sale_id=p_sale_id group by i.id;
     if v_previously_returned+v_line.quantity>v_sold then raise exception 'Return exceeds sold quantity'; end if;
     if v_previously_returned+v_line.quantity=v_sold then v_refund:=v_line_total-v_prior_refund;
     else v_refund:=round(v_line_total*v_line.quantity/v_sold,2); end if;
@@ -195,16 +195,17 @@ begin
     select (value->>'sale_item_id')::uuid sale_item_id,sum((value->>'quantity')::numeric) quantity
     from jsonb_array_elements(p_items) e(value) group by 1 order by 1
   loop
+    perform 1 from public.sale_items i where i.id=v_line.sale_item_id and i.sale_id=p_sale_id and i.product_id is not null for update;
     select i.product_id,i.quantity,i.line_total,coalesce(sum(r.quantity),0),coalesce(sum(r.refund_amount),0)
-      into v_line.product_id,v_sold,v_line_total,v_previously_returned,v_prior_refund
+      into v_product_id,v_sold,v_line_total,v_previously_returned,v_prior_refund
       from public.sale_items i left join public.return_items r on r.sale_item_id=i.id
-      where i.id=v_line.sale_item_id and i.sale_id=p_sale_id group by i.id for update of i;
+      where i.id=v_line.sale_item_id and i.sale_id=p_sale_id group by i.id;
     if v_previously_returned+v_line.quantity=v_sold then v_refund:=v_line_total-v_prior_refund;
     else v_refund:=round(v_line_total*v_line.quantity/v_sold,2); end if;
     insert into public.return_items(return_id,sale_item_id,quantity,refund_amount) values(v_return,v_line.sale_item_id,v_line.quantity,v_refund);
-    update public.products set stock=stock+v_line.quantity,updated_at=now() where id=v_line.product_id;
+    update public.products set stock=stock+v_line.quantity,updated_at=now() where id=v_product_id;
     insert into public.stock_movements(product_id,kind,quantity,reference_id,created_by,note)
-      values(v_line.product_id,'return',v_line.quantity,p_sale_id,v_actor,trim(p_reason));
+      values(v_product_id,'return',v_line.quantity,p_sale_id,v_actor,trim(p_reason));
   end loop;
   if v_sale.payment_method='cash' then
     insert into public.cash_movements(session_id,kind,flow,payment_method,amount,reference_id,idempotency_key,created_by)
