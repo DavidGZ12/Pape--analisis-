@@ -67,7 +67,7 @@ reset role;
 -- A post-close return belongs to a new session and cannot rewrite the old snapshot.
 set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
 set role authenticated;
-do $
+do $$
 declare
   v_sale_id uuid;
   v_item_id uuid;
@@ -90,7 +90,7 @@ begin
     raise exception 'A post-close return modified the immutable cash snapshot';
   end if;
   if (select stock from public.products where id='30000000-0000-0000-0000-000000000001')<>20 then raise exception 'Return or purchase did not reconcile stock'; end if;
-end $;
+end $$;
 reset role;
 
 -- Public and anonymous callers must not have any privileged RPC execute grant.
