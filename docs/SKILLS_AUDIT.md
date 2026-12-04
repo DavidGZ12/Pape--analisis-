@@ -22,3 +22,10 @@
 - Los metadatos de licencia del repositorio no garantizan que cada archivo, skill o script tenga el mismo permiso de reutilización.
 - Antes de copiar una skill se debe registrar URL, ruta, commit SHA, licencia aplicable y lista de archivos revisados.
 - La revisión de dependencias y vulnerabilidades está pendiente de que la instalación pueda completarse y corra CI.
+
+
+## Addendum — Fase 4
+- Fase 3.1 ya reportó lockfile reproducible y ejecución de dependencias/auditoría aprobada en GitHub Actions; el registro fuente es el run de Actions documentado en `PROJECT_STATUS.md`. Las notas anteriores que dicen “sin lockfile” o “versiones no comprobadas” corresponden al estado previo y quedan superadas por aquella ejecución.
+- En Fase 4 no se descargó ni incorporó ninguna skill externa. Se reutilizaron dependencias de código ya presentes en el proyecto: Apache ECharts para la gráfica, Decimal.js y Zod para cálculos/validación, Lucide para iconos.
+- Anti-Slop sigue sin estar auditada de forma suficiente en contenido, licencia, commit y seguridad; no se ejecutó ni copió.
+- No se ejecutaron herramientas de seguridad adicionales en esta rama. La auditoría de dependencias de la rama debe verificarse mediante CI; no se cambia su umbral.
