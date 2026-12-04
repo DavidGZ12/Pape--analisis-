@@ -15,11 +15,11 @@ insert into public.categories(id,name) values('10000000-0000-0000-0000-000000000
 insert into public.suppliers(id,name) values('20000000-0000-0000-0000-000000000001','Proveedor prueba');
 insert into public.products(id,sku,name,category_id,supplier_id,unit,sale_price,stock,min_stock)
 values('30000000-0000-0000-0000-000000000001','PENCIL-1','Lápiz de prueba','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','pieza',15,10,2);
+insert into public.products(id,sku,name,category_id,supplier_id,unit,sale_price,stock,min_stock)
+values('30000000-0000-0000-0000-000000000002','PENCIL-2','Lápiz concurrente','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','pieza',15,10,2);
 insert into public.product_costs(product_id,average_cost) values
  ('30000000-0000-0000-0000-000000000001',10),
  ('30000000-0000-0000-0000-000000000002',10);
-insert into public.products(id,sku,name,category_id,supplier_id,unit,sale_price,stock,min_stock)
-values('30000000-0000-0000-0000-000000000002','PENCIL-2','Lápiz concurrente','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','pieza',15,10,2);
 
 do $$
 begin
@@ -39,6 +39,7 @@ declare
 begin
   if (select count(*) from public.product_costs)<>0 then raise exception 'Seller can see product costs'; end if;
   if (select count(*) from public.sale_items)<>0 then raise exception 'Seller can see restricted sale line costs'; end if;
+  cash_id:=public.rpc_open_cash(100,'40000000-0000-0000-0000-000000000003');
   sale_id:=public.rpc_create_sale('[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":1}]','cash','40000000-0000-0000-0000-000000000001');
   duplicate_id:=public.rpc_create_sale('[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":1}]','cash','40000000-0000-0000-0000-000000000001');
   if sale_id is distinct from duplicate_id then raise exception 'Idempotent sale returned a different identifier'; end if;
@@ -46,7 +47,6 @@ begin
   perform public.rpc_cancel_sale(sale_id,'Prueba de cancelación','40000000-0000-0000-0000-000000000002');
   perform public.rpc_cancel_sale(sale_id,'Prueba de cancelación','40000000-0000-0000-0000-000000000002');
   if (select stock from public.products where id='30000000-0000-0000-0000-000000000001')<>10 then raise exception 'Duplicate cancellation changed stock twice'; end if;
-  cash_id:=public.rpc_open_cash(100,'40000000-0000-0000-0000-000000000003');
   perform public.rpc_close_cash(cash_id,100,'40000000-0000-0000-0000-000000000004');
   select close_snapshot into cash_snapshot from public.cash_sessions where id=cash_id;
   if cash_snapshot->>'expected_amount'<>'100.00' then raise exception 'Cash close expected snapshot is invalid: %',cash_snapshot; end if;
