@@ -12,6 +12,10 @@ test("complete demo purchase, sale, expense, price change, and persistence flow"
   await page.getByLabel("Stock mínimo").fill("5");
   await page.getByRole("button", { name: "Agregar producto" }).click();
 
+  await page.getByRole("button", { name: "Caja" }).click();
+  await page.getByLabel("Fondo inicial").fill("2000");
+  await page.getByRole("button", { name: "Abrir sesión de caja" }).click();
+
   await page.getByRole("button", { name: "Compras y precios" }).click();
   await expect(page.getByRole("heading", { name: "Registrar compra de mercancía" })).toBeVisible();
   await page.getByTestId("purchase-product").selectOption({ index: 1 });
@@ -32,6 +36,10 @@ test("complete demo purchase, sale, expense, price change, and persistence flow"
   await page.getByLabel("Concepto").fill("Gasto de prueba");
   await page.getByLabel("Importe MXN").fill("20");
   await page.getByRole("button", { name: "Guardar movimiento" }).click();
+  await page.getByRole("button", { name: "Caja" }).click();
+  await page.getByLabel("Efectivo contado").fill("1130");
+  await page.getByRole("button", { name: "Cerrar caja e imprimir corte" }).click();
+  await expect(page.getByText("$0.00").first()).toBeVisible();
   await page.getByRole("button", { name: "Dashboard" }).click();
   await expect(page.getByText("$150.00").first()).toBeVisible();
   await expect(page.getByText("$100.00").first()).toBeVisible();
