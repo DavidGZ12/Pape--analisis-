@@ -159,8 +159,8 @@ declare
 begin
   select role into v_role from public.profiles where id=v_actor;
   if v_actor is null or v_role not in ('owner','admin','seller') then raise exception 'Not authorized'; end if;
-  if p_payment_method not in ('cash','card','transfer') then raise exception 'Unsupported payment method'; end if;
-  if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>100 then raise exception 'Sale must contain 1 to 100 lines'; end if;
+  if p_payment_method is null or p_payment_method not in ('cash','card','transfer') then raise exception 'Unsupported payment method'; end if;
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>100 then raise exception 'Sale must contain 1 to 100 lines'; end if;
   if exists(select 1 from jsonb_array_elements(p_items) e(value) where jsonb_typeof(value)<>'object' or not (value ? 'product_id') or not (value ? 'quantity')) then raise exception 'Invalid sale line'; end if;
   v_existing:=private.claim_idempotency('rpc_create_sale',p_idempotency_key,jsonb_build_object('items',p_items,'payment_method',p_payment_method));
   if v_existing is not null then return v_existing; end if;
@@ -282,7 +282,7 @@ begin
   if v_actor is null or v_role not in ('owner','admin') then raise exception 'Only an owner or administrator may receive purchases'; end if;
   if not exists(select 1 from public.suppliers where id=p_supplier_id) then raise exception 'Supplier not found'; end if;
   if p_payment_method not in ('cash','card','transfer') then raise exception 'Unsupported payment method'; end if;
-  if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>500 then raise exception 'Purchase must contain 1 to 500 lines'; end if;
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>500 then raise exception 'Purchase must contain 1 to 500 lines'; end if;
   if exists(select 1 from jsonb_array_elements(p_items) e(value) where jsonb_typeof(value)<>'object' or not (value ? 'product_id') or not (value ? 'quantity') or not (value ? 'unit_cost')) then raise exception 'Invalid purchase line'; end if;
   v_existing:=private.claim_idempotency('rpc_receive_purchase',p_idempotency_key,jsonb_build_object('supplier_id',p_supplier_id,'items',p_items,'payment_method',p_payment_method));
   if v_existing is not null then return v_existing; end if;
