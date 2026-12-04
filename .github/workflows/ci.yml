@@ -58,8 +58,24 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Prepare isolated Supabase auth fixture
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
-      - name: Apply every migration from scratch
-        run: for migration in supabase/migrations/*.sql; do echo "Applying $migration"; psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"; done
+      - name: Apply base schema and role policies
+        run: |
+          for migration in supabase/migrations/202612030001_*.sql supabase/migrations/202612030002_*.sql; do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Seed legacy unit cost before security migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/seed_legacy_cost.sql
+      - name: Apply cost migration and verify transfer
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612030003_historical_and_cost_security.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify_legacy_cost.sql
+      - name: Apply Phase 5 migrations
+        run: |
+          for migration in supabase/migrations/20261204*.sql; do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
       - name: Verify bootstrap, RLS and idempotency
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify.sql
       - name: Verify concurrent stock protection
