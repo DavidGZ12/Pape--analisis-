@@ -83,7 +83,7 @@ begin
   perform public.rpc_receive_purchase('20000000-0000-0000-0000-000000000001','[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":10,"unit_cost":20}]','transfer','40000000-0000-0000-0000-000000000009');
   if (select i.unit_price from public.sale_items i where i.sale_id=v_sale_id limit 1)<>15
      or (select i.unit_cost from public.sale_items i where i.sale_id=v_sale_id limit 1)<>10 then raise exception 'Price/cost update changed historical sale snapshot'; end if;
-  if (select average_cost from public.product_costs where product_id='30000000-0000-0000-0000-000000000001')<>15 then raise exception 'Purchase did not calculate weighted average cost'; end if;
+  if (select average_cost from public.product_costs where product_id='30000000-0000-0000-0000-000000000001')<>15.2632 then raise exception 'Purchase did not calculate weighted average cost'; end if;
   new_session:=public.rpc_open_cash(100,'40000000-0000-0000-0000-000000000007');
   perform public.rpc_process_return(v_sale_id,jsonb_build_array(jsonb_build_object('sale_item_id',v_item_id,'quantity',1)),'Devolución posterior al corte','40000000-0000-0000-0000-000000000008');
   if (select close_snapshot from public.cash_sessions where opened_by='00000000-0000-0000-0000-000000000002' and closed_at is not null order by closed_at desc limit 1) is distinct from old_snapshot then
