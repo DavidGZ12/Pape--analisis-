@@ -15,8 +15,8 @@ button, input { font: inherit; }
 :root[data-theme="dark"] header { background-color: rgba(32,40,36,.96) !important; border-color: #415047 !important; }
 :root[data-theme="dark"] .text-gray-500,
 :root[data-theme="dark"] .text-gray-400 { color: #B7C1BA !important; }
-:root[data-theme="dark"] .text-\\[\\#142B24\\] { color: #D4BD82 !important; }
-:root[data-theme="dark"] .text-\\[\\#202824\\] { color: #F7F8F4 !important; }
+:root[data-theme="dark"] [class~="text-[#142B24]"] { color: #D4BD82 !important; }
+:root[data-theme="dark"] [class~="text-[#202824]"] { color: #F7F8F4 !important; }
 :root[data-theme="dark"] .border,
 :root[data-theme="dark"] [class*="border-"] { border-color: #415047 !important; }
 :root[data-theme="dark"] input,
