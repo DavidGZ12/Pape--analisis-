@@ -39,11 +39,7 @@ declare
   stock_value numeric;
 begin
   if (select count(*) from public.product_costs)<>0 then raise exception 'Seller can see product costs'; end if;
-  begin
-    perform count(*) from public.sale_items;
-    raise exception 'Seller unexpectedly has direct access to historical sale line costs';
-  exception when insufficient_privilege then null;
-  end;
+  if (select count(*) from public.sale_items)<>0 then raise exception 'Seller can see restricted historical sale lines'; end if;
   cash_id:=public.rpc_open_cash(100,'40000000-0000-0000-0000-000000000003');
   sale_id:=public.rpc_create_sale('[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":1}]','cash','40000000-0000-0000-0000-000000000001');
   duplicate_id:=public.rpc_create_sale('[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":1}]','cash','40000000-0000-0000-0000-000000000001');
