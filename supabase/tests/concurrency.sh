@@ -3,12 +3,12 @@ set -euo pipefail
 db="${DATABASE_URL:?DATABASE_URL is required}"
 seller_a='00000000-0000-0000-0000-000000000002'
 seller_b='00000000-0000-0000-0000-000000000003'
-product='30000000-0000-0000-0000-000000000001'
-# Reset fixture to 10 pieces and clear only this isolated CI database's test history.
-psql "$db" -v ON_ERROR_STOP=1 -c "update public.products set stock=10 where id='$product'; delete from public.stock_movements where product_id='$product'; delete from public.sales where cashier_id in ('$seller_a','$seller_b');"
+product='30000000-0000-0000-0000-000000000002'
 sell() {
   local actor="$1" key="$2"
-  psql "$db" -v ON_ERROR_STOP=1 -Atc "set role authenticated; set request.jwt.claim.role='authenticated'; set request.jwt.claim.sub='$actor'; select public.rpc_create_sale('[{\\"product_id\\":\\"$product\\",\\"quantity\\":7}]','transfer','$key');" >/dev/null
+  local payload
+  payload=$(printf '[{"product_id":"%s","quantity":7}]' "$product")
+  psql "$db" -v ON_ERROR_STOP=1 -Atc "set role authenticated; set request.jwt.claim.role='authenticated'; set request.jwt.claim.sub='$actor'; select public.rpc_create_sale('$payload'::jsonb,'transfer','$key');" >/dev/null
 }
 sell "$seller_a" '50000000-0000-0000-0000-000000000001' & a=$!
 sell "$seller_b" '50000000-0000-0000-0000-000000000002' & b=$!
