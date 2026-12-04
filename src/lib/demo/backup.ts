@@ -55,7 +55,7 @@ function normalizeAndValidate(value:unknown):DemoData{
   if(sessionValue.closeSnapshot){
    const snap=sessionValue.closeSnapshot;
    const expected=new Decimal(snap.openingFloat).plus(snap.cashInflows).minus(snap.cashOutflows);
-   if(!sessionValue.closedAt||snap.closedAt!==sessionValue.closedAt||!snap.openingFloat||!expected.eq(snap.expectedCash)||!new Decimal(snap.countedCash).eq(sessionValue.countedCash)||!new Decimal(snap.difference).eq(new Decimal(snap.countedCash).minus(snap.expectedCash)))throw new Error("La fotografía del corte de caja no coincide con la sesión.");
+   if(!sessionValue.closedAt||snap.closedAt!==sessionValue.closedAt||!snap.openingFloat||!expected.eq(snap.expectedCash)||!new Decimal(snap.countedCash).eq(sessionValue.countedCash!)||!new Decimal(snap.difference).eq(new Decimal(snap.countedCash).minus(snap.expectedCash)))throw new Error("La fotografía del corte de caja no coincide con la sesión.");
    const rows=data.cashLedger.filter(x=>x.sessionId===sessionValue.id&&x.payment==="Efectivo"&&new Date(x.date)<=new Date(snap.closedAt));
    const actualIn=rows.filter(x=>["sale","income","capital"].includes(x.kind)).reduce((a,x)=>a.plus(x.amount),new Decimal(0));
    const actualOut=rows.filter(x=>["expense","purchase","withdrawal","refund"].includes(x.kind)).reduce((a,x)=>a.plus(x.amount),new Decimal(0));
