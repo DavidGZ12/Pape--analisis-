@@ -4,9 +4,9 @@ import type { Product, Sale, Purchase, Entry, CashCloseSnapshot } from "@/lib/de
 import { MAX_MONEY, MAX_UNIT_COST, MAX_QUANTITY, multiplyToMoney, roundMoneyResult, validateQuantity, validateUnitCost } from "./pricing";
 
 Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
-const amountSchema = z.string().trim().regex(/^\\d{1,12}(?:\\.\\d{1,2})?$/).refine(v=>new Decimal(v).lte(MAX_MONEY),"Importe fuera del límite permitido");
-const unitCostSchema=z.string().trim().regex(/^\\d{1,10}(?:\\.\\d{1,4})?$/).refine(v=>new Decimal(v).lte(MAX_UNIT_COST),"Costo unitario fuera del límite");
-const quantitySchema=z.string().trim().regex(/^\\d{1,11}(?:\\.\\d{1,3})?$/).refine(v=>new Decimal(v).lte(MAX_QUANTITY),"Cantidad fuera del límite");
+const amountSchema = z.string().trim().regex(/^\d{1,12}(?:\.\d{1,2})?$/).refine(v=>new Decimal(v).lte(MAX_MONEY),"Importe fuera del límite permitido");
+const unitCostSchema=z.string().trim().regex(/^\d{1,10}(?:\.\d{1,4})?$/).refine(v=>new Decimal(v).lte(MAX_UNIT_COST),"Costo unitario fuera del límite");
+const quantitySchema=z.string().trim().regex(/^\d{1,11}(?:\.\d{1,3})?$/).refine(v=>new Decimal(v).lte(MAX_QUANTITY),"Cantidad fuera del límite");
 export function validatedAmount(value: string): Decimal {
   const parsed=amountSchema.safeParse(value);
   if(!parsed.success) throw new Error("Importe inválido o fuera del límite permitido");
