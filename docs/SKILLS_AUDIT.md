@@ -31,3 +31,9 @@
 - No se ejecutaron herramientas de seguridad adicionales en esta rama. La auditoría de dependencias de la rama debe verificarse mediante CI; no se cambia su umbral.
 
 - Validación de dependencias de esta iteración: `npm ci` y `npm audit` pasaron en [GitHub Actions run 47258573122](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47258573122). No se agregó ni actualizó ninguna dependencia.
+
+## Revisión de Fase 5 — 2026-12-04
+
+No se incorporaron skills externas ni se descargaron repositorios de skills para esta fase. Se conservaron los resultados previos y se añadieron solamente archivos propios de migraciones y pruebas. El job de base de datos consume la imagen oficial postgres:17-alpine en un servicio efímero de GitHub Actions y el cliente postgresql-client del runner Ubuntu; esta automatización ejecuta SQL del repositorio, no scripts de skills externas.
+
+La auditoría de licencias y contenido de skills externas no se reabrió porque no se incorporaron skills nuevas; no deben considerarse descargadas ni instaladas. Queda pendiente revisar Gitleaks, Trivy y axe-core antes de integrarlos. No se añadieron dependencias npm y no se redujo npm audit.
