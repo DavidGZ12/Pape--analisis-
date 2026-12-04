@@ -15,7 +15,11 @@ insert into public.categories(id,name) values('10000000-0000-0000-0000-000000000
 insert into public.suppliers(id,name) values('20000000-0000-0000-0000-000000000001','Proveedor prueba');
 insert into public.products(id,sku,name,category_id,supplier_id,unit,sale_price,stock,min_stock)
 values('30000000-0000-0000-0000-000000000001','PENCIL-1','Lápiz de prueba','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','pieza',15,10,2);
-insert into public.product_costs(product_id,average_cost) values('30000000-0000-0000-0000-000000000001',10);
+insert into public.product_costs(product_id,average_cost) values
+ ('30000000-0000-0000-0000-000000000001',10),
+ ('30000000-0000-0000-0000-000000000002',10);
+insert into public.products(id,sku,name,category_id,supplier_id,unit,sale_price,stock,min_stock)
+values('30000000-0000-0000-0000-000000000002','PENCIL-2','Lápiz concurrente','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','pieza',15,10,2);
 
 do $$
 begin
