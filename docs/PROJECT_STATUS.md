@@ -92,3 +92,35 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 2. Diseñar y probar RPC idempotentes para compra, venta, cancelación y devolución, con bloqueos de existencias y auditoría.
 3. Implementar autenticación y mantener protegidas las columnas de costo/margen.
 4. Ampliar caja, finanzas, inversiones, Insights, reportes y exportación después de aprobar la base de seguridad.
+
+
+## Fase 4 — implementación incremental (rama de trabajo)
+
+### Implementado en esta rama
+- Separados los tipos de producto, venta, compra, movimiento e ingreso/gasto en `src/lib/demo/types.ts`.
+- La pantalla importa el costo promedio ponderado y el cálculo de precio compartido; editar un producto conserva favorito e imagen existentes.
+- La persistencia local valida los datos cargados, conserva compatibilidad con la estructura demo previa y notifica cambios a otras pestañas mediante `storage` y `BroadcastChannel`. La exportación CSV protege celdas que podrían interpretarse como fórmulas.
+- Caja demo con apertura, fondo inicial, sesión, efectivo esperado, conteo, diferencia, cierre e impresión. Ventas, compras y movimientos en efectivo quedan asociados a la sesión; no se permite vender, comprar ni registrar movimientos financieros sin una caja abierta.
+- Reportes demo con filtros de fecha en zona horaria `America/Mexico_City`, ventas, ticket promedio, costo de venta, utilidad bruta, gastos, utilidad neta administrativa, margen, valor a costo y venta potencial identificada como estimación. Gráfica diaria con Apache ECharts.
+- Leon Bauer Insights genera observaciones de comparación cuando existen ambos periodos, incremento de gastos, margen menor a 15%, stock al mínimo y artículos con existencia sin ventas en el periodo; indica criterio, periodo y acción.
+- Respaldos JSON versión 1 con validación Zod de estructura/campos y confirmación al restaurar; antes de sustituir los datos se descarga un respaldo de lo existente. Se añadieron exportación CSV de productos y pruebas unitarias para fórmulas, periodos, caja, punto de equilibrio, insights insuficientes y CSV/respaldo.
+- Tema oscuro/claro con preferencia local. Se cambió el contenido a Inter y se conserva Manrope para encabezados. Se agregaron estilos de impresión.
+- Se amplió el flujo E2E para abrir y cortar caja. La compilación/CI de esta rama sigue pendiente de ejecución remota al momento de esta actualización.
+
+### Archivos agregados o modificados
+- Agregados: `src/lib/demo/types.ts`, `src/lib/demo/backup.ts`, `src/lib/finance/phase4.ts`, `src/lib/finance/phase4.test.ts`, `src/components/phase4/CashModule.tsx`, `ReportCharts.tsx`, `InsightsPanel.tsx`, `BackupActions.tsx`.
+- Modificados: `src/app/page.tsx`, `src/app/globals.css`, `e2e/dashboard.spec.ts`.
+- Dependencias agregadas: ninguna; reutiliza Decimal.js, Zod, ECharts y Lucide existentes.
+
+### Limitaciones y pendientes
+- Estos datos siguen en localStorage del navegador. La sincronización entre pestañas actualiza vistas, pero no ofrece bloqueo transaccional ni idempotencia fuerte frente a dos operaciones simultáneas. No conectar con datos comerciales ni tratar este modo como persistencia segura de producción.
+- No se levantó PostgreSQL/Supabase local ni se aplicaron migraciones; autenticación, RLS, RPC idempotentes, control concurrente, reversas auditadas y aislamiento de costos continúan pendientes.
+- Compras y finanzas todavía se capturan en pantallas demo existentes; pagos distintos de efectivo no modifican efectivo esperado, y aún faltan filtros/métodos de pago por movimiento, devolución parcial, usuarios/roles y auditoría.
+- Los reportes avanzados (series por hora/semana/mes/año, comparativos completos, rankings, rotación, ABC, cobertura, flujo de efectivo completo y metas) no están terminados. El punto de equilibrio disponible es una estimación a partir del margen del periodo y los gastos registrados.
+- Insights no afirma variaciones de costo o avance de metas porque el modelo actual aún no guarda una historia completa de costos ni metas configuradas.
+- No se encontró un archivo de logotipo original dentro del repositorio; el distintivo temporal existente no debe considerarse el logotipo comercial final.
+- Pruebas unitarias, E2E, typecheck, lint, build, audit y auditoría de accesibilidad de esta rama deben confirmarse con el resultado de GitHub Actions antes de integrar.
+
+### Evidencia de ejecución
+- Base conservada: commit aprobado `e204247fd61810415676cabff41f12e4d0a88a44`; CI anterior: [run 47230694346](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47230694346).
+- PR/CI de Fase 4: pendiente; no se declara compilación exitosa en esta etapa.
