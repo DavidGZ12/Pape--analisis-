@@ -159,10 +159,11 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 
 ### Evidencia real disponible
 
-- En el run [47265651417](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47265651417), el job de base de datos aplicó las seis migraciones sobre PostgreSQL 17 sin error. El job terminó **fallido** durante el fixture, porque una semilla intentó insertar el costo antes de crear su producto. El typecheck también falló por una variable de expectativa de caja y un estrechamiento opcional de TypeScript.
-- Se corrigieron el orden de la semilla, esos dos errores de TypeScript, los casos de prueba del respaldo y el test de acceso directo a partidas. La corrección está enviada a esta rama. Aún falta el resultado de un run posterior que valide el estado corregido.
-- No se ejecutó npm ci, Vitest, Playwright ni build en este entorno; estos controles se delegan a GitHub Actions. No se afirma que Fase 5 ya tenga CI exitoso.
-- No hay Docker, psql ni Supabase CLI locales en el entorno de trabajo. Tampoco se conectó un proyecto Supabase remoto.
+- El run final de GitHub Actions [47267205221](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47267205221), para el head `e70f94f83caedcb7def4746a233064d217f9c3d3`, terminó **exitoso** en los jobs `verify` y `database`.
+- `npm ci` pasó; npm encontró cero vulnerabilidades. Typecheck, ESLint, build, Playwright (1 flujo) y Vitest (23 pruebas en 2 archivos) pasaron.
+- PostgreSQL 17.12 aplicó 001–006 desde cero. Pasaron transferencia exacta del costo legacy, bootstrap de propietario, permisos/RLS vendedor, venta y cancelación idempotentes, snapshots de caja, compra con costo promedio ponderado, conservación de precio/costo histórico, devolución posterior al corte y dos vendedores concurrentes intentando vender 7 de 10 piezas.
+- Runs previos fallaron durante el desarrollo por errores TS, datos semilla mal ordenados, comillas SQL y el permiso administrativo de lectura de partidas. Se corrigieron y la ejecución final pasó todos los jobs; no se han ocultado ni saltado controles.
+- El runner de trabajo no tiene Docker, psql ni Supabase CLI local. La prueba usa el servicio PostgreSQL aislado de Actions y un shim Auth; no se conectó un proyecto Supabase remoto.
 
 ### Limitaciones y pendientes explícitos
 
@@ -181,7 +182,7 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 3. Revisar matriz de permisos, consultas de reportes e idempotencia con prueba Supabase aislada.
 4. Implementar cliente Auth, modo de persistencia explícito y repositorios transaccionales; conservar el demo completamente separado.
 5. Ampliar compras multiartículo/proveedor y reportes avanzados; añadir accesibilidad y escaneo de secretos/dependencias de contenedor.
-6. Actualizar esta evidencia solamente con resultados del run real posterior. PR sigue borrador y sin fusionar.
+6. Mantener la evidencia ligada a ejecuciones reales. El run 47267205221 es exitoso; PR sigue borrador y sin fusionar.
 
 ## Fase 5 — guía de conexión
 
