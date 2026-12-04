@@ -7,6 +7,7 @@ import { CashModule } from "@/components/phase4/CashModule";
 import { ReportCharts } from "@/components/phase4/ReportCharts";
 import { InsightsPanel } from "@/components/phase4/InsightsPanel";
 import { BackupActions } from "@/components/phase4/BackupActions";
+import { parseDemoData } from "@/lib/demo/backup";
 import type { Product, Sale, Purchase, StockMovement, Entry } from "@/lib/demo/types";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowDown, ArrowUp, BarChart3, Boxes, CircleDollarSign, CreditCard, LayoutDashboard, PackagePlus, Search, ShoppingCart, Wallet, Moon, Sun, type LucideIcon } from "lucide-react";
@@ -22,7 +23,7 @@ function getDemoSnapshot():Data{
  const raw=window.localStorage.getItem(KEY);
  if(raw!==cachedRaw){
   cachedRaw=raw;
-  try{const parsed=raw?JSON.parse(raw) as Data:empty;cachedData=parsed&&Array.isArray(parsed.products)&&Array.isArray(parsed.sales)&&Array.isArray(parsed.purchases)&&Array.isArray(parsed.entries)?{...empty,...parsed,movements:Array.isArray(parsed.movements)?parsed.movements:[],cashSessions:Array.isArray(parsed.cashSessions)?parsed.cashSessions:[],cashLedger:Array.isArray(parsed.cashLedger)?parsed.cashLedger:[]}:empty}
+  try{const parsed=raw?parseDemoData(JSON.parse(raw)):empty;cachedData={...empty,...parsed,movements:Array.isArray(parsed.movements)?parsed.movements:[],cashSessions:Array.isArray(parsed.cashSessions)?parsed.cashSessions:[],cashLedger:Array.isArray(parsed.cashLedger)?parsed.cashLedger:[]}}
   catch{cachedData=empty}
  }
  return cachedData;
@@ -31,13 +32,14 @@ function subscribeDemo(callback:()=>void){
  if(typeof window==="undefined")return ()=>{};
  window.addEventListener("storage",callback);
  window.addEventListener(DEMO_EVENT,callback);
- return ()=>{window.removeEventListener("storage",callback);window.removeEventListener(DEMO_EVENT,callback)};
+ let channel:BroadcastChannel|undefined;if("BroadcastChannel" in window){channel=new BroadcastChannel(DEMO_EVENT);channel.addEventListener("message",callback)}
+ return ()=>{window.removeEventListener("storage",callback);window.removeEventListener(DEMO_EVENT,callback);channel?.close()};
 }
 function updateDemoData(updater:(current:Data)=>Data){
  const next=updater(getDemoSnapshot());
  const raw=JSON.stringify(next);
- cachedData=next;cachedRaw=raw;window.localStorage.setItem(KEY,raw);
- window.dispatchEvent(new Event(DEMO_EVENT));
+ window.localStorage.setItem(KEY,raw);cachedData=next;cachedRaw=raw;
+ window.dispatchEvent(new Event(DEMO_EVENT));if("BroadcastChannel" in window){const channel=new BroadcastChannel(DEMO_EVENT);channel.postMessage("changed");channel.close()}
 }
 const money=(v:string|number)=>new Decimal(v||0).toDecimalPlaces(2).toNumber().toLocaleString("es-MX",{style:"currency",currency:"MXN"});
 const uid=()=>crypto.randomUUID();
