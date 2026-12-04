@@ -10,6 +10,8 @@ sell() {
   payload=$(printf '[{"product_id":"%s","quantity":7}]' "$product")
   psql "$db" -v ON_ERROR_STOP=1 -Atc "set role authenticated; set request.jwt.claim.role='authenticated'; set request.jwt.claim.sub='$actor'; select public.rpc_create_sale('$payload'::jsonb,'transfer','$key');" >/dev/null
 }
+psql "$db" -v ON_ERROR_STOP=1 -Atc "set role authenticated; set request.jwt.claim.role='authenticated'; set request.jwt.claim.sub='$seller_a'; select public.rpc_open_cash(0,'50000000-0000-0000-0000-000000000011');" >/dev/null
+psql "$db" -v ON_ERROR_STOP=1 -Atc "set role authenticated; set request.jwt.claim.role='authenticated'; set request.jwt.claim.sub='$seller_b'; select public.rpc_open_cash(0,'50000000-0000-0000-0000-000000000012');" >/dev/null
 sell "$seller_a" '50000000-0000-0000-0000-000000000001' & a=$!
 sell "$seller_b" '50000000-0000-0000-0000-000000000002' & b=$!
 wait "$a" || true
