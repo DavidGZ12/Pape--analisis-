@@ -48,6 +48,7 @@ const previousRange=(start:string,end:string)=>{const day=86400000,length=Math.m
 const nav=[["Dashboard",LayoutDashboard],["Punto de venta",ShoppingCart],["Inventario",Boxes],["Compras y precios",PackagePlus],["Ingresos y gastos",CircleDollarSign],["Caja",Wallet],["Reportes",BarChart3],["Leon Bauer Insights",BarChart3],["Respaldos",PackagePlus]] as const;
 
 export default function Home(){
+ const [dark,setDark]=useState(false);
  useEffect(()=>{document.documentElement.dataset.demoHydrated="true";const saved=window.localStorage.getItem("leon-bauer-theme");const enabled=saved==="dark";document.documentElement.dataset.theme=enabled?"dark":"light";setDark(enabled);return ()=>{delete document.documentElement.dataset.demoHydrated}},[]);
  const data=useSyncExternalStore(subscribeDemo,getDemoSnapshot,()=>empty),[tab,setTab]=useState("Dashboard"),[q,setQ]=useState(""),[notice,setNotice]=useState("");
  const [name,setName]=useState(""),[category,setCategory]=useState("Papelería"),[barcode,setBarcode]=useState(""),[price,setPrice]=useState("15"),[cost,setCost]=useState("10"),[minimum,setMinimum]=useState("5");
@@ -55,7 +56,7 @@ export default function Home(){
  const [buyProduct,setBuyProduct]=useState(""),[buyQty,setBuyQty]=useState("100"),[buyCost,setBuyCost]=useState("10");
  const [entryKind,setEntryKind]=useState<Entry["kind"]>("expense"),[entryCategory,setEntryCategory]=useState("Comida"),[entryAmount,setEntryAmount]=useState("20"),[entryDescription,setEntryDescription]=useState("");
  const [adjust,setAdjust]=useState(""),[editId,setEditId]=useState("");
- const [periodEnd,setPeriodEnd]=useState(()=>mexicoDateKey(new Date().toISOString())),[periodStart,setPeriodStart]=useState(()=>{const d=new Date(Date.now()-29*86400000).toISOString();return mexicoDateKey(d)}),[dark,setDark]=useState(false);
+ const [periodEnd,setPeriodEnd]=useState(()=>mexicoDateKey(new Date().toISOString())),[periodStart,setPeriodStart]=useState(()=>{const d=new Date(Date.now()-29*86400000).toISOString();return mexicoDateKey(d)});
  const products=useMemo(()=>data.products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())||p.sku.toLowerCase().includes(q.toLowerCase())||p.category.toLowerCase().includes(q.toLowerCase())),[data.products,q]);
  const cart=Object.entries(selected).filter(([,n])=>n>0).map(([id,qty])=>({product:data.products.find(p=>p.id===id)!,qty})).filter(x=>x.product);
  const total=cart.reduce((a,x)=>a.plus(new Decimal(x.product.price).mul(x.qty)),new Decimal(0));
