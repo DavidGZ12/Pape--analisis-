@@ -133,3 +133,56 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 - La rama se encuentra en PR borrador [#1](https://github.com/DavidGZ12/Pape--analisis-/pull/1), sin fusionar ni desplegar. No se modificó `package.json` ni `package-lock.json`; no se agregaron dependencias.
 
 - Tras actualizar la documentación, el commit final `fb10c69aeb3589715ced36a0dcd96458e9d41e99` también pasó CI: [run 47258852292](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47258852292).
+
+## Fase 5 — base de datos y seguridad (incremento en revisión)
+
+**Estado:** implementación parcial; el PR #1 sigue abierto como borrador. Esta sección es la referencia vigente para el avance de Fase 5 y complementa, sin borrar, la evidencia histórica de Fases 3.1 y 4.
+
+### Cambios implementados en esta iteración
+
+- Corregida la separación de importes monetarios a centavos y costos/precios unitarios a cuatro decimales en las funciones financieras. El costo de mercancía vendida conserva cuatro decimales hasta multiplicar unidades, y después redondea a dos decimales con regla half-up.
+- Los cortes de caja demo guardan una fotografía al cerrarse; la vista de sesión cerrada usa esos valores congelados.
+- Los respaldos demo validan identificadores únicos, referencias de productos, consistencia de stock contra movimientos, totales de compras y ventas, sesiones y libros de caja. El respaldo inválido se rechaza antes de restaurar. Se corrigieron expresiones regulares monetarias y de CSV descubiertas al ampliar estas validaciones.
+- Corregidos controles de triggers de ventas/caja para rechazar contexto RPC ausente y bloqueo incorrecto de filas en devoluciones.
+- Se agregó migración 004 para alta de perfil autenticado con rol vendedor por defecto, movimientos de caja, devoluciones parciales, clave idempotente, vista de partidas sin costo y datos de corte. Se agregó migración 005 con RPC de caja, venta, compra y cancelación; y migración 006 con operaciones controladas de catálogo, precio, ajustes, movimientos financieros, cambios de rol y devolución parcial.
+- La secuencia se diseñó para ejecutarse desde cero. Conforme al estado documentado antes de esta Fase 5, las migraciones anteriores no se habían aplicado a ninguna base comercial.
+- Se agregó validación automatizada en PostgreSQL 17 como servicio efímero de GitHub Actions, incluyendo aplicación ordenada de migraciones, pruebas básicas de RLS/idempotencia y una prueba concurrente de dos vendedores. El fixture crea una auth.uid() de prueba; no es Supabase Auth ni acredita una conexión de aplicación.
+- Las pruebas de demo se ampliaron para aceptar solamente respaldos con inventario, compra y movimientos reconciliados.
+
+### Archivos añadidos o modificados
+
+- Migraciones: supabase/migrations/202612030001_initial_schema.sql, 202612030003_historical_and_cost_security.sql, 202612040004_phase5_schema_auth_cash.sql, 202612040005_phase5_atomic_operations.sql, 202612040006_phase5_admin_returns_finance.sql.
+- Pruebas aisladas: supabase/tests/bootstrap.sql, supabase/tests/verify.sql, supabase/tests/concurrency.sh.
+- Validación: .github/workflows/ci.yml incorpora job PostgreSQL 17 separado; src/lib/finance/phase4.test.ts, src/lib/demo/backup.ts, src/app/page.tsx y módulos relacionados incorporan validación financiera/corte/respaldo.
+- Documentación: docs/SUPABASE_SETUP.md y el presente estado.
+- Dependencias: no se añadieron dependencias de npm. CI instala postgresql-client desde Ubuntu para probar PostgreSQL aislado; no se instala Supabase CLI en el proyecto.
+
+### Evidencia real disponible
+
+- En el run [47265651417](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47265651417), el job de base de datos aplicó las seis migraciones sobre PostgreSQL 17 sin error. El job terminó **fallido** durante el fixture, porque una semilla intentó insertar el costo antes de crear su producto. El typecheck también falló por una variable de expectativa de caja y un estrechamiento opcional de TypeScript.
+- Se corrigieron el orden de la semilla, esos dos errores de TypeScript, los casos de prueba del respaldo y el test de acceso directo a partidas. La corrección está enviada a esta rama. Aún falta el resultado de un run posterior que valide el estado corregido.
+- No se ejecutó npm ci, Vitest, Playwright ni build en este entorno; estos controles se delegan a GitHub Actions. No se afirma que Fase 5 ya tenga CI exitoso.
+- No hay Docker, psql ni Supabase CLI locales en el entorno de trabajo. Tampoco se conectó un proyecto Supabase remoto.
+
+### Limitaciones y pendientes explícitos
+
+- La interfaz continúa en DEMO LOCAL. No existe integración de Supabase JS, autenticación de usuario en UI, sesión segura de aplicación, selección explícita de modo en UI ni repositorio de datos productivo; por tanto, las RPC preparadas no están conectadas desde la aplicación.
+- La migración 004 otorga SELECT autenticado a ciertas tablas financieras y depende de RLS para filtrar costos. La vista seller_sale_items excluye costo; vendedores no reciben SELECT sobre la tabla sale_items. El test valida ambos límites. No usar datos reales hasta una revisión independiente de políticas y una prueba contra una instancia Supabase local.
+- La prueba de base de datos usa PostgreSQL 17 con un shim mínimo de auth.users y auth.uid(). No prueba GoTrue, JWT reales, Storage, Realtime ni configuración específica de Supabase.
+- El test concurrente requiere confirmación en el próximo CI. Devoluciones posteriores al cierre conservan la fila de corte y se registran en ledger nuevo cuando hay una sesión nueva, pero falta una prueba E2E dedicada para este escenario.
+- Compras con la misma SKU en varias partidas a diferentes costos dentro de una sola solicitud RPC se rechazan; se permite una línea consolidada por SKU/costo y costo promedio ponderado entre compras sucesivas. Falta ampliar a múltiples precios por SKU en una compra.
+- Faltan integración real Auth/API, administración de usuarios en interfaz, gestión RPC de proveedores/categorías/servicios, recibos y pagos más completos, auditoría manual de recuperación, reportes avanzados y pruebas de accesibilidad/seguridad automatizadas con axe-core, Trivy y Gitleaks.
+- Ningún dato ficticio de DEMO se transferirá automáticamente a una futura base.
+
+### Pendientes antes de cerrar Fase 5
+
+1. Obtener CI verde para el estado corregido; reparar cualquier fallo real y volver a validar.
+2. Probar todos los escenarios de concurrencia, permisos, reembolso posterior al corte y costo/precio histórico.
+3. Revisar matriz de permisos, consultas de reportes e idempotencia con prueba Supabase aislada.
+4. Implementar cliente Auth, modo de persistencia explícito y repositorios transaccionales; conservar el demo completamente separado.
+5. Ampliar compras multiartículo/proveedor y reportes avanzados; añadir accesibilidad y escaneo de secretos/dependencias de contenedor.
+6. Actualizar esta evidencia solamente con resultados del run real posterior. PR sigue borrador y sin fusionar.
+
+## Fase 5 — guía de conexión
+
+Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Describe el uso de una instancia dedicada y de prueba; no habilita producción ni reemplaza la auditoría pendiente.
