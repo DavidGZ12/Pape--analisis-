@@ -3,10 +3,15 @@ import Decimal from "decimal.js";
 import { buildInsights, breakEvenRevenue, expectedCash, financeSummary, type CashLedgerEntry, type CashSession } from "./phase4";
 import { exportBackup, parseBackup, toCsv } from "../demo/backup";
 import { multiplyToMoney, roundMoneyResult } from "./pricing";
-import type { Entry, Product, Sale } from "../demo/types";
+import type { Entry, Product, Sale, StockMovement, Purchase } from "../demo/types";
 
 const product:Product={id:"p1",sku:"LB-1",name:"Lápiz",category:"Papelería",barcode:"",image:"",stock:90,cost:"10",price:"15",minimum:5,favorite:false};
 const sales:Sale[]=[{id:"s1",date:"2026-12-03T12:00:00.000Z",items:[{productId:"p1",name:"Lápiz",quantity:10,price:"15",cost:"10"}],total:"150.00",payment:"Efectivo",status:"paid"}];
+const purchases:Purchase[]=[{id:"buy1",date:"2026-12-03T11:00:00.000Z",productId:"p1",qty:100,unitCost:"10",total:"1000.00"}];
+const movements:StockMovement[]=[
+ {id:"m1",date:"2026-12-03T11:00:00.000Z",productId:"p1",productName:"Lápiz",kind:"purchase",quantity:100,reference:"buy1"},
+ {id:"m2",date:"2026-12-03T12:00:00.000Z",productId:"p1",productName:"Lápiz",kind:"sale",quantity:-10,reference:"s1"},
+];
 const entries:Entry[]=[
  {id:"e1",date:"2026-12-03T13:00:00.000Z",kind:"expense",category:"Comida",description:"Operativo",amount:"20.00"},
  {id:"e2",date:"2026-12-03T13:00:00.000Z",kind:"capital",category:"Capital",description:"Aportación",amount:"500.00"},
@@ -57,9 +62,9 @@ describe("Phase 4 financial rules",()=>{
   expect(result[0].title).toContain("insuficientes");
  });
  it("rejects invalid restore data and protects CSV cells from formulas",()=>{
-  const json=exportBackup({products:[product],sales,purchases:[],entries});
+  const json=exportBackup({products:[product],sales,purchases,movements,entries,cashSessions:[],cashLedger:[]});
   expect(parseBackup(json).version).toBe(1);
-  expect(()=>parseBackup(JSON.stringify({app:"papeleria-leon-bauer-demo",version:1,exportedAt:new Date().toISOString(),data:{products:[{...product,stock:-1}],sales:[],purchases:[],entries:[]}}))).toThrow();
+  expect(()=>parseBackup(JSON.stringify({app:"papeleria-leon-bauer-demo",version:1,exportedAt:new Date().toISOString(),data:{products:[{...product,stock:-1}],sales:[],purchases:[],movements:[],entries:[],cashSessions:[],cashLedger:[]}}))).toThrow();
   expect(toCsv([{name:"=HYPERLINK(\"https://example.com\")"}])).toContain("'=HYPERLINK");
  });
 });
