@@ -8,14 +8,14 @@ insert into auth.users(id,raw_user_meta_data) values
 set request.jwt.claim.role='service_role';
 set role service_role;
 select public.bootstrap_first_owner('00000000-0000-0000-0000-000000000001');
-do $
+do $$
 declare denied boolean:=false;
 begin
   begin perform public.bootstrap_first_owner('00000000-0000-0000-0000-000000000002');
   exception when others then denied:=true;
   end;
   if not denied then raise exception 'Bootstrap accepted a second owner'; end if;
-end $;
+end $$;
 reset role;
 set request.jwt.claim.role='authenticated';
 set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
@@ -82,7 +82,7 @@ reset role;
 -- An administrator cannot promote a user to owner.
 set request.jwt.claim.sub='00000000-0000-0000-0000-000000000003';
 set role authenticated;
-do $
+do $$
 declare denied boolean:=false;
 begin
   begin
@@ -90,7 +90,7 @@ begin
   exception when others then denied:=true;
   end;
   if not denied then raise exception 'Administrator escalated a user to owner'; end if;
-end $;
+end $$;
 reset role;
 
 -- A post-close return belongs to a new session and cannot rewrite the old snapshot.
