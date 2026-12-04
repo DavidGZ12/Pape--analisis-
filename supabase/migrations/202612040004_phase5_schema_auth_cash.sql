@@ -86,7 +86,7 @@ set search_path = public, private, pg_temp
 as $$
 begin
   if tg_op = 'DELETE' then raise exception 'Sales history cannot be deleted'; end if;
-  if current_setting('app.rpc_operation',true) not in ('rpc_cancel_sale','rpc_process_return') then
+  if current_setting('app.rpc_operation',true) is distinct from 'rpc_cancel_sale' and current_setting('app.rpc_operation',true) is distinct from 'rpc_process_return' then
     raise exception 'Sales may be changed only through an authorized operation';
   end if;
   if (new.id,new.receipt_number,new.cashier_id,new.subtotal,new.discount,new.total,new.payment_method,new.created_at)
@@ -137,8 +137,9 @@ security definer
 set search_path = public, private, pg_temp
 as $$
 begin
+  if tg_op = 'DELETE' then raise exception 'Cash sessions cannot be deleted'; end if;
   if old.closed_at is not null then raise exception 'Closed cash sessions are immutable'; end if;
-  if current_setting('app.rpc_operation',true) <> 'rpc_close_cash' then
+  if current_setting('app.rpc_operation',true) is distinct from 'rpc_close_cash' then
     raise exception 'Cash sessions may be changed only through authorized operations';
   end if;
   return new;
