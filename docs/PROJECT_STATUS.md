@@ -202,3 +202,6 @@ Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Describe el uso de una instanci
 **Estado de alcance:** este es un incremento verificado de base de datos y seguridad, no la finalización de Fase 5. La aplicación continúa en DEMO LOCAL. CI valida PostgreSQL con un fixture mínimo de `auth.uid()`, no GoTrue/JWT ni una instalación completa de Supabase. La UI todavía no tiene inicio de sesión Supabase, selector de modo, repositorios productivos ni llamadas a estas RPC. No se utilizó información comercial real.
 
 **Pendientes para el siguiente incremento:** integración de Auth y API de aplicación con modo explícito, pruebas contra Supabase aislado completo, gestión de usuarios/proveedores/servicios desde UI, módulos financieros y reportes restantes, pruebas E2E de devoluciones posteriores al cierre, accesibilidad automatizada y controles Gitleaks/Trivy tras validar sus versiones y configuración.
+
+
+- Confirmación documental posterior: el commit `c0f265cd0f1e8af448f3d273b3c6c215a1284861`, que actualizó esta bitácora, también pasó ambos jobs en [run 47447107545](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47447107545). Incluyó `npm ci`, typecheck, ESLint, Vitest (23), build, Playwright (1 flujo), npm audit (cero vulnerabilidades) y las pruebas PostgreSQL aisladas.
