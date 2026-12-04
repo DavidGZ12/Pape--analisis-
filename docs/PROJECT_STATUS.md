@@ -119,8 +119,15 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 - Los reportes avanzados (series por hora/semana/mes/año, comparativos completos, rankings, rotación, ABC, cobertura, flujo de efectivo completo y metas) no están terminados. El punto de equilibrio disponible es una estimación a partir del margen del periodo y los gastos registrados.
 - Insights no afirma variaciones de costo o avance de metas porque el modelo actual aún no guarda una historia completa de costos ni metas configuradas.
 - No se encontró un archivo de logotipo original dentro del repositorio; el distintivo temporal existente no debe considerarse el logotipo comercial final.
-- Pruebas unitarias, E2E, typecheck, lint, build, audit y auditoría de accesibilidad de esta rama deben confirmarse con el resultado de GitHub Actions antes de integrar.
+- Las pruebas unitarias, E2E, typecheck, lint, build y audit de esta rama quedaron confirmados por GitHub Actions; la auditoría de accesibilidad dedicada sigue pendiente.
 
 ### Evidencia de ejecución
 - Base conservada: commit aprobado `e204247fd61810415676cabff41f12e4d0a88a44`; CI anterior: [run 47230694346](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47230694346).
 - PR/CI de Fase 4: pendiente; no se declara compilación exitosa en esta etapa.
+
+
+### Validación final de esta rama
+- GitHub Actions: [run 47258573122 — éxito](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47258573122), commit `31958c32a9b8d0b00618a599732e04d9cc8a06ff`.
+- Pasaron `npm ci`, typecheck, ESLint, 20 pruebas unitarias, build, 1 prueba E2E y `npm audit` (umbral CI sin cambios).
+- Errores detectados y corregidos durante la validación: discriminación de tipos del ledger, estado React de tema actualizado dentro del efecto, patrón CSS inválido, y escapes del esquema monetario/CSV que causaban fallas en pruebas.
+- La rama se encuentra en PR borrador [#1](https://github.com/DavidGZ12/Pape--analisis-/pull/1), sin fusionar ni desplegar. No se modificó `package.json` ni `package-lock.json`; no se agregaron dependencias.
