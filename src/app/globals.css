@@ -6,3 +6,23 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: #F7F8F4; color: #202824; font-family: 'DM Sans', Inter, sans-serif; }
 button, input { font: inherit; }
+
+
+:root[data-theme="dark"] { color-scheme: dark; background: #202824; color: #F7F8F4; }
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .min-h-screen { background-color: #202824 !important; color: #F7F8F4; }
+:root[data-theme="dark"] .bg-white { background-color: #28332E !important; }
+:root[data-theme="dark"] header { background-color: rgba(32,40,36,.96) !important; border-color: #415047 !important; }
+:root[data-theme="dark"] .text-gray-500,
+:root[data-theme="dark"] .text-gray-400 { color: #B7C1BA !important; }
+:root[data-theme="dark"] .text-\\[\\#142B24\\] { color: #D4BD82 !important; }
+:root[data-theme="dark"] .text-\\[\\#202824\\] { color: #F7F8F4 !important; }
+:root[data-theme="dark"] .border,
+:root[data-theme="dark"] [class*="border-"] { border-color: #415047 !important; }
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select { background-color: #202824; color: #F7F8F4; border-color: #526257; }
+:root[data-theme="dark"] table thead { color: #B7C1BA; }
+@media print {
+  aside, header button, main > header { display: none !important; }
+  body, main { background: #fff !important; color: #000 !important; }
+}
