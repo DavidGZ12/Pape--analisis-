@@ -32,6 +32,7 @@ set role authenticated;
 do $$
 declare
   sale_id uuid;
+  second_sale_id uuid;
   duplicate_id uuid;
   cash_id uuid;
   cash_snapshot jsonb;
@@ -51,15 +52,43 @@ begin
   perform public.rpc_cancel_sale(sale_id,'Prueba de cancelación','40000000-0000-0000-0000-000000000002');
   perform public.rpc_cancel_sale(sale_id,'Prueba de cancelación','40000000-0000-0000-0000-000000000002');
   if (select stock from public.products where id='30000000-0000-0000-0000-000000000001')<>10 then raise exception 'Duplicate cancellation changed stock twice'; end if;
-  perform public.rpc_close_cash(cash_id,100,'40000000-0000-0000-0000-000000000004');
+  second_sale_id:=public.rpc_create_sale('[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":1}]','cash','40000000-0000-0000-0000-000000000005');
+  perform public.rpc_close_cash(cash_id,115,'40000000-0000-0000-0000-000000000004');
   select close_snapshot into cash_snapshot from public.cash_sessions where id=cash_id;
-  if cash_snapshot->>'expected_amount'<>'100.00' then raise exception 'Cash close expected snapshot is invalid: %',cash_snapshot; end if;
+  if cash_snapshot->>'expected_amount'<>'115.00' then raise exception 'Cash close expected snapshot is invalid: %',cash_snapshot; end if;
   begin
     update public.cash_sessions set counted_amount=999 where id=cash_id;
     raise exception 'Authenticated client could mutate a cash session';
   exception when insufficient_privilege then null;
   end;
 end $$;
+reset role;
+
+-- A post-close return belongs to a new session and cannot rewrite the old snapshot.
+set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+set role authenticated;
+do $
+declare
+  sale_id uuid;
+  item_id uuid;
+  new_session uuid;
+  old_snapshot jsonb;
+begin
+  select close_snapshot into old_snapshot from public.cash_sessions
+    where opened_by='00000000-0000-0000-0000-000000000002' and closed_at is not null order by closed_at desc limit 1;
+  select s.id,i.id into sale_id,item_id from public.sales s join public.sale_items i on i.sale_id=s.id
+    where s.cashier_id='00000000-0000-0000-0000-000000000002' and s.status='completed' and s.payment_method='cash'
+    order by s.created_at desc limit 1;
+  perform public.rpc_set_product_price('30000000-0000-0000-0000-000000000001',18,'40000000-0000-0000-0000-000000000006');
+  if (select unit_price from public.sale_items where sale_id=sale_id limit 1)<>15
+     or (select unit_cost from public.sale_items where sale_id=sale_id limit 1)<>10 then raise exception 'Price update changed historical sale snapshot'; end if;
+  new_session:=public.rpc_open_cash(100,'40000000-0000-0000-0000-000000000007');
+  perform public.rpc_process_return(sale_id,jsonb_build_array(jsonb_build_object('sale_item_id',item_id,'quantity',1)),'Devolución posterior al corte','40000000-0000-0000-0000-000000000008');
+  if (select close_snapshot from public.cash_sessions where opened_by='00000000-0000-0000-0000-000000000002' and closed_at is not null order by closed_at desc limit 1) is distinct from old_snapshot then
+    raise exception 'A post-close return modified the immutable cash snapshot';
+  end if;
+  if (select stock from public.products where id='30000000-0000-0000-0000-000000000001')<>10 then raise exception 'Return did not restore stock'; end if;
+end $;
 reset role;
 
 -- Public and anonymous callers must not have any privileged RPC execute grant.
