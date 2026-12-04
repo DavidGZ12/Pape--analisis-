@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
-import type { Product, Sale, Purchase, Entry } from "@/lib/demo/types";
+import type { Product, Sale, Purchase, Entry, CashCloseSnapshot } from "@/lib/demo/types";
 import { MAX_MONEY, MAX_UNIT_COST, MAX_QUANTITY, multiplyToMoney, roundMoneyResult, validateQuantity, validateUnitCost } from "./pricing";
 
 Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
@@ -20,7 +20,7 @@ export function mexicoDateKey(iso:string):string {
   return get("year")+"-"+get("month")+"-"+get("day");
 }
 export function inPeriod(iso:string,start:string,end:string):boolean { const key=mexicoDateKey(iso); return key>=start&&key<=end; }
-export type CashSession={id:string;openedAt:string;openingFloat:string;closedAt?:string;countedCash?:string;};
+export type CashSession={id:string;openedAt:string;openingFloat:string;closedAt?:string;countedCash?:string;closeSnapshot?:CashCloseSnapshot;};
 export type CashLedgerEntry={id:string;sessionId:string;date:string;kind:"sale"|"expense"|"purchase"|"income"|"capital"|"withdrawal"|"refund";payment:"Efectivo"|"Tarjeta"|"Transferencia";amount:string;reference:string;};
 export function expectedCash(session:CashSession,ledger:CashLedgerEntry[]):Decimal {
   return ledger.filter(x=>x.sessionId===session.id&&x.payment==="Efectivo").reduce((sum,x)=>{
