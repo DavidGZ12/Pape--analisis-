@@ -2,7 +2,7 @@
 set -euo pipefail
 db="${DATABASE_URL:?DATABASE_URL is required}"
 seller_a='00000000-0000-0000-0000-000000000002'
-seller_b='00000000-0000-0000-0000-000000000003'
+seller_b='00000000-0000-0000-0000-000000000004'
 product='30000000-0000-0000-0000-000000000002'
 sell() {
   local actor="$1" key="$2"
