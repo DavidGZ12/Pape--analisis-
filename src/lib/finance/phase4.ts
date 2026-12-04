@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Product, Sale, Purchase, Entry } from "@/lib/demo/types";
 
 Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
-const amountSchema = z.string().trim().regex(/^\\d{1,12}(?:\\.\\d{1,4})?$/).refine((v)=>new Decimal(v).lte("999999999999.99"),"Importe fuera del límite permitido");
+const amountSchema = z.string().trim().regex(/^\d{1,12}(?:\.\d{1,4})?$/).refine((v)=>new Decimal(v).lte("999999999999.99"),"Importe fuera del límite permitido");
 export function validatedAmount(value: string): Decimal {
   const parsed=amountSchema.safeParse(value);
   if(!parsed.success) throw new Error("Importe inválido o fuera del límite permitido");
