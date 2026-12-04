@@ -168,7 +168,7 @@ create policy "return items admin read" on public.return_items for select to aut
 -- Revoke default Supabase table privileges first; then grant only the readable surface.
 revoke all on all tables in schema public from anon, authenticated;
 grant select on public.profiles,public.categories,public.products,public.sales,public.services,public.payment_methods,public.cash_sessions,public.cash_movements,public.seller_sale_items to authenticated;
-grant select on public.suppliers,public.purchase_orders,public.purchase_items,public.returns,public.return_items,public.price_history,public.product_costs,public.stock_movements,public.financial_entries,public.audit_log to authenticated;
+grant select on public.sale_items,public.suppliers,public.purchase_orders,public.purchase_items,public.returns,public.return_items,public.price_history,public.product_costs,public.stock_movements,public.financial_entries,public.audit_log to authenticated;
 grant update(display_name) on public.profiles to authenticated;
 
 -- Existing role-aware RLS policies remain the row-level boundary. Sellers cannot select
