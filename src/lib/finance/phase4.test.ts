@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { buildInsights, breakEvenRevenue, expectedCash, financeSummary, type CashLedgerEntry, type CashSession } from "./phase4";
+import { exportBackup, parseBackup, toCsv } from "../demo/backup";
+import type { Entry, Product, Sale } from "../demo/types";
+
+const product:Product={id:"p1",sku:"LB-1",name:"Lápiz",category:"Papelería",barcode:"",image:"",stock:90,cost:"10",price:"15",minimum:5,favorite:false};
+const sales:Sale[]=[{id:"s1",date:"2026-12-03T12:00:00.000Z",items:[{productId:"p1",name:"Lápiz",quantity:10,price:"15",cost:"10"}],total:"150.00",payment:"Efectivo",status:"paid"}];
+const entries:Entry[]=[
+ {id:"e1",date:"2026-12-03T13:00:00.000Z",kind:"expense",category:"Comida",description:"Operativo",amount:"20.00"},
+ {id:"e2",date:"2026-12-03T13:00:00.000Z",kind:"capital",category:"Capital",description:"Aportación",amount:"500.00"},
+ {id:"e3",date:"2026-12-03T13:00:00.000Z",kind:"withdrawal",category:"Retiro",description:"Personal",amount:"30.00"},
+ {id:"e4",date:"2026-12-03T13:00:00.000Z",kind:"investment",category:"Equipo",description:"Impresora",amount:"100.00"},
+ {id:"e5",date:"2026-12-03T13:00:00.000Z",kind:"income",category:"Otro",description:"Servicio",amount:"5.00"},
+];
+describe("Phase 4 financial rules",()=>{
+ it("calculates expected cash including opening float and cash inflows/outflows",()=>{
+  const session:CashSession={id:"c1",openedAt:"2026-12-03T10:00:00.000Z",openingFloat:"2000.00"};
+  const ledger:CashLedgerEntry[]=[
+   {id:"1",sessionId:"c1",date:session.openedAt,kind:"purchase",payment:"Efectivo",amount:"1000.00",reference:"buy"},
+   {id:"2",sessionId:"c1",date:session.openedAt,kind:"sale",payment:"Efectivo",amount:"150.00",reference:"sale"},
+   {id:"3",sessionId:"c1",date:session.openedAt,kind:"expense",payment:"Efectivo",amount:"20.00",reference:"expense"},
+   {id:"4",sessionId:"other",date:session.openedAt,kind:"sale",payment:"Efectivo",amount:"999.00",reference:"other"},
+  ];
+  expect(expectedCash(session,ledger).toFixed(2)).toBe("1130.00");
+ });
+ it("filters by Mexico City day and excludes capital, withdrawals and equipment investments from profit",()=>{
+  const report=financeSummary({products:[product],sales,purchases:[],entries},"2026-12-03","2026-12-03");
+  expect(report.revenue.toFixed(2)).toBe("150.00");
+  expect(report.cogs.toFixed(2)).toBe("100.00");
+  expect(report.gross.toFixed(2)).toBe("50.00");
+  expect(report.net.toFixed(2)).toBe("35.00");
+  expect(report.inventoryCost.toFixed(2)).toBe("900.00");
+ });
+ it("calculates break-even revenue from fixed cost and gross margin",()=>{
+  expect(breakEvenRevenue("100","50")?.toFixed(2)).toBe("200.00");
+  expect(breakEvenRevenue("100","0")).toBeNull();
+ });
+ it("reports insufficient comparison data instead of inventing a trend",()=>{
+  const result=buildInsights({products:[product],sales,entries},"2026-12-03","2026-12-03","2026-12-02","2026-12-02");
+  expect(result[0].title).toContain("insuficientes");
+ });
+ it("rejects invalid restore data and protects CSV cells from formulas",()=>{
+  const json=exportBackup({products:[product],sales,purchases:[],entries});
+  expect(parseBackup(json).version).toBe(1);
+  expect(()=>parseBackup(JSON.stringify({app:"papeleria-leon-bauer-demo",version:1,exportedAt:new Date().toISOString(),data:{products:[{...product,stock:-1}],sales:[],purchases:[],entries:[]}}))).toThrow();
+  expect(toCsv([{name:"=HYPERLINK(\"https://example.com\")"}])).toContain("'=HYPERLINK");
+ });
+});
