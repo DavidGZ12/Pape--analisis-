@@ -36,16 +36,23 @@ declare
   actor_role public.app_role;
   jwt_role text := current_setting('request.jwt.claim.role', true);
 begin
-  select role into actor_role from public.profiles where id = auth.uid();
-  if new.role is distinct from case when tg_op='INSERT' then null else old.role end then
-    if jwt_role = 'service_role'
-       and new.role = 'owner'
+  if tg_op = 'INSERT' then
+    if new.role = 'seller' then return new; end if;
+    if jwt_role = 'service_role' and new.role = 'owner'
+       and not exists (select 1 from public.profiles where role='owner') then
+      return new;
+    end if;
+    select role into actor_role from public.profiles where id=auth.uid();
+    if actor_role is distinct from 'owner' then raise exception 'Only an owner may create a privileged profile'; end if;
+    return new;
+  end if;
+  if new.role is distinct from old.role then
+    if jwt_role = 'service_role' and new.role = 'owner'
        and not exists (select 1 from public.profiles where role='owner' and id is distinct from new.id) then
       return new;
     end if;
-    if actor_role is distinct from 'owner' then
-      raise exception 'Only an owner may change profile roles';
-    end if;
+    select role into actor_role from public.profiles where id=auth.uid();
+    if actor_role is distinct from 'owner' then raise exception 'Only an owner may change profile roles'; end if;
   end if;
   return new;
 end;
