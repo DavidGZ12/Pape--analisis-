@@ -3,15 +3,15 @@ import { z } from "zod";
 
 const id=z.string().min(1).max(100);
 const label=z.string().max(10000);
-const money=z.string().regex(/^\\d{1,12}(?:\\.\\d{1,2})?$/).refine(v=>new Decimal(v).lte("999999999999.99"));
-const unitValue=z.string().regex(/^\\d{1,10}(?:\\.\\d{1,4})?$/).refine(v=>new Decimal(v).lte("9999999999.9999"));
+const money=z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).refine(v=>new Decimal(v).lte("999999999999.99"));
+const unitValue=z.string().regex(/^\d{1,10}(?:\.\d{1,4})?$/).refine(v=>new Decimal(v).lte("9999999999.9999"));
 const quantity=z.number().finite().positive().max(99999999999.999);
 const product=z.object({id,sku:label,name:label,category:label,barcode:label,image:z.string().max(1000000),stock:z.number().finite().nonnegative().max(99999999999.999),cost:unitValue,price:unitValue,minimum:z.number().finite().nonnegative().max(99999999999.999),favorite:z.boolean()});
 const sale=z.object({id,date:z.string().datetime(),items:z.array(z.object({productId:id,name:label,quantity,price:unitValue,cost:unitValue})).min(1).max(1000),total:money,payment:z.enum(["Efectivo","Tarjeta","Transferencia"]),status:z.enum(["paid","cancelled"]),sessionId:id.optional()});
 const purchase=z.object({id,date:z.string().datetime(),productId:id,qty:quantity,unitCost:unitValue,total:money});
 const entry=z.object({id,date:z.string().datetime(),kind:z.enum(["income","expense","capital","withdrawal","investment"]),category:label,description:label,amount:money,payment:z.string().optional()});
 const movement=z.object({id,date:z.string().datetime(),productId:id,productName:label,kind:z.enum(["purchase","sale","cancellation","adjustment"]),quantity:z.number().finite().refine(v=>v!==0),reference:label});
-const closeSnapshot=z.object({openingFloat:money,cashInflows:money,cashOutflows:money,expectedCash:money,countedCash:money,difference:z.string().regex(/^-?\\d{1,12}(?:\\.\\d{1,2})?$/),closedAt:z.string().datetime(),closedBy:label});
+const closeSnapshot=z.object({openingFloat:money,cashInflows:money,cashOutflows:money,expectedCash:money,countedCash:money,difference:z.string().regex(/^-?\d{1,12}(?:\.\d{1,2})?$/),closedAt:z.string().datetime(),closedBy:label});
 const session=z.object({id,openedAt:z.string().datetime(),openingFloat:money,closedAt:z.string().datetime().optional(),countedCash:money.optional(),closeSnapshot:closeSnapshot.optional()});
 const cashEntry=z.object({id,sessionId:id,date:z.string().datetime(),kind:z.enum(["sale","expense","purchase","income","capital","withdrawal","refund"]),payment:z.enum(["Efectivo","Tarjeta","Transferencia"]),amount:money,reference:label});
 const dataSchema=z.object({products:z.array(product).max(100000),sales:z.array(sale).max(100000),purchases:z.array(purchase).max(100000),entries:z.array(entry).max(100000),movements:z.array(movement).max(500000),cashSessions:z.array(session).max(100000).optional(),cashLedger:z.array(cashEntry).max(500000).optional()});
@@ -67,5 +67,5 @@ function normalizeAndValidate(value:unknown):DemoData{
 export function parseDemoData(value:unknown):DemoData{return normalizeAndValidate(value);}
 export function exportBackup(data:Record<string,unknown>):string{return JSON.stringify({app:"papeleria-leon-bauer-demo",version:1,exportedAt:new Date().toISOString(),data},null,2);}
 export function parseBackup(text:string):DemoBackup {let value:unknown;try{value=JSON.parse(text)}catch{throw new Error("El archivo no contiene JSON válido.")}const parsed=backupSchema.safeParse(value);if(!parsed.success)throw new Error("El respaldo no corresponde a una versión compatible.");const data=normalizeAndValidate(parsed.data.data);return {...parsed.data,data};}
-export function csvCell(value:unknown):string {let text=String(value??"");if(/^[\\s]*[=+@\\-\\t\\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
-export function toCsv(rows:Record<string,unknown>[]):string {if(!rows.length)return "";const keys=Object.keys(rows[0]);return [keys.map(csvCell).join(","),...rows.map(row=>keys.map(k=>csvCell(row[k])).join(","))].join("\\r\\n");}
+export function csvCell(value:unknown):string {let text=String(value??"");if(/^[\s]*[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
+export function toCsv(rows:Record<string,unknown>[]):string {if(!rows.length)return "";const keys=Object.keys(rows[0]);return [keys.map(csvCell).join(","),...rows.map(row=>keys.map(k=>csvCell(row[k])).join(","))].join("\r\n");}
