@@ -131,3 +131,5 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 - Pasaron `npm ci`, typecheck, ESLint, 20 pruebas unitarias, build, 1 prueba E2E y `npm audit` (umbral CI sin cambios).
 - Errores detectados y corregidos durante la validación: discriminación de tipos del ledger, estado React de tema actualizado dentro del efecto, patrón CSS inválido, y escapes del esquema monetario/CSV que causaban fallas en pruebas.
 - La rama se encuentra en PR borrador [#1](https://github.com/DavidGZ12/Pape--analisis-/pull/1), sin fusionar ni desplegar. No se modificó `package.json` ni `package-lock.json`; no se agregaron dependencias.
+
+- Tras actualizar la documentación, el commit final `fb10c69aeb3589715ced36a0dcd96458e9d41e99` también pasó CI: [run 47258852292](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47258852292).
