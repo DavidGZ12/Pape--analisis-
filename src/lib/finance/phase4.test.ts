@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import Decimal from "decimal.js";
 import { buildInsights, breakEvenRevenue, expectedCash, financeSummary, type CashLedgerEntry, type CashSession } from "./phase4";
 import { exportBackup, parseBackup, toCsv } from "../demo/backup";
+import { multiplyToMoney, roundMoneyResult } from "./pricing";
 import type { Entry, Product, Sale } from "../demo/types";
 
 const product:Product={id:"p1",sku:"LB-1",name:"Lápiz",category:"Papelería",barcode:"",image:"",stock:90,cost:"10",price:"15",minimum:5,favorite:false};
@@ -30,6 +32,21 @@ describe("Phase 4 financial rules",()=>{
   expect(report.gross.toFixed(2)).toBe("50.00");
   expect(report.net.toFixed(2)).toBe("35.00");
   expect(report.inventoryCost.toFixed(2)).toBe("900.00");
+ });
+ it("keeps four-decimal unit costs until quantity multiplication, then rounds half-up to cents",()=>{
+  expect(multiplyToMoney("0.3333","3").toFixed(2)).toBe("1.00");
+  const sale:Sale={id:"precision",date:"2026-12-03T12:00:00.000Z",items:[{productId:"p1",name:"Lápiz",quantity:3,price:"1.0000",cost:"0.3333"}],total:"3.00",payment:"Efectivo",status:"paid"};
+  const precise={...product,stock:3,cost:"0.3333"};
+  const report=financeSummary({products:[precise],sales:[sale],purchases:[],entries:[]},"2026-12-03","2026-12-03");
+  expect(report.cogs.toFixed(2)).toBe("1.00");
+  expect(report.inventoryCost.toFixed(2)).toBe("1.00");
+ });
+ it("rejects monetary calculation results outside numeric(14,2)",()=>{
+  expect(()=>roundMoneyResult(new Decimal("1000000000000"))).toThrow();
+ });
+ it("returns a zero margin without dividing by zero",()=>{
+  const report=financeSummary({products:[],sales:[],purchases:[],entries:[]},"2026-12-03","2026-12-03");
+  expect(report.margin.toFixed(2)).toBe("0.00");
  });
  it("calculates break-even revenue from fixed cost and gross margin",()=>{
   expect(breakEvenRevenue("100","50")?.toFixed(2)).toBe("200.00");
