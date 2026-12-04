@@ -69,21 +69,21 @@ set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
 set role authenticated;
 do $
 declare
-  sale_id uuid;
-  item_id uuid;
+  v_sale_id uuid;
+  v_item_id uuid;
   new_session uuid;
   old_snapshot jsonb;
 begin
   select close_snapshot into old_snapshot from public.cash_sessions
     where opened_by='00000000-0000-0000-0000-000000000002' and closed_at is not null order by closed_at desc limit 1;
-  select s.id,i.id into sale_id,item_id from public.sales s join public.sale_items i on i.sale_id=s.id
+  select s.id,i.id into v_sale_id,v_item_id from public.sales s join public.sale_items i on i.sale_id=s.id
     where s.cashier_id='00000000-0000-0000-0000-000000000002' and s.status='completed' and s.payment_method='cash'
     order by s.created_at desc limit 1;
   perform public.rpc_set_product_price('30000000-0000-0000-0000-000000000001',18,'40000000-0000-0000-0000-000000000006');
-  if (select unit_price from public.sale_items where sale_id=sale_id limit 1)<>15
-     or (select unit_cost from public.sale_items where sale_id=sale_id limit 1)<>10 then raise exception 'Price update changed historical sale snapshot'; end if;
+  if (select i.unit_price from public.sale_items i where i.sale_id=v_sale_id limit 1)<>15
+     or (select i.unit_cost from public.sale_items i where i.sale_id=v_sale_id limit 1)<>10 then raise exception 'Price update changed historical sale snapshot'; end if;
   new_session:=public.rpc_open_cash(100,'40000000-0000-0000-0000-000000000007');
-  perform public.rpc_process_return(sale_id,jsonb_build_array(jsonb_build_object('sale_item_id',item_id,'quantity',1)),'Devolución posterior al corte','40000000-0000-0000-0000-000000000008');
+  perform public.rpc_process_return(v_sale_id,jsonb_build_array(jsonb_build_object('sale_item_id',v_item_id,'quantity',1)),'Devolución posterior al corte','40000000-0000-0000-0000-000000000008');
   if (select close_snapshot from public.cash_sessions where opened_by='00000000-0000-0000-0000-000000000002' and closed_at is not null order by closed_at desc limit 1) is distinct from old_snapshot then
     raise exception 'A post-close return modified the immutable cash snapshot';
   end if;
