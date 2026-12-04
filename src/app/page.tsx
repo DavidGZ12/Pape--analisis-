@@ -16,6 +16,10 @@ type Data={products:Product[];sales:Sale[];purchases:Purchase[];entries:Entry[];
 const KEY="leon-bauer-demo-v1";
 const empty:Data={products:[],sales:[],purchases:[],entries:[],movements:[],cashSessions:[],cashLedger:[]};
 const DEMO_EVENT="leon-bauer-demo-change";
+const THEME_EVENT="leon-bauer-theme-change";
+function getThemeSnapshot(){try{return window.localStorage.getItem("leon-bauer-theme")||"light"}catch{return "light"}}
+function subscribeTheme(callback:()=>void){if(typeof window==="undefined")return ()=>{};window.addEventListener("storage",callback);window.addEventListener(THEME_EVENT,callback);return ()=>{window.removeEventListener("storage",callback);window.removeEventListener(THEME_EVENT,callback)}}
+
 let cachedRaw:string|null|undefined;
 let cachedData:Data=empty;
 function getDemoSnapshot():Data{
@@ -48,8 +52,8 @@ const previousRange=(start:string,end:string)=>{const day=86400000,length=Math.m
 const nav=[["Dashboard",LayoutDashboard],["Punto de venta",ShoppingCart],["Inventario",Boxes],["Compras y precios",PackagePlus],["Ingresos y gastos",CircleDollarSign],["Caja",Wallet],["Reportes",BarChart3],["Leon Bauer Insights",BarChart3],["Respaldos",PackagePlus]] as const;
 
 export default function Home(){
- const [dark,setDark]=useState(false);
- useEffect(()=>{document.documentElement.dataset.demoHydrated="true";const saved=window.localStorage.getItem("leon-bauer-theme");const enabled=saved==="dark";document.documentElement.dataset.theme=enabled?"dark":"light";setDark(enabled);return ()=>{delete document.documentElement.dataset.demoHydrated}},[]);
+ const theme=useSyncExternalStore(subscribeTheme,getThemeSnapshot,()=>"light"),dark=theme==="dark";
+ useEffect(()=>{document.documentElement.dataset.demoHydrated="true";document.documentElement.dataset.theme=theme;return ()=>{delete document.documentElement.dataset.demoHydrated}},[theme]);
  const data=useSyncExternalStore(subscribeDemo,getDemoSnapshot,()=>empty),[tab,setTab]=useState("Dashboard"),[q,setQ]=useState(""),[notice,setNotice]=useState("");
  const [name,setName]=useState(""),[category,setCategory]=useState("Papelería"),[barcode,setBarcode]=useState(""),[price,setPrice]=useState("15"),[cost,setCost]=useState("10"),[minimum,setMinimum]=useState("5");
  const [selected,setSelected]=useState<Record<string,number>>({}),[payment,setPayment]=useState("Efectivo"),[tendered,setTendered]=useState("");
@@ -82,7 +86,7 @@ export default function Home(){
  const input="w-full rounded-lg border border-[#dfe5df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#247A57]";
  return <div className="min-h-screen bg-[#F7F8F4] text-[#202824] md:flex">
   <aside className="w-full bg-[#142B24] p-4 text-white md:fixed md:inset-y-0 md:w-60"><div className="mb-6 flex items-center gap-3 px-2 py-2"><div className="grid h-10 w-10 place-items-center rounded-full border border-[#D4BD82] text-[#D4BD82] font-bold">LB</div><div><b className="block font-display tracking-wide">LEON BAUER</b><small className="text-white/60">Papelería</small></div></div><nav className="grid grid-cols-3 gap-1 md:block">{nav.map(([label,Icon])=><button key={label} onClick={()=>setTab(label)} className={`mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${tab===label?"bg-white/15 text-white":"text-white/65 hover:bg-white/10"}`}><Icon size={17}/><span className="hidden sm:inline">{label}</span></button>)}</nav><div className="mt-5 rounded-xl border border-white/15 p-3 text-xs text-white/70"><b className="text-[#D4BD82]">DEMO LOCAL</b><p className="mt-1">Datos ficticios guardados en este navegador. No conectado a Supabase.</p><button onClick={()=>{if(confirm("¿Borrar todos los datos demo de este navegador?")){updateDemoData(()=>empty);flash("Demo reiniciada.")}}} className="mt-2 underline">Restablecer demo</button></div></aside>
-  <main className="min-w-0 flex-1 md:ml-60"><header className="sticky top-0 z-10 flex items-center justify-between border-b bg-[#F7F8F4]/95 px-5 py-4 backdrop-blur md:px-8"><div><small className="text-gray-500">Papelería Leon Bauer / {tab}</small><h1 className="font-display text-xl font-bold text-[#142B24]">{tab}</h1></div><div className="flex items-center gap-2"><button aria-label={dark?"Activar modo claro":"Activar modo oscuro"} onClick={()=>{const next=!dark;setDark(next);document.documentElement.dataset.theme=next?"dark":"light";window.localStorage.setItem("leon-bauer-theme",next?"dark":"light")}} className="rounded-lg border p-2" title={dark?"Modo claro":"Modo oscuro"}>{dark?<Sun size={17}/>:<Moon size={17}/>}</button><span className="rounded-full bg-[#e8f0e9] px-3 py-1 text-xs font-semibold text-[#247A57]">Modo demostración</span></div></header>
+  <main className="min-w-0 flex-1 md:ml-60"><header className="sticky top-0 z-10 flex items-center justify-between border-b bg-[#F7F8F4]/95 px-5 py-4 backdrop-blur md:px-8"><div><small className="text-gray-500">Papelería Leon Bauer / {tab}</small><h1 className="font-display text-xl font-bold text-[#142B24]">{tab}</h1></div><div className="flex items-center gap-2"><button aria-label={dark?"Activar modo claro":"Activar modo oscuro"} onClick={()=>{window.localStorage.setItem("leon-bauer-theme",dark?"light":"dark");window.dispatchEvent(new Event(THEME_EVENT))}} className="rounded-lg border p-2" title={dark?"Modo claro":"Modo oscuro"}>{dark?<Sun size={17}/>:<Moon size={17}/>}</button><span className="rounded-full bg-[#e8f0e9] px-3 py-1 text-xs font-semibold text-[#247A57]">Modo demostración</span></div></header>
   <div className="mx-auto max-w-7xl p-4 md:p-8">{notice&&<div role="status" className="mb-4 rounded-lg bg-[#e8f0e9] p-3 text-sm text-[#142B24]">{notice}</div>}
   {tab==="Dashboard"&&<><h2 className="mb-1 font-display text-2xl font-bold text-[#142B24]">Resumen de operaciones</h2><p className="mb-6 text-sm text-gray-500">Cifras calculadas de tus movimientos demo.</p><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{([
     {title:"Ventas registradas",value:money(revenue.toString()),Icon:CreditCard},
