@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
 import type { Product, Sale, Purchase, Entry } from "@/lib/demo/types";
+import { MAX_MONEY, MAX_UNIT_COST, MAX_QUANTITY, multiplyToMoney, roundMoneyResult, validateQuantity, validateUnitCost } from "./pricing";
 
 Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
 const amountSchema = z.string().trim().regex(/^\d{1,12}(?:\.\d{1,4})?$/).refine((v)=>new Decimal(v).lte("999999999999.99"),"Importe fuera del límite permitido");
@@ -9,6 +10,8 @@ export function validatedAmount(value: string): Decimal {
   if(!parsed.success) throw new Error("Importe inválido o fuera del límite permitido");
   return new Decimal(parsed.data).toDecimalPlaces(2);
 }
+export function validatedUnitCost(value:string):Decimal{const parsed=unitCostSchema.safeParse(value);if(!parsed.success)throw new Error("Costo unitario inválido");return validateUnitCost(parsed.data)}
+export function validatedQuantity(value:string|number):Decimal{const parsed=quantitySchema.safeParse(String(value));if(!parsed.success)throw new Error("Cantidad inválida");return validateQuantity(parsed.data)}
 export function mexicoDateKey(iso:string):string {
   const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(iso));
   const get=(type:Intl.DateTimeFormatPartTypes)=>parts.find(p=>p.type===type)?.value??"";
@@ -26,11 +29,11 @@ export function expectedCash(session:CashSession,ledger:CashLedgerEntry[]):Decim
 export function financeSummary(input:{products:Product[];sales:Sale[];purchases:Purchase[];entries:Entry[]},start:string,end:string){
  const sales=input.sales.filter(s=>s.status==="paid"&&inPeriod(s.date,start,end));
  const revenue=sales.reduce((a,s)=>a.plus(validatedAmount(s.total)),new Decimal(0));
- const cogs=sales.reduce((a,s)=>a.plus(s.items.reduce((b,i)=>b.plus(validatedAmount(i.cost).mul(i.quantity)),new Decimal(0))),new Decimal(0));
+ const cogs=roundMoneyResult(sales.reduce((a,s)=>a.plus(s.items.reduce((b,i)=>b.plus(multiplyToMoney(i.cost,i.quantity)),new Decimal(0))),new Decimal(0)));
  const expenses=input.entries.filter(x=>x.kind==="expense"&&inPeriod(x.date,start,end)).reduce((a,x)=>a.plus(validatedAmount(x.amount)),new Decimal(0));
  const otherIncome=input.entries.filter(x=>x.kind==="income"&&inPeriod(x.date,start,end)).reduce((a,x)=>a.plus(validatedAmount(x.amount)),new Decimal(0));
- const inventoryCost=input.products.reduce((a,p)=>a.plus(validatedAmount(p.cost).mul(p.stock)),new Decimal(0));
- const potentialSales=input.products.reduce((a,p)=>a.plus(validatedAmount(p.price).mul(p.stock)),new Decimal(0));
+ const inventoryCost=roundMoneyResult(input.products.reduce((a,p)=>a.plus(validatedUnitCost(p.cost).mul(validatedQuantity(p.stock))),new Decimal(0)));
+ const potentialSales=roundMoneyResult(input.products.reduce((a,p)=>a.plus(validateUnitCost(p.price).mul(validatedQuantity(p.stock))),new Decimal(0)));
  const gross=revenue.minus(cogs),net=gross.minus(expenses).plus(otherIncome);
  const expenseTotal=input.entries.filter(x=>x.kind==="expense"&&inPeriod(x.date,start,end)).reduce((a,x)=>a.plus(validatedAmount(x.amount)),new Decimal(0));
  const margin=gross.isZero()?new Decimal(0):gross.div(revenue).mul(100);
@@ -39,7 +42,7 @@ export function financeSummary(input:{products:Product[];sales:Sale[];purchases:
 export function breakEvenRevenue(fixedExpenses:string,grossMarginPercent:string):Decimal|null {
  const fixed=validatedAmount(fixedExpenses),margin=new Decimal(grossMarginPercent);
  if(!margin.isFinite()||margin.lte(0)||margin.gt(100)) return null;
- return fixed.div(margin.div(100)).toDecimalPlaces(2);
+ return roundMoneyResult(fixed.div(margin.div(100)));
 }
 export function buildInsights(input:{products:Product[];sales:Sale[];entries:Entry[]},start:string,end:string,previousStart:string,previousEnd:string){
  const now=input.sales.filter(s=>s.status==="paid"&&inPeriod(s.date,start,end));
@@ -56,7 +59,7 @@ export function buildInsights(input:{products:Product[];sales:Sale[];entries:Ent
  if(priorExpenses.gt(0)){const delta=currentExpenses.minus(priorExpenses).div(priorExpenses).mul(100);if(delta.gte(20))items.push({title:"Incremento relevante de gastos",detail:`Gastos por ${currentExpenses.toFixed(2)} MXN frente a ${priorExpenses.toFixed(2)} MXN.`,period:`${start} a ${end} vs. ${previousStart} a ${previousEnd}`,criterion:`Aumento igual o superior a 20% (observado: ${delta.toFixed(1)}%).`,action:"Revisar los movimientos por categoría y validar comprobantes."});}
  const periodSales=now;
  const byProduct=new Map<string,{name:string;revenue:Decimal;cost:Decimal;units:number}>();
- for(const sale of periodSales)for(const line of sale.items){const old=byProduct.get(line.productId)??{name:line.name,revenue:new Decimal(0),cost:new Decimal(0),units:0};old.revenue=old.revenue.plus(validatedAmount(line.price).mul(line.quantity));old.cost=old.cost.plus(validatedAmount(line.cost).mul(line.quantity));old.units+=line.quantity;byProduct.set(line.productId,old);}
+ for(const sale of periodSales)for(const line of sale.items){const old=byProduct.get(line.productId)??{name:line.name,revenue:new Decimal(0),cost:new Decimal(0),units:0};old.revenue=old.revenue.plus(multiplyToMoney(line.price,line.quantity));old.cost=old.cost.plus(multiplyToMoney(line.cost,line.quantity));old.units+=line.quantity;byProduct.set(line.productId,old);}
  for(const row of byProduct.values()){if(row.revenue.gt(0)){const pct=row.revenue.minus(row.cost).div(row.revenue).mul(100);if(pct.lt(15))items.push({title:"Margen bajo por producto",detail:`${row.name}: margen ${pct.toFixed(1)}% sobre ${row.units} unidades vendidas.`,period:`${start} a ${end}`,criterion:"Margen bruto menor a 15%, calculado con precio y costo históricos de la venta.",action:"Revisar el precio de venta y el costo de compra antes del siguiente resurtido."});}}
  const activeIds=new Set(periodSales.flatMap(s=>s.items.map(item=>item.productId)));
  const dormant=input.products.filter(p=>p.stock>0&&!activeIds.has(p.id));
