@@ -2,14 +2,26 @@
 insert into auth.users(id,raw_user_meta_data) values
  ('00000000-0000-0000-0000-000000000001','{"name":"Owner test"}'),
  ('00000000-0000-0000-0000-000000000002','{"name":"Seller A"}'),
- ('00000000-0000-0000-0000-000000000003','{"name":"Seller B"}');
+ ('00000000-0000-0000-0000-000000000003','{"name":"Admin target"}'),
+ ('00000000-0000-0000-0000-000000000004','{"name":"Seller C"}');
 
 set request.jwt.claim.role='service_role';
 set role service_role;
 select public.bootstrap_first_owner('00000000-0000-0000-0000-000000000001');
+do $
+declare denied boolean:=false;
+begin
+  begin perform public.bootstrap_first_owner('00000000-0000-0000-0000-000000000002');
+  exception when others then denied:=true;
+  end;
+  if not denied then raise exception 'Bootstrap accepted a second owner'; end if;
+end $;
 reset role;
 set request.jwt.claim.role='authenticated';
 set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+set role authenticated;
+select public.rpc_set_profile_role('00000000-0000-0000-0000-000000000003','admin','40000000-0000-0000-0000-000000000010');
+reset role;
 
 insert into public.categories(id,name) values('10000000-0000-0000-0000-000000000001','Útiles');
 insert into public.suppliers(id,name) values('20000000-0000-0000-0000-000000000001','Proveedor prueba');
@@ -37,9 +49,16 @@ declare
   cash_id uuid;
   cash_snapshot jsonb;
   stock_value numeric;
+  escalation_denied boolean:=false;
 begin
   if (select count(*) from public.product_costs)<>0 then raise exception 'Seller can see product costs'; end if;
   if (select count(*) from public.sale_items)<>0 then raise exception 'Seller can see restricted historical sale lines'; end if;
+  if (select count(*) from public.financial_entries)<>0 then raise exception 'Seller can see financial entries'; end if;
+  begin
+    perform public.rpc_set_profile_role('00000000-0000-0000-0000-000000000002','admin','40000000-0000-0000-0000-000000000011');
+  exception when others then escalation_denied:=true;
+  end;
+  if not escalation_denied then raise exception 'Seller escalated to administrator'; end if;
   cash_id:=public.rpc_open_cash(100,'40000000-0000-0000-0000-000000000003');
   sale_id:=public.rpc_create_sale('[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":1}]','cash','40000000-0000-0000-0000-000000000001');
   duplicate_id:=public.rpc_create_sale('[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":1}]','cash','40000000-0000-0000-0000-000000000001');
@@ -58,6 +77,20 @@ begin
   exception when insufficient_privilege then null;
   end;
 end $$;
+reset role;
+
+-- An administrator cannot promote a user to owner.
+set request.jwt.claim.sub='00000000-0000-0000-0000-000000000003';
+set role authenticated;
+do $
+declare denied boolean:=false;
+begin
+  begin
+    perform public.rpc_set_profile_role('00000000-0000-0000-0000-000000000004','owner','40000000-0000-0000-0000-000000000012');
+  exception when others then denied:=true;
+  end;
+  if not denied then raise exception 'Administrator escalated a user to owner'; end if;
+end $;
 reset role;
 
 -- A post-close return belongs to a new session and cannot rewrite the old snapshot.
