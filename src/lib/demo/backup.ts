@@ -11,6 +11,7 @@ const cashEntry=z.object({id:text,sessionId:text,date:z.string().datetime(),kind
 const dataSchema=z.object({products:z.array(product).max(100000),sales:z.array(sale).max(100000),purchases:z.array(purchase).max(100000),entries:z.array(entry).max(100000),movements:z.array(movement).max(500000).optional(),cashSessions:z.array(session).max(100000).optional(),cashLedger:z.array(cashEntry).max(500000).optional()});
 const backupSchema=z.object({app:z.literal("papeleria-leon-bauer-demo"),version:z.literal(1),exportedAt:z.string().datetime(),data:dataSchema});
 export type DemoBackup=z.infer<typeof backupSchema>;
+export function parseDemoData(value:unknown){const result=dataSchema.safeParse(value);if(!result.success)throw new Error("Los datos demo están dañados o tienen un formato no compatible.");return result.data;}
 export function exportBackup(data:Record<string,unknown>):string{return JSON.stringify({app:"papeleria-leon-bauer-demo",version:1,exportedAt:new Date().toISOString(),data},null,2);}
 export function parseBackup(text:string):DemoBackup {let value:unknown;try{value=JSON.parse(text)}catch{throw new Error("El archivo no contiene JSON válido.")}const parsed=backupSchema.safeParse(value);if(!parsed.success)throw new Error("El respaldo tiene datos incompletos o no corresponde a una versión compatible.");return parsed.data;}
 export function csvCell(value:unknown):string {let text=String(value??"");if(/^[\\s]*[=+@\\-\\t\\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
