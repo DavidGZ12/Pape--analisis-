@@ -187,3 +187,18 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 ## Fase 5 — guía de conexión
 
 Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Describe el uso de una instancia dedicada y de prueba; no habilita producción ni reemplaza la auditoría pendiente.
+
+
+### Actualización de seguridad y CI — 2026-12-04
+
+- Head probado: `f0107ae21bda1ec6db0245ea86e978e7e1ab76f0`.
+- GitHub Actions [run 47446848013](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47446848013) terminó con éxito en `verify` y `database`.
+- `verify`: `npm ci`, typecheck, ESLint, Vitest (23 pruebas), build, Playwright (1 flujo E2E) y `npm audit` aprobaron. El paso de auditoría reportó cero vulnerabilidades.
+- `database`: PostgreSQL 17 aplicó las migraciones desde cero; pasaron la transferencia del costo previo, pruebas de bootstrap/RLS/idempotencia y venta concurrente.
+- Se añadieron comprobaciones de que solo la primera identidad puede completar el bootstrap de propietario, un vendedor no puede leer costos, partidas de venta ni entradas financieras, y ni vendedor ni administrador pueden elevar roles a propietario.
+- El escenario concurrente emplea dos perfiles vendedores distintos que intentan vender 7 unidades cada uno de un stock de 10; únicamente una operación se completa y el remanente se mantiene en 3.
+- Durante esta corrección hubo un run intermedio fallido por delimitadores de bloque SQL mal formados; se corrigieron y el run indicado arriba valida el head corregido. No se desactivaron ni redujeron controles.
+
+**Estado de alcance:** este es un incremento verificado de base de datos y seguridad, no la finalización de Fase 5. La aplicación continúa en DEMO LOCAL. CI valida PostgreSQL con un fixture mínimo de `auth.uid()`, no GoTrue/JWT ni una instalación completa de Supabase. La UI todavía no tiene inicio de sesión Supabase, selector de modo, repositorios productivos ni llamadas a estas RPC. No se utilizó información comercial real.
+
+**Pendientes para el siguiente incremento:** integración de Auth y API de aplicación con modo explícito, pruebas contra Supabase aislado completo, gestión de usuarios/proveedores/servicios desde UI, módulos financieros y reportes restantes, pruebas E2E de devoluciones posteriores al cierre, accesibilidad automatizada y controles Gitleaks/Trivy tras validar sus versiones y configuración.
