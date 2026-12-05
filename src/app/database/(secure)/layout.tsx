@@ -27,7 +27,7 @@ export default async function DatabaseWorkspaceLayout({
                 : "Vendedor"}
           </p>
         </div>
-        <nav aria-label="Módulos de pruebas" className="flex flex-wrap gap-2 text-sm"><Link href="/database" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Operación</Link><Link href="/database/catalog" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Catálogo e inventario</Link></nav>
+        <nav aria-label="Módulos de pruebas" className="flex flex-wrap gap-2 text-sm"><Link href="/database" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Operación</Link><Link href="/database/catalog" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Catálogo e inventario</Link>{identity.role!=="seller"&&<Link href="/database/suppliers" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Proveedores</Link>}</nav>
         <form action={signOutAction}>
           <button className="rounded-lg border border-[#d5ddd7] px-4 py-2 text-sm font-semibold hover:bg-[#f5f7f4]">
             Cerrar sesión
