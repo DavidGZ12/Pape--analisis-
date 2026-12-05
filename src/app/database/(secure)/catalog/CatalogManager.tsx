@@ -1,0 +1,73 @@
+"use client";
+
+import { useActionState, useMemo, useState, type FormEvent } from "react";
+import type { ActionState } from "@/lib/supabase/contracts";
+import { adjustStockAction, createProductAction, setProductPriceAction, updateProductAction } from "./actions";
+
+type Product = { id:string; sku:string; name:string; stock:number; sale_price:number; min_stock:number; unit:string; is_active:boolean; average_cost?:number|null; category_id:string|null; supplier_id:string|null };
+type Option = { id:string; name:string };
+type Props = { role:"owner"|"admin"|"seller"; products:Product[]; categories:Option[]; suppliers:Option[] };
+const idle:ActionState={status:"idle",message:""};
+const money=(v:number)=>Number(v).toLocaleString("es-MX",{style:"currency",currency:"MXN"});
+const keyName="plb.supabase-test.catalog.";
+
+function prepare(event:FormEvent<HTMLFormElement>, name:string) {
+  const form=event.currentTarget;
+  const saved=sessionStorage.getItem(keyName+name);
+  const key=saved&&/^[0-9a-f-]{36}$/i.test(saved)?saved:crypto.randomUUID();
+  sessionStorage.setItem(keyName+name,key);
+  const field=form.elements.namedItem("idempotency_key");
+  if(field instanceof HTMLInputElement)field.value=key;
+}
+function Status({state}:{state:ActionState}) {
+  return state.message?<p role={state.status==="error"?"alert":"status"} className={state.status==="error"?"mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-900":"mt-2 rounded-lg bg-[#e8f0e9] p-3 text-sm text-[#142B24]"}>{state.message}</p>:null;
+}
+function KeyCleanup({state,name}:{state:ActionState;name:string}) {
+  if(state.status==="success"&&typeof window!=="undefined")sessionStorage.removeItem(keyName+name);
+  return null;
+}
+export function CatalogManager({role,products,categories,suppliers}:Props) {
+  const [query,setQuery]=useState("");
+  const [createState,createAction,creating]=useActionState(createProductAction,idle);
+  const [editState,editAction,editing]=useActionState(updateProductAction,idle);
+  const [priceState,priceAction,pricing]=useActionState(setProductPriceAction,idle);
+  const [stockState,stockAction,adjusting]=useActionState(adjustStockAction,idle);
+  const canManage=role!=="seller";
+  const filtered=useMemo(()=>products.filter(p=>[p.name,p.sku].some(v=>v.toLowerCase().includes(query.toLowerCase()))),[products,query]);
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div><p className="text-sm font-semibold text-[#247A57]">Supabase de pruebas · datos del servidor</p><h1 className="mt-1 font-display text-3xl font-bold text-[#142B24]">Catálogo e inventario</h1><p className="mt-2 text-sm text-gray-600">Los cambios se validan con RPC transaccionales. No hay fallback a DEMO LOCAL.</p></div>
+      <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar por nombre o SKU" aria-label="Buscar productos" className="w-full rounded-lg border px-4 py-3 sm:max-w-sm"/>
+    </div>
+    {canManage&&<details className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
+      <summary className="cursor-pointer font-display text-lg font-bold text-[#142B24]">Alta de producto</summary>
+      <form action={createAction} onSubmit={e=>prepare(e,"create-product")} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <input type="hidden" name="idempotency_key" defaultValue=""/>
+        <label className="text-sm">SKU<input name="sku" required maxLength={64} className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Nombre<input name="name" required maxLength={160} className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Unidad<input name="unit" defaultValue="pieza" required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Categoría<select name="category_id" defaultValue="" className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="">Sin categoría</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <label className="text-sm">Proveedor<select name="supplier_id" defaultValue="" className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="">Sin proveedor</option>{suppliers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <label className="text-sm">Costo unitario MXN<input name="unit_cost" inputMode="decimal" defaultValue="0.0000" required pattern="(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,4})?" className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Precio de venta MXN<input name="sale_price" inputMode="decimal" defaultValue="0.00" required pattern="(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,4})?" className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Stock mínimo<input name="min_stock" inputMode="decimal" defaultValue="0" required pattern="(?:0|[1-9][0-9]{0,10})(?:\.[0-9]{1,3})?" className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
+        <button disabled={creating} className="self-end rounded-lg bg-[#247A57] px-4 py-3 font-semibold text-white disabled:opacity-50">{creating?"Guardando…":"Crear producto"}</button>
+      </form><Status state={createState}/><KeyCleanup state={createState} name="create-product"/>
+    </details>}
+    <section className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b px-5 py-4"><h2 className="font-display text-lg font-bold text-[#142B24]">Existencias</h2><span className="text-sm text-gray-500">{filtered.length} artículos</span></div>
+      {!filtered.length?<p className="p-6 text-sm text-gray-600">{query?"No hay coincidencias.":"El catálogo está vacío."}</p>:
+      <div className="divide-y">{filtered.map(p=><article key={p.id} className="grid gap-4 p-5 lg:grid-cols-[minmax(12rem,1fr)_9rem_9rem_minmax(18rem,1.5fr)] lg:items-start">
+        <div><div className="flex flex-wrap items-center gap-2"><strong>{p.name}</strong>{p.stock<=p.min_stock&&<span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">Resurtir</span>}{!p.is_active&&<span className="text-xs text-gray-500">Inactivo</span>}</div><small className="mt-1 block text-gray-500">{p.sku} · {p.unit} · {p.stock} disponibles</small>{canManage&&p.average_cost!=null&&<small className="mt-1 block text-gray-600">Costo promedio: {money(p.average_cost)}</small>}</div>
+        <div><small className="text-gray-500">Precio</small><div className="font-semibold">{money(p.sale_price)}</div><small className="text-gray-500">Mínimo {p.min_stock}</small></div>
+        {canManage?<div className="space-y-2">
+          <form action={priceAction} onSubmit={e=>prepare(e,"price-"+p.id)} className="flex gap-2"><input type="hidden" name="product_id" value={p.id}/><input type="hidden" name="idempotency_key" defaultValue=""/><label className="sr-only" htmlFor={"price-"+p.id}>Nuevo precio MXN</label><input id={"price-"+p.id} name="sale_price" defaultValue={p.sale_price} inputMode="decimal" required pattern="(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,4})?" className="min-w-0 flex-1 rounded-lg border px-2 py-2"/><button disabled={pricing} className="rounded-lg border px-3 text-sm font-semibold">Cambiar precio</button></form>
+          <form action={stockAction} onSubmit={e=>prepare(e,"stock-"+p.id)} className="grid grid-cols-2 gap-2"><input type="hidden" name="product_id" value={p.id}/><input type="hidden" name="idempotency_key" defaultValue=""/><label className="sr-only" htmlFor={"quantity-"+p.id}>Cantidad de ajuste</label><input id={"quantity-"+p.id} name="quantity" placeholder="+/- cantidad" inputMode="decimal" required pattern="-?(?:0|[1-9][0-9]{0,10})(?:\.[0-9]{1,3})?" className="rounded-lg border px-2 py-2"/><select name="kind" className="rounded-lg border bg-white px-2 py-2"><option value="adjustment">Ajuste</option><option value="waste">Merma</option><option value="damage">Daño</option></select><input name="reason" required minLength={3} maxLength={240} placeholder="Motivo" className="col-span-2 rounded-lg border px-2 py-2"/><button disabled={adjusting} className="col-span-2 rounded-lg border border-[#142B24] px-3 py-2 text-sm font-semibold">Registrar movimiento</button></form>
+        </div>:<div className="text-sm text-gray-500">Costo y acciones de inventario restringidos.</div>}
+        {canManage&&<form action={editAction} onSubmit={e=>prepare(e,"edit-"+p.id)} className="grid grid-cols-2 gap-2 rounded-lg bg-[#f7f8f4] p-3"><input type="hidden" name="product_id" value={p.id}/><input type="hidden" name="idempotency_key" defaultValue=""/><label className="col-span-2 text-xs text-gray-600">Editar ficha<input name="name" defaultValue={p.name} required className="mt-1 w-full rounded border bg-white px-2 py-2"/></label><input name="unit" defaultValue={p.unit} aria-label={"Unidad de "+p.name} className="rounded border bg-white px-2 py-2"/><input name="min_stock" defaultValue={p.min_stock} aria-label={"Stock mínimo de "+p.name} inputMode="decimal" required className="rounded border bg-white px-2 py-2"/><select name="category_id" defaultValue={p.category_id||""} aria-label={"Categoría de "+p.name} className="rounded border bg-white px-2 py-2"><option value="">Sin categoría</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select><select name="supplier_id" defaultValue={p.supplier_id||""} aria-label={"Proveedor de "+p.name} className="rounded border bg-white px-2 py-2"><option value="">Sin proveedor</option>{suppliers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select><select name="is_active" defaultValue={String(p.is_active)} aria-label={"Estado de "+p.name} className="rounded border bg-white px-2 py-2"><option value="true">Activo</option><option value="false">Inactivo</option></select><button disabled={editing} className="rounded-lg bg-[#142B24] px-3 py-2 text-sm font-semibold text-white">Guardar ficha</button></form>}
+      </article>)}</div>}
+    </section>
+    <Status state={editState}/><Status state={priceState}/><Status state={stockState}/>
+    <p className="text-xs text-gray-500">Costos y márgenes solo se consultan para propietario/administración. Los vendedores no reciben esos campos del servidor.</p>
+  </div>;
+}
