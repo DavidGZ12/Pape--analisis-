@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.SUPABASE_TEST_URL;
 const anonKey = process.env.SUPABASE_TEST_ANON_KEY;
-const serviceSku = process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
+const serviceRoleKey = process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
 const jwtSecret = process.env.SUPABASE_TEST_JWT_SECRET;
 const pencilId = "30000000-0000-4000-8000-000000000001";
 const purchaseProductId = "30000000-0000-4000-8000-000000000002";
@@ -130,8 +130,8 @@ async function signIn(user) {
 }
 
 async function run() {
-  assert(url && anonKey && serviceSku && jwtSecret, "Faltan variables del Supabase local aislado.");
-  const root = client(serviceSku);
+  assert(url && anonKey && serviceRoleKey && jwtSecret, "Faltan variables del Supabase local aislado.");
+  const root = client(serviceRoleKey);
   const ownerUser = await createTestUser(root, "owner");
   const adminUser = await createTestUser(root, "admin");
   const sellerAUser = await createTestUser(root, "seller-a");
