@@ -93,10 +93,10 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 3. Implementar autenticación y mantener protegidas las columnas de costo/margen.
 4. Ampliar caja, finanzas, inversiones, Insights, reportes y exportación después de aprobar la base de seguridad.
 
-
 ## Fase 4 — implementación incremental (rama de trabajo)
 
 ### Implementado en esta rama
+
 - Separados los tipos de producto, venta, compra, movimiento e ingreso/gasto en `src/lib/demo/types.ts`.
 - La pantalla importa el costo promedio ponderado y el cálculo de precio compartido; editar un producto conserva favorito e imagen existentes.
 - La persistencia local valida los datos cargados, conserva compatibilidad con la estructura demo previa y notifica cambios a otras pestañas mediante `storage` y `BroadcastChannel`. La exportación CSV protege celdas que podrían interpretarse como fórmulas.
@@ -108,11 +108,13 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 - Se amplió el flujo E2E para abrir y cortar caja. La compilación/CI de esta rama sigue pendiente de ejecución remota al momento de esta actualización.
 
 ### Archivos agregados o modificados
+
 - Agregados: `src/lib/demo/types.ts`, `src/lib/demo/backup.ts`, `src/lib/finance/phase4.ts`, `src/lib/finance/phase4.test.ts`, `src/components/phase4/CashModule.tsx`, `ReportCharts.tsx`, `InsightsPanel.tsx`, `BackupActions.tsx`.
 - Modificados: `src/app/page.tsx`, `src/app/globals.css`, `e2e/dashboard.spec.ts`.
 - Dependencias agregadas: ninguna; reutiliza Decimal.js, Zod, ECharts y Lucide existentes.
 
 ### Limitaciones y pendientes
+
 - Estos datos siguen en localStorage del navegador. La sincronización entre pestañas actualiza vistas, pero no ofrece bloqueo transaccional ni idempotencia fuerte frente a dos operaciones simultáneas. No conectar con datos comerciales ni tratar este modo como persistencia segura de producción.
 - No se levantó PostgreSQL/Supabase local ni se aplicaron migraciones; autenticación, RLS, RPC idempotentes, control concurrente, reversas auditadas y aislamiento de costos continúan pendientes.
 - Compras y finanzas todavía se capturan en pantallas demo existentes; pagos distintos de efectivo no modifican efectivo esperado, y aún faltan filtros/métodos de pago por movimiento, devolución parcial, usuarios/roles y auditoría.
@@ -122,11 +124,12 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 - Las pruebas unitarias, E2E, typecheck, lint, build y audit de esta rama quedaron confirmados por GitHub Actions; la auditoría de accesibilidad dedicada sigue pendiente.
 
 ### Evidencia de ejecución
+
 - Base conservada: commit aprobado `e204247fd61810415676cabff41f12e4d0a88a44`; CI anterior: [run 47230694346](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47230694346).
 - PR/CI de Fase 4: pendiente; no se declara compilación exitosa en esta etapa.
 
-
 ### Validación final de esta rama
+
 - GitHub Actions: [run 47258573122 — éxito](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47258573122), commit `31958c32a9b8d0b00618a599732e04d9cc8a06ff`.
 - Pasaron `npm ci`, typecheck, ESLint, 20 pruebas unitarias, build, 1 prueba E2E y `npm audit` (umbral CI sin cambios).
 - Errores detectados y corregidos durante la validación: discriminación de tipos del ledger, estado React de tema actualizado dentro del efecto, patrón CSS inválido, y escapes del esquema monetario/CSV que causaban fallas en pruebas.
@@ -188,7 +191,6 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 
 Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Describe el uso de una instancia dedicada y de prueba; no habilita producción ni reemplaza la auditoría pendiente.
 
-
 ### Actualización de seguridad y CI — 2026-12-04
 
 - Head probado: `f0107ae21bda1ec6db0245ea86e978e7e1ab76f0`.
@@ -203,5 +205,39 @@ Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Describe el uso de una instanci
 
 **Pendientes para el siguiente incremento:** integración de Auth y API de aplicación con modo explícito, pruebas contra Supabase aislado completo, gestión de usuarios/proveedores/servicios desde UI, módulos financieros y reportes restantes, pruebas E2E de devoluciones posteriores al cierre, accesibilidad automatizada y controles Gitleaks/Trivy tras validar sus versiones y configuración.
 
-
 - Confirmación documental posterior: el commit `c0f265cd0f1e8af448f3d273b3c6c215a1284861`, que actualizó esta bitácora, también pasó ambos jobs en [run 47447107545](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47447107545). Incluyó `npm ci`, typecheck, ESLint, Vitest (23), build, Playwright (1 flujo), npm audit (cero vulnerabilidades) y las pruebas PostgreSQL aisladas.
+
+## Fase 5.2 — Auth, API y operación multiusuario (2026-12-04)
+
+### Implementación de este incremento
+
+- Se conservó la rama `phase4/cash-reports-insights` y el head de partida `91d226f4e00b647ff04d9febd170249d6a637d01`; `main` no se modificó.
+- Se añadieron acceso explícito a DEMO LOCAL, SUPABASE DE PRUEBAS solo en loopback y producción bloqueada. Configuración inválida o URL hospedada no habilita el cliente; el navegador nunca recibe `service_role`.
+- Se añadieron login, logout, restablecimiento de contraseña, renovación/validación de sesión, callback de Auth y páginas protegidas que consultan el perfil/rol desde el servidor. El registro público está deshabilitado en `supabase/config.toml`; el primer propietario se inicializa mediante un script administrativo que verifica Auth y llama al bootstrap SQL protegido.
+- La UI de pruebas ahora lee catálogo/stock, caja, proveedores (solo roles administrativos) y ventas permitidas mediante repositorio de servidor; vendedor pide únicamente campos de catálogo sin costos. Caja, cobro y compra usan RPC existentes con validación Zod e idempotencia. Fallos de red se presentan como fallos de Supabase y no cambian a localStorage.
+- Se añadió un job CI con Supabase CLI fijado, GoTrue/JWT/PostgREST, migraciones, semilla ficticia y pruebas de roles, compra, venta, concurrencia, idempotencia, visibilidad de costos, corte inmutable, devolución posterior y sesión expirada. El job PostgreSQL actual se mantiene.
+- La propuesta de autorización administrativa para cancelaciones/devoluciones está documentada como pendiente de aprobación; no se cambió la política SQL vigente.
+
+### Archivos principales añadidos o modificados
+
+- Aplicación: `src/proxy.ts`, `src/app/mode/`, `src/app/database/`, `src/lib/supabase/` y `src/app/page.tsx`.
+- Automatización/fixtures: `.github/workflows/ci.yml`, `supabase/config.toml`, `supabase/tests/integration.mjs`, `supabase/tests/local_seed.sql`, `scripts/bootstrap-owner.mjs`, `package.json`, `.env.example`.
+- Documentación: `AGENTS.md`, `docs/SUPABASE_SETUP.md`, `docs/ROLE_PERMISSIONS.md`, `docs/SKILLS_AUDIT.md` y este registro.
+- No se añadieron dependencias npm; `package-lock.json` se conserva sin cambios.
+
+### Validación ejecutada en el entorno de trabajo
+
+- `npm run typecheck`: aprobado.
+- `npm test -- --run`: aprobado, 30 pruebas.
+- `npm audit --audit-level=low`: aprobado, cero vulnerabilidades.
+- El entorno local no tiene Docker disponible; no se afirma que GoTrue, JWT, PostgREST ni las pruebas completas de Supabase hayan sido ejecutadas localmente. Estas validaciones se prepararon para el job aislado de GitHub Actions.
+- `npm run build` compiló y terminó TypeScript, pero Next.js no pudo crear `.next/server/app/_not-found.segments/_not-found` en este runner Windows aislado (`EPERM`), incluso tras limpiar el artefacto de build. El resultado de build local es fallido por ese bloqueo del entorno; debe verificarse en Linux CI.
+- Playwright se inició localmente, pero el único flujo terminó fallando durante la carga inicial y el proceso no produjo un reporte diagnóstico antes de interrumpirlo. No se marca como aprobado; el resultado de CI es necesario para determinar el estado E2E del head.
+
+### Límites y pendientes
+
+- El entorno Supabase de la aplicación solo se habilita con una instancia local de pruebas en loopback; producción está bloqueada y no se conectaron datos reales.
+- El PR sigue como borrador y no se fusiona. El job completo de Supabase y Playwright debe ejecutarse en GitHub Actions antes de reportar evidencia de esta revisión.
+- La interfaz conectada cubre catálogo de lectura, caja, ventas y compra de una línea. Siguen pendientes administración de usuarios, escritura de productos/proveedores/precios, cancelaciones y devoluciones desde UI, finanzas e informes conectados y pruebas completas con proyecto Supabase aislado autorizado por el usuario.
+- Recuperación de propietario queda documentada; requiere intervención administrativa protegida y no se ensayó con una cuenta real.
+- No se ha cambiado el modo automáticamente ni se transfiere información demo.
