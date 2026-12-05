@@ -63,12 +63,13 @@ function SaleCard({ sale }: { sale: Sale }) {
   const [returnState, returnAction, returning] = useActionState(processReturnAction, idle);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
-  const available = sale.lines.filter((line) => line.product_id !== null && Number(line.available_quantity) > 0);
+  const available = sale.lines.filter((line) => Number(line.available_quantity) > 0);
+  const returnable = available.filter((line) => line.product_id !== null);
   const returnItems = useMemo(
-    () => available
+    () => returnable
       .filter((line) => Number(quantities[line.sale_item_id] || 0) > 0)
       .map((line) => ({ sale_item_id: line.sale_item_id, quantity: quantities[line.sale_item_id] })),
-    [available, quantities]
+    [returnable, quantities]
   );
   const paymentName = sale.payment_method === "cash" ? "Efectivo" : sale.payment_method === "card" ? "Tarjeta" : "Transferencia";
   return (
@@ -88,12 +89,12 @@ function SaleCard({ sale }: { sale: Sale }) {
       </div>
       {sale.status === "completed" && available.length > 0 && (
         <div className="mt-4 grid gap-5 lg:grid-cols-2">
-          <form action={returnAction} onSubmit={(event) => submitKey(event, "return-" + sale.id)} className="space-y-3 rounded-xl bg-[#f7f8f4] p-4">
+          {returnable.length > 0 && <form action={returnAction} onSubmit={(event) => submitKey(event, "return-" + sale.id)} className="space-y-3 rounded-xl bg-[#f7f8f4] p-4">
             <input type="hidden" name="sale_id" value={sale.id} />
             <input type="hidden" name="idempotency_key" defaultValue="" />
             <input type="hidden" name="items" value={JSON.stringify(returnItems)} />
             <h3 className="font-semibold text-[#142B24]">Devolución parcial</h3>
-            {available.map((line) => (
+            {returnable.map((line) => (
               <label key={line.sale_item_id} className="flex items-center justify-between gap-2 text-sm">
                 <span>{line.product_name}<small className="block text-gray-500">Máximo {line.available_quantity}</small></span>
                 <input type="number" min="0" max={line.available_quantity} step="0.001" inputMode="decimal" aria-label={"Cantidad a devolver " + line.product_name} value={quantities[line.sale_item_id] || ""} onChange={(event) => setQuantities((old) => ({ ...old, [line.sale_item_id]: event.target.value }))} className="w-28 rounded-lg border px-2 py-2" />
@@ -102,7 +103,7 @@ function SaleCard({ sale }: { sale: Sale }) {
             <label className="block text-sm">Motivo<textarea name="reason" required minLength={3} maxLength={240} value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block w-full rounded-lg border px-3 py-2" /></label>
             <button disabled={returning || !returnItems.length} className="rounded-lg bg-[#247A57] px-4 py-2 font-semibold text-white disabled:opacity-50">Registrar devolución</button>
             <Feedback state={returnState} operation={"return-" + sale.id} />
-          </form>
+          </form>}
           <form action={cancelAction} onSubmit={(event) => submitKey(event, "cancel-" + sale.id)} className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
             <input type="hidden" name="sale_id" value={sale.id} />
             <input type="hidden" name="idempotency_key" defaultValue="" />
