@@ -11,7 +11,7 @@ const decimalText=z.string().regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,4})?$/);
 const packageCost=z.string().regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/);
 const request=z.object({
  supplier_id:uuid,payment_method:z.enum(["cash","card","transfer"]),idempotency_key:uuid,
- items:z.array(z.object({product_id:uuid,package_quantity:decimalText,units_per_purchase:decimalText,package_cost:packageCost})).min(1).max(100)
+ items:z.array(z.object({product_id:uuid,purchase_unit:z.string().trim().min(1).max(32),package_quantity:decimalText,units_per_purchase:decimalText,package_cost:packageCost})).min(1).max(100)
  }).superRefine((data,ctx)=>{
   const seen=new Set<string>();
   data.items.forEach((line,index)=>{
@@ -38,11 +38,11 @@ export async function receiveMultiPurchaseAction(_prev:ActionState,form:FormData
   if(quantity.gt(maxQty)||quantity.decimalPlaces()>3||unitCost.gt(maxCost))return{status:"error",message:"Una partida excede los límites permitidos."};
   total=total.plus(unitCost.mul(quantity).toDecimalPlaces(2,Decimal.ROUND_HALF_UP));
   if(total.gt(maxTotal))return{status:"error",message:"El total de compra excede el límite permitido."};
-  lines.push({product_id:line.product_id,quantity:quantity.toFixed(3),unit_cost:unitCost.toFixed(4)});
+  lines.push({product_id:line.product_id,purchase_unit:line.purchase_unit,package_quantity:line.package_quantity,units_per_purchase:line.units_per_purchase,package_cost:line.package_cost});
  }
  const identity=await requireDatabaseIdentity();
  if(identity.role==="seller")return{status:"error",message:"Solo administración puede registrar compras."};
- const {data,error}=await invokeDatabaseRpc(identity.supabase.rpc("rpc_receive_purchase",{
+ const {data,error}=await invokeDatabaseRpc(identity.supabase.rpc("rpc_receive_purchase_packages",{
   p_supplier_id:parsed.data.supplier_id,p_items:lines,p_payment_method:parsed.data.payment_method,
   p_idempotency_key:parsed.data.idempotency_key
  }));
