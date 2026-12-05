@@ -70,7 +70,10 @@ async function signIn(user) {
     email: user.email,
     password: user.password
   });
-  assert(!error && data.user, "No se pudo iniciar sesión con JWT real: " + user.email);
+  if (error) {
+    process.stderr.write("Auth sign-in failure (sanitized): " + sanitizedError(error) + "\n");
+  }
+  assert(!error && data.user, "No se pudo iniciar sesión con JWT real.");
   return result;
 }
 
