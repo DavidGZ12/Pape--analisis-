@@ -13,6 +13,20 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+function sanitizedError(error) {
+  const fields = Object.fromEntries(
+    ["code", "message", "details", "hint"]
+      .filter((field) => typeof error?.[field] === "string" && error[field].length > 0)
+      .map((field) => [
+        field,
+        error[field]
+          .replace(/\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b/g, "[redacted-jwt]")
+          .replace(/\\b(?:sb_secret_|sb_publishable_)?[A-Za-z0-9_-]{40,}\\b/g, "[redacted-secret]")
+      ])
+  );
+  return JSON.stringify(fields);
+}
+
 function client(key, auth = {}) {
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, ...auth }
@@ -71,6 +85,9 @@ async function run() {
   const { error: bootstrapError } = await root.rpc("bootstrap_first_owner", {
     target_user: ownerUser.id
   });
+  if (bootstrapError) {
+    process.stderr.write("Bootstrap failure (sanitized): " + sanitizedError(bootstrapError) + "\\n");
+  }
   assert(!bootstrapError, "El bootstrap seguro del primer propietario falló.");
   const { error: secondOwnerError } = await root.rpc("bootstrap_first_owner", {
     target_user: adminUser.id
