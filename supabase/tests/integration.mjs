@@ -13,6 +13,57 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+function assertExpectedFailure(error, message, { codes = [], statuses = [], messagePatterns = [] } = {}) {
+  const expected =
+    Boolean(error) &&
+    (codes.includes(error.code) ||
+      statuses.includes(error.status) ||
+      messagePatterns.some((pattern) => pattern.test(error.message || "")));
+  assert(
+    expected,
+    message + (error ? " Respuesta: " + sanitizedError(error) : " No hubo error.")
+  );
+}
+
+function assertNoRowsOrPermissionDenied(result, message) {
+  if (result?.error) {
+    assertExpectedFailure(result.error, message, {
+      codes: ["42501"],
+      statuses: [401, 403],
+      messagePatterns: [/permission denied/i]
+    });
+    return;
+  }
+  assert(Array.isArray(result?.data) && result.data.length === 0, message);
+}
+
+function hasValidClosedSnapshot(snapshot, expectedActor) {
+  const requiredFields = [
+    "opening_amount",
+    "cash_inflows",
+    "cash_outflows",
+    "expected_amount",
+    "counted_amount",
+    "difference",
+    "closed_at",
+    "closed_by"
+  ];
+  return (
+    snapshot !== null &&
+    typeof snapshot === "object" &&
+    requiredFields.every((field) => Object.hasOwn(snapshot, field)) &&
+    Number(snapshot.opening_amount) === 100 &&
+    Number(snapshot.cash_inflows) === 105 &&
+    Number(snapshot.cash_outflows) === 0 &&
+    Number(snapshot.expected_amount) === 205 &&
+    Number(snapshot.counted_amount) === 205 &&
+    Number(snapshot.difference) === 0 &&
+    typeof snapshot.closed_at === "string" &&
+    Number.isFinite(Date.parse(snapshot.closed_at)) &&
+    snapshot.closed_by === expectedActor
+  );
+}
+
 function sanitizedError(error) {
   const fields = Object.fromEntries(
     ["code", "message", "details", "hint"]
@@ -88,7 +139,11 @@ async function run() {
   const anonymousBootstrap = await client(anonKey).rpc("bootstrap_first_owner", {
     target_user: ownerUser.id
   });
-  assert(Boolean(anonymousBootstrap.error), "Un usuario anónimo pudo invocar el bootstrap.");
+  assertExpectedFailure(anonymousBootstrap.error, "El acceso anónimo al bootstrap no se rechazó por permisos.", {
+    codes: ["42501"],
+    statuses: [401, 403],
+    messagePatterns: [/permission denied.*bootstrap_first_owner/i]
+  });
 
   const { error: bootstrapError } = await root.rpc("bootstrap_first_owner", {
     target_user: ownerUser.id
@@ -100,7 +155,10 @@ async function run() {
   const { error: secondOwnerError } = await root.rpc("bootstrap_first_owner", {
     target_user: adminUser.id
   });
-  assert(Boolean(secondOwnerError), "El bootstrap permitió crear un segundo propietario.");
+  assertExpectedFailure(secondOwnerError, "El segundo bootstrap no se rechazó por propietario existente.", {
+    codes: ["P0001"],
+    messagePatterns: [/an owner is already configured/i]
+  });
 
   const owner = await signIn(ownerUser);
   const { error: roleError } = await owner.rpc("rpc_set_profile_role", {
@@ -115,17 +173,27 @@ async function run() {
     p_role: "owner",
     p_idempotency_key: randomUUID()
   });
-  assert(Boolean(escalationError), "Un administrador pudo elevar una cuenta a propietario.");
+  assertExpectedFailure(escalationError, "El administrador no fue rechazado al intentar elevar privilegios.", {
+    codes: ["P0001"],
+    messagePatterns: [/only the owner may manage roles/i]
+  });
   const adminBootstrap = await admin.rpc("bootstrap_first_owner", {
     target_user: adminUser.id
   });
-  assert(Boolean(adminBootstrap.error), "Un administrador pudo invocar el bootstrap.");
+  assertExpectedFailure(adminBootstrap.error, "El administrador no fue rechazado al invocar el bootstrap.", {
+    codes: ["P0001"],
+    messagePatterns: [/only the supabase service role may bootstrap the first owner/i]
+  });
 
   const { data: signupData, error: signupError } = await client(anonKey).auth.signUp({
     email: "public-signup-" + randomUUID() + "@example.test",
     password: "PLB-Test-Only-Disabled!"
   });
-  assert(Boolean(signupError) || !signupData.user, "El registro público quedó habilitado.");
+  assertExpectedFailure(signupError, "El registro público no fue rechazado por la política de Auth.", {
+    codes: ["signup_disabled"],
+    messagePatterns: [/signups? (are )?not allowed|signups? (are )?disabled/i]
+  });
+  assert(!signupData.user, "Auth devolvió un usuario para un registro público deshabilitado.");
 
   // Admin registers a purchase through the RPC; PostgreSQL calculates inventory cost.
   const { error: purchaseError } = await admin.rpc("rpc_receive_purchase", {
@@ -153,7 +221,10 @@ async function run() {
   const sellerBootstrap = await sellerA.rpc("bootstrap_first_owner", {
     target_user: sellerAUser.id
   });
-  assert(Boolean(sellerBootstrap.error), "Un vendedor pudo invocar el bootstrap.");
+  assertExpectedFailure(sellerBootstrap.error, "El vendedor no fue rechazado al invocar el bootstrap.", {
+    codes: ["P0001"],
+    messagePatterns: [/only the supabase service role may bootstrap the first owner/i]
+  });
   for (const seller of [sellerA, sellerB]) {
     const costRows = await seller
       .from("product_costs")
@@ -179,19 +250,23 @@ async function run() {
     p_role: "admin",
     p_idempotency_key: randomUUID()
   });
-  assert(Boolean(sellerEscalationError), "El vendedor pudo elevar su rol.");
+  assertExpectedFailure(sellerEscalationError, "El vendedor no fue rechazado al intentar cambiar su rol.", {
+    codes: ["P0001"],
+    messagePatterns: [/only the owner may manage roles/i]
+  });
 
   const unauthenticated = await client(anonKey).from("products").select("id").eq("id", pencilId);
-  assert(
-    Boolean(unauthenticated.error) || (Array.isArray(unauthenticated.data) && unauthenticated.data.length === 0),
-    "El acceso anónimo obtuvo productos."
-  );
+  assertNoRowsOrPermissionDenied(unauthenticated, "El acceso anónimo obtuvo productos.");
   const unauthenticatedRpc = await client(anonKey).rpc("rpc_create_sale", {
     p_items: [{ product_id: pencilId, quantity: "1" }],
     p_payment_method: "cash",
     p_idempotency_key: randomUUID()
   });
-  assert(Boolean(unauthenticatedRpc.error), "Una sesión anónima pudo llamar al RPC de venta.");
+  assertExpectedFailure(unauthenticatedRpc.error, "El RPC de venta no rechazó al usuario anónimo por permisos.", {
+    codes: ["42501"],
+    statuses: [401, 403],
+    messagePatterns: [/permission denied.*rpc_create_sale/i]
+  });
 
   const openAKey = randomUUID();
   const openBKey = randomUUID();
@@ -302,11 +377,15 @@ async function run() {
     p_idempotency_key: randomUUID()
   });
   assert(!closeError, "El corte de caja no cerró.");
-  const { data: snapshotBefore } = await admin
+  const { data: snapshotBefore, error: snapshotBeforeError } = await admin
     .from("cash_sessions")
     .select("close_snapshot")
     .eq("id", originalSessionId)
     .single();
+  assert(
+    !snapshotBeforeError && hasValidClosedSnapshot(snapshotBefore?.close_snapshot, winningUser.id),
+    "No se obtuvo un corte cerrado válido antes de la devolución."
+  );
   const { data: line } = await admin.from("sale_items").select("id").eq("sale_id", saleId).single();
   const { data: newSessionId, error: reopenError } = await winner.rpc("rpc_open_cash", {
     p_opening_amount: "100",
@@ -326,14 +405,17 @@ async function run() {
     !firstReturn.error && !secondReturn.error && firstReturn.data === secondReturn.data,
     "La devolución no fue idempotente."
   );
-  const { data: snapshotAfter } = await admin
+  const { data: snapshotAfter, error: snapshotAfterError } = await admin
     .from("cash_sessions")
     .select("close_snapshot")
     .eq("id", originalSessionId)
     .single();
   assert(
-    JSON.stringify(snapshotBefore?.close_snapshot) ===
-      JSON.stringify(snapshotAfter?.close_snapshot),
+    !snapshotAfterError && hasValidClosedSnapshot(snapshotAfter?.close_snapshot, winningUser.id),
+    "No se obtuvo un corte cerrado válido después de la devolución."
+  );
+  assert(
+    JSON.stringify(snapshotBefore.close_snapshot) === JSON.stringify(snapshotAfter.close_snapshot),
     "La devolución modificó el snapshot de caja cerrado."
   );
   const { data: stockAfterReturn } = await admin
@@ -352,7 +434,11 @@ async function run() {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
   const expiredRead = await expired.from("products").select("id").limit(1);
-  assert(Boolean(expiredRead.error), "PostgREST aceptó un JWT expirado.");
+  assertExpectedFailure(expiredRead.error, "El JWT expirado no fue rechazado por autenticación.", {
+    codes: ["PGRST301"],
+    statuses: [401],
+    messagePatterns: [/jwt.*expired|expired.*jwt/i]
+  });
 }
 
 run()
