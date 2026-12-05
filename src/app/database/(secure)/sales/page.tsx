@@ -1,12 +1,22 @@
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 import { readDatabaseWorkspace } from "@/lib/supabase/repository";
 import { SalePanel } from "../DatabaseOperations";
+import { SalesHistory } from "./SalesHistory";
 
 export const dynamic = "force-dynamic";
 
 export default async function SalesPage() {
   const identity = await requireDatabaseIdentity();
   const workspace = await readDatabaseWorkspace(identity.supabase, identity.user.id, identity.role);
+  const lineResults = await Promise.all(
+    workspace.sales.map((sale) =>
+      identity.supabase.rpc("rpc_sale_items_for_current_user", { p_sale_id: sale.id })
+    )
+  );
+  const sales = workspace.sales.map((sale, index) => ({
+    ...sale,
+    lines: lineResults[index].error ? [] : lineResults[index].data || []
+  }));
   return (
     <div className="space-y-5">
       <header>
@@ -16,18 +26,7 @@ export default async function SalesPage() {
       </header>
       {workspace.error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">No se pudo leer Supabase. No se registró ninguna venta en modo DEMO.</p>}
       <SalePanel products={workspace.products} categories={workspace.categories} hasOpenCash={Boolean(workspace.cashSession)} />
-      <section className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white shadow-sm">
-        <h2 className="border-b p-5 font-display text-lg font-bold text-[#142B24]">Ventas recientes de la sesión</h2>
-        <div className="divide-y">
-          {workspace.sales.map((sale) => (
-            <article key={sale.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-              <div><strong>{sale.receipt_number}</strong><span className="ml-2 text-gray-500">{sale.status}</span><small className="mt-1 block text-gray-500">{new Date(sale.created_at).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })} · {sale.payment_method}</small></div>
-              <strong>{Number(sale.total).toLocaleString("es-MX", { style: "currency", currency: "MXN" })}</strong>
-            </article>
-          ))}
-          {!workspace.sales.length && <p className="p-5 text-sm text-gray-600">Aún no hay ventas de esta cuenta.</p>}
-        </div>
-      </section>
+      <SalesHistory sales={sales} />
     </div>
   );
 }
