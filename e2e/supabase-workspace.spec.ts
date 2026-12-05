@@ -16,7 +16,10 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await page.goto("/database");
   await page.getByLabel(/Fondo inicial MXN/).fill("100");
   await page.getByRole("button", { name: "Abrir caja" }).click();
-  await expect(page.getByText(/Caja abierta en Supabase/)).toBeVisible();
+  const cashFeedback = page.locator('[role="status"], [role="alert"]').last();
+  await expect(cashFeedback).toBeVisible();
+  const cashMessage = await cashFeedback.innerText();
+  expect(cashMessage, "Supabase cash response: " + cashMessage).toMatch(/Caja abierta en Supabase/);
 
   await page.goto("/database/purchases");
   await page.getByLabel("Proveedor").selectOption({ label: "Proveedor ficticio CI" });
