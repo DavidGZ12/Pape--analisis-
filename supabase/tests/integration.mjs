@@ -181,8 +181,9 @@ async function run() {
     target_user: adminUser.id
   });
   assertExpectedFailure(adminBootstrap.error, "El administrador no fue rechazado al invocar el bootstrap.", {
-    codes: ["P0001"],
-    messagePatterns: [/only the supabase service role may bootstrap the first owner/i]
+    codes: ["42501"],
+    statuses: [401, 403],
+    messagePatterns: [/permission denied.*bootstrap_first_owner/i]
   });
 
   const { data: signupData, error: signupError } = await client(anonKey).auth.signUp({
@@ -222,8 +223,9 @@ async function run() {
     target_user: sellerAUser.id
   });
   assertExpectedFailure(sellerBootstrap.error, "El vendedor no fue rechazado al invocar el bootstrap.", {
-    codes: ["P0001"],
-    messagePatterns: [/only the supabase service role may bootstrap the first owner/i]
+    codes: ["42501"],
+    statuses: [401, 403],
+    messagePatterns: [/permission denied.*bootstrap_first_owner/i]
   });
   for (const seller of [sellerA, sellerB]) {
     const costRows = await seller
