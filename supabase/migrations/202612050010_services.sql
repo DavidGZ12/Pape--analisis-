@@ -1,17 +1,15 @@
 -- Services sold by the store without changing product inventory.
 begin;
 
-create table public.services (
-  id uuid primary key default gen_random_uuid(),
-  sku text not null unique,
-  name text not null check (length(trim(name)) between 1 and 120),
-  sale_price numeric(14,4) not null check (sale_price >= 0 and sale_price <= 9999999999.9999),
-  is_active boolean not null default true,
-  created_by uuid not null references public.profiles(id),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
+-- public.services already exists from the base role-based schema. Extend it without
+-- replacing existing catalog rows or changing the previously applied migration.
+alter table public.services
+  add column if not exists created_by uuid references public.profiles(id),
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
 alter table public.services enable row level security;
+drop policy if exists "services read authenticated" on public.services;
+drop policy if exists "services manage admin" on public.services;
 create policy "active services visible to authenticated" on public.services
   for select to authenticated using (is_active or public.is_owner_or_admin());
 revoke all on public.services from public, anon, authenticated;
