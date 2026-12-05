@@ -22,7 +22,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Run DEMO browser tests (Supabase UI runs in its isolated job)
+        run: npx playwright test --grep-invert @supabase
       - name: Audit dependencies
         run: npm audit --json > npm-audit.json
       - name: Upload lockfile and audit evidence
