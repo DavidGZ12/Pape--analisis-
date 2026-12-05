@@ -372,7 +372,7 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - En run [47567067774](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47567067774), `npm ci`, typecheck, ESLint, 30 Vitest, build y el E2E demo pasaron; el job PostgreSQL pasó. El E2E Supabase llegó a Auth/RPC pero falló porque el estado de Caja no se encontraba tras el refresco; se movieron los mensajes de acción fuera de la rama condicional del formulario. En `verify`, inicialmente la prueba Supabase se ejecutó sin variables de Auth; el workflow se corrigió para aislar suites.
 - En run [47567333230](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47567333230), `verify` y `database` pasaron. El E2E demo pasó. La prueba Supabase falló por un selector ambiguo para «Presentación»; el selector ahora exige coincidencia exacta.
 - El run anterior también confirmó migraciones hasta la 009. Migración 010, pantallas/acciones de servicio y pruebas de servicios se añadieron después.
-- La evidencia disponible al escribir esta sección no incluye todavía un run asociado al head final con migración 010. No declarar esta fase como validada hasta ejecutar CI y ver los tres jobs verdes. El resultado audit/dependencias del run 47567333230 estuvo incluido en `verify`; la validación del último head queda pendiente.
+- Esta nota reflejaba el estado al redactar inicialmente la sección. La validación final posterior se registra en «Validación final Fase 5.3.1» más abajo; el run 47567333230 no se presenta como evidencia del head final.
 - El lint del run 47567333230 no mostró advertencias. Esto corrige las dos advertencias previas de `postcss.config.mjs` y `prettier.config.mjs`.
 
 ### Límites y pendientes
@@ -382,3 +382,17 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - No se implementaron servicios con devolución parcial. La cancelación completa usa la regla SQL vigente.
 - No se cambió ningún método de autorización de devoluciones. No hay sincronización a DEMO ante fallos de red.
 - No se publicó ni fusionó el PR. Fase 5.3.2 no iniciada.
+
+
+### Validación final Fase 5.3.1 — 2026-12-05
+
+- Head funcional validado: `cb212596c486e207d84a8d8d5c80f9c9aa052f35`. Commit anterior de esta iteración: `3ab4bde163d120f01d23955eddd4ad8757057c9a`.
+- CI final del head: [GitHub Actions run 47569180540](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47569180540); los tres jobs terminaron correctamente:
+  - `verify`: `npm ci`, typecheck, ESLint, Vitest (30 pruebas), build, Playwright DEMO y `npm audit`.
+  - `database`: esquema, migraciones, RLS, bootstrap, idempotencia y concurrencia en PostgreSQL aislado.
+  - `supabase-integration`: stack Supabase local efímero, Auth/JWT, PostgREST, RLS, RPC/concurrencia y prueba Playwright autenticada de compra, venta, cancelación y stock.
+- Run [47568896926](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47568896926) pasó `verify` y `database`, pero falló la prueba E2E Supabase porque el mensaje exitoso de cancelación estaba dentro del formulario que desaparece al revalidar la venta cancelada. Se movió el mensaje de confirmación al nivel de la tarjeta de venta. No se debilitó la aserción ni la política de autorización.
+- En el run final 47569180540 la prueba de navegador autenticada pasó. Los mensajes de la prueba verifican compra, venta y cancelación; el catálogo refleja el stock después de la operación.
+- No se añadieron paquetes; no cambió el lockfile. Las dos advertencias de ESLint anteriores no aparecen en el run final.
+- El trabajo se realizó mediante la API de GitHub porque esta sesión no tiene copia local del repositorio. No se afirman validaciones locales.
+- PR #1 sigue abierto y en borrador. No se fusionó ni desplegó, no se conectó Supabase hospedado ni datos reales, y Fase 5.3.2 no se inició.
