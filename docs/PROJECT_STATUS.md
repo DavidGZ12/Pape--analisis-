@@ -282,6 +282,7 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - La ejecución [47553905987](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47553905987) confirmó después `email_provider_disabled`: `auth.email.enable_signup=false` deshabilitaba el proveedor de correo local, y por ello bloqueaba también el inicio de sesión. La configuración ahora conserva `auth.enable_signup=false` para impedir el registro público y usa `auth.email.enabled=true` para permitir el acceso con correo a cuentas ficticias creadas administrativamente.
 - En [47554004438](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47554004438), el job PostgreSQL reveló que el fixture concurrente perdía comillas de JSON al interpolar comandos SQL en Bash. Se sustituyó por `set_config(..., json_build_object(...)::text, false)`. El job de prueba ahora demuestra el escenario de dos vendedores intentando descontar stock en paralelo.
 - Se ajustó la prueba PostgREST anónima para que trate una denegación API explícita como acceso rechazado, igual que una respuesta vacía. La aserción falla si el usuario anónimo obtiene filas.
+- Tras el dictamen **Aprobado con observaciones** de CEREBRO IA, `integration.mjs` ahora exige códigos HTTP/PostgreSQL y mensajes esperados en los rechazos de permisos, registro público, bootstrap, elevación de rol y JWT expirado. Las comprobaciones de `cash_sessions` exigen lecturas exitosas y un snapshot válido antes y después de la devolución, con apertura $100, entradas $105, salidas $0, esperado/contado $205, diferencia $0 y responsable, antes de comparar el corte.
 - El workflow aplica `::add-mask::` al JWT efímero local antes de exportarlo al entorno del job. Una ejecución anterior mostró el valor de prueba en los logs; no era una credencial de producción y no hay conexiones ni datos reales.
 
 ### Archivos corregidos
@@ -293,8 +294,9 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 
 ### Evidencia final
 
-- Commit funcional validado: `206909668312c5234ba87f38bf7353a5b4a0a0a8`; el registro documental se incorporó después y no cambió código.
-- Run correspondiente al último head: [47554495771](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47554495771).
+- Commit funcional con aserciones de integración reforzadas: `424b3823f1b46ec41a88ce84883dab70b2e977cc`.
+- Run que validó ese código: [47558532988](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47558532988), con los tres jobs aprobados. La actualización documental se añadió después; el CI del head documental se registrará en la descripción del PR cuando concluya.
+- El run [47554495771](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47554495771) valida el código anterior y no se presenta como evidencia del head nuevo.
 - `verify`: aprobado — `npm ci`, typecheck, ESLint, 30 pruebas Vitest, build, 1 flujo Playwright y `npm audit` con cero vulnerabilidades. ESLint reportó 2 advertencias no bloqueantes en `postcss.config.mjs` y `prettier.config.mjs` sobre exportaciones anónimas.
 - `database`: aprobado — migraciones, transferencia de costos, políticas/bootstrap/idempotencia y concurrencia PostgreSQL.
 - `supabase-integration`: aprobado — stack Supabase local completo; usuarios ficticios por Auth, JWT reales, bootstrap seguro, rechazo de segundo propietario y escalamiento, registro público deshabilitado, protección de costos vía PostgREST, compra/venta por RPC, caja, idempotencia, concurrencia, JWT expirado y devolución posterior al cierre preservando el corte.
@@ -306,4 +308,6 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - Las comprobaciones Supabase usan únicamente el stack local y usuarios/datos ficticios en GitHub Actions. No se conectó una instancia hospedada, no se utilizaron datos comerciales reales ni se habilitó producción.
 - El entorno local Windows no estuvo disponible en esta sesión; no se declara `npm ci` local ejecutado. Los resultados de compilación y pruebas citados proceden del runner de Actions.
 - Las 2 advertencias ESLint y las advertencias de deprecación emitidas por dependencias/Actions quedaron registradas; los jobs concluyeron correctamente y no se redujeron criterios.
+- La suite no prueba el flujo de recuperación de contraseña desde el navegador ni una instancia Supabase hospedada. El proveedor/Auth se valida contra el stack local de prueba; esas verificaciones quedan fuera del alcance y pendientes antes de cualquier integración hospedada.
+- La revisión de CEREBRO IA fue **Aprobado con observaciones** y autorizó pasar a revisión final; no autoriza fusionar, desplegar ni iniciar Fase 5.3.
 - Fase 5.3 no iniciada. No fusionar ni desplegar sin autorización y revisión de CEREBRO IA.
