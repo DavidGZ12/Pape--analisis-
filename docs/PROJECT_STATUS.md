@@ -339,3 +339,46 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 
 - El PR #1 permanece abierto y en borrador. No se fusionó ni desplegó. No se conectaron datos reales ni se inició Fase 5.3.
 - El SHA local `93de0a7` queda recuperable en la copia local y protegido por la referencia de respaldo indicada; su publicación queda pendiente hasta disponer de una ruta Git autenticada y revisar sus diferencias contra el head remoto vigente.
+
+
+## Fase 5.3.1 — Catálogo, inventario, compras y POS (2026-12-05)
+
+### Implementación de este incremento
+
+- Trabajo basado en el head remoto aprobado de Fase 5.2.2 en la misma rama del PR #1. No se integró el commit divergido 93de0a7; la copia divergida y los respaldos no se tocaron.
+- Se añadieron páginas independientes de catálogo/inventario, proveedores, compras, punto de venta e historial, administración/cobro de servicios. Navegación y componentes conservan español, identidad forest/jade/dorado/marfil y entorno explícito «Supabase de pruebas».
+- Catálogo: alta/edición, clave automática, búsqueda/filtros, categoría, favorito, URL opcional de fotografía, stock mínimo y movimientos. Vendedor consulta catálogo sin solicitar costo; solo roles administrativos consultan el costo por una llamada server-side.
+- Proveedores: edición y consulta; precios de proveedor registrados en histórico.
+- Compras: captura de múltiples partidas por pieza/caja/paquete y equivalencia en unidades base. La RPC convierte cantidades, valida límites, calcula costo promedio, guarda compra y empaquetado original de forma atómica/idempotente.
+- Precios: ganancia sobre costo, margen sobre venta y precio manual se mantienen en funciones existentes; la RPC cambia el precio vigente y deja inmutables precios/costos históricos de ventas.
+- POS: búsqueda por SKU/nombre, filtro de categorías, favoritos, imagen, cantidades y método de pago; el servidor recalcula el precio/stock. Incluye historial, cancelación completa y devoluciones parciales mediante RPC existentes. No se modificó la política autorizadora.
+- Servicios: migración 010 crea catálogo y RPC de administración/cobro. Un cobro de servicio guarda snapshot de precio y costo cero en la partida, no crea movimientos de stock, y es idempotente. La interfaz permite administrar, cobrar y cancelar completamente un servicio; la devolución parcial se limita a partidas de inventario.
+- Se corrigió el estado visible de apertura/cierre de caja después de revalidar la página.
+- CI separa el E2E demo del E2E Supabase, que solo se ejecuta en el job con stack local completo y credenciales temporales.
+
+### Archivos principales
+
+- Nueva migración: `supabase/migrations/202612050010_services.sql`.
+- Catálogo, inventario y acciones: `src/app/database/(secure)/catalog/`.
+- Proveedores: `src/app/database/(secure)/suppliers/`.
+- Compras: `src/app/database/(secure)/purchases/`.
+- POS, servicios e historial: `src/app/database/(secure)/sales/`, `services/`, `DatabaseOperations.tsx`.
+- Pruebas actualizadas: `supabase/tests/integration.mjs`, `e2e/supabase-workspace.spec.ts`.
+- CI: `.github/workflows/ci.yml`. No se agregaron paquetes npm ni se alteró package-lock.
+
+### Resultados reales y errores durante desarrollo
+
+- El runner de esta sesión no proporcionó una copia de trabajo local; las ediciones se hicieron sobre el repositorio GitHub. No se afirman comandos locales ejecutados.
+- En run [47567067774](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47567067774), `npm ci`, typecheck, ESLint, 30 Vitest, build y el E2E demo pasaron; el job PostgreSQL pasó. El E2E Supabase llegó a Auth/RPC pero falló porque el estado de Caja no se encontraba tras el refresco; se movieron los mensajes de acción fuera de la rama condicional del formulario. En `verify`, inicialmente la prueba Supabase se ejecutó sin variables de Auth; el workflow se corrigió para aislar suites.
+- En run [47567333230](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47567333230), `verify` y `database` pasaron. El E2E demo pasó. La prueba Supabase falló por un selector ambiguo para «Presentación»; el selector ahora exige coincidencia exacta.
+- El run anterior también confirmó migraciones hasta la 009. Migración 010, pantallas/acciones de servicio y pruebas de servicios se añadieron después.
+- La evidencia disponible al escribir esta sección no incluye todavía un run asociado al head final con migración 010. No declarar esta fase como validada hasta ejecutar CI y ver los tres jobs verdes. El resultado audit/dependencias del run 47567333230 estuvo incluido en `verify`; la validación del último head queda pendiente.
+- El lint del run 47567333230 no mostró advertencias. Esto corrige las dos advertencias previas de `postcss.config.mjs` y `prettier.config.mjs`.
+
+### Límites y pendientes
+
+- Las fotografías se guardan como URL HTTPS; no se configuró almacenamiento de archivos.
+- Compras, inventario, productos, proveedores, precios, servicios, ventas, cancelaciones y devoluciones se conectan a Supabase local de prueba; no a Supabase hospedado.
+- No se implementaron servicios con devolución parcial. La cancelación completa usa la regla SQL vigente.
+- No se cambió ningún método de autorización de devoluciones. No hay sincronización a DEMO ante fallos de red.
+- No se publicó ni fusionó el PR. Fase 5.3.2 no iniciada.
