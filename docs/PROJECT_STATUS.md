@@ -293,7 +293,7 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 
 ### Evidencia final
 
-- Head del PR y commit validado: `206909668312c5234ba87f38bf7353a5b4a0a0a8`.
+- Commit funcional validado: `206909668312c5234ba87f38bf7353a5b4a0a0a8`; el registro documental se incorporó después y no cambió código.
 - Run correspondiente al último head: [47554495771](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47554495771).
 - `verify`: aprobado — `npm ci`, typecheck, ESLint, 30 pruebas Vitest, build, 1 flujo Playwright y `npm audit` con cero vulnerabilidades. ESLint reportó 2 advertencias no bloqueantes en `postcss.config.mjs` y `prettier.config.mjs` sobre exportaciones anónimas.
 - `database`: aprobado — migraciones, transferencia de costos, políticas/bootstrap/idempotencia y concurrencia PostgreSQL.
