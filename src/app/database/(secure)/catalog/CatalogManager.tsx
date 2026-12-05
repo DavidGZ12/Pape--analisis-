@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useMemo, useState, type FormEvent } from "react";
 import type { ActionState } from "@/lib/supabase/contracts";
 import { adjustStockAction, createProductAction, setProductPriceAction, updateProductAction } from "./actions";
 
@@ -23,7 +23,7 @@ function Status({state}:{state:ActionState}) {
   return state.message?<p role={state.status==="error"?"alert":"status"} className={state.status==="error"?"mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-900":"mt-2 rounded-lg bg-[#e8f0e9] p-3 text-sm text-[#142B24]"}>{state.message}</p>:null;
 }
 function KeyCleanup({state,name}:{state:ActionState;name:string}) {
-  if(state.status==="success"&&typeof window!=="undefined")sessionStorage.removeItem(keyName+name);
+  useEffect(()=>{if(state.status==="success")sessionStorage.removeItem(keyName+name)},[name,state.status]);
   return null;
 }
 export function CatalogManager({role,products,categories,suppliers}:Props) {
