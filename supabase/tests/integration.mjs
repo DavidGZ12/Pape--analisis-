@@ -197,14 +197,32 @@ async function run() {
   });
   assert(!signupData.user, "Auth devolvió un usuario para un registro público deshabilitado.");
 
-  // Admin registers a purchase through the RPC; PostgreSQL calculates inventory cost.
-  const { error: purchaseError } = await admin.rpc("rpc_receive_purchase", {
+  // Admin registers package quantities. The wrapper converts and preserves the package facts atomically.
+  const packagePurchaseKey = randomUUID();
+  const packagePurchaseArgs = {
     p_supplier_id: supplierId,
-    p_items: [{ product_id: purchaseProductId, quantity: "100", unit_cost: "10" }],
+    p_items: [{
+      product_id: purchaseProductId,
+      purchase_unit: "Caja",
+      package_quantity: "50",
+      units_per_purchase: "2",
+      package_cost: "20"
+    }],
     p_payment_method: "transfer",
-    p_idempotency_key: randomUUID()
-  });
-  assert(!purchaseError, "La compra de administrador no se completó.");
+    p_idempotency_key: packagePurchaseKey
+  };
+  const { data: purchaseId, error: purchaseError } = await admin.rpc("rpc_receive_purchase_packages", packagePurchaseArgs);
+  assert(!purchaseError && purchaseId, "La compra de paquetes del administrador no se completó.");
+  const packageRetry = await admin.rpc("rpc_receive_purchase_packages", packagePurchaseArgs);
+  assert(!packageRetry.error && packageRetry.data === purchaseId, "El reintento de compra duplicó la operación.");
+  const { data: purchaseItem } = await admin.from("purchase_items").select("id,quantity,unit_cost").eq("purchase_id", purchaseId).single();
+  const { data: packaging } = await admin.from("purchase_item_packaging").select("purchase_unit,package_quantity,units_per_purchase,package_cost").eq("purchase_item_id", purchaseItem?.id).single();
+  assert(
+    Number(purchaseItem?.quantity) === 100 && Number(purchaseItem?.unit_cost) === 10 &&
+      packaging?.purchase_unit === "Caja" && Number(packaging?.package_quantity) === 50 &&
+      Number(packaging?.units_per_purchase) === 2 && Number(packaging?.package_cost) === 20,
+    "La compra no conservó la presentación, equivalencia y costo originales."
+  );
   const { data: purchasedStock } = await admin
     .from("products")
     .select("stock")
