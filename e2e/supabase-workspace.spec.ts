@@ -20,7 +20,7 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
 
   await page.goto("/database/purchases");
   await page.getByLabel("Proveedor").selectOption({ label: "Proveedor ficticio CI" });
-  await page.getByLabel("Producto").selectOption({ label: /Cuaderno ficticio CI/ });
+  await page.getByLabel("Producto").selectOption({ label: "Cuaderno ficticio CI · TEST-PURCHASE" });
   await page.getByLabel("Presentación").fill("Paquete");
   await page.getByLabel("Unidades por presentación").fill("2");
   await page.getByLabel("Cantidad de paquetes").fill("1");
@@ -31,7 +31,7 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await page.goto("/database/sales");
   await page.getByLabel("Cantidad Cuaderno ficticio CI").fill("1");
   await page.getByRole("button", { name: "Confirmar venta" }).click();
-  await expect(page.getByText(/Venta confirmada|Folio/)).toBeVisible();
+  await expect(page.getByText(/Venta confirmada en Supabase/)).toBeVisible();
 
   await page.getByLabel("Motivo de cancelación").fill("Prueba de cancelación ficticia");
   await page.getByRole("button", { name: "Cancelar y reembolsar" }).click();
