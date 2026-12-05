@@ -111,10 +111,10 @@ function SaleCard({ sale }: { sale: Sale }) {
             <p className="text-sm text-amber-900">La operación existente de Supabase restituye artículos, registra el reembolso y conserva auditoría. Para efectivo requiere una caja abierta con saldo suficiente.</p>
             <label className="block text-sm">Motivo de cancelación<input name="reason" required minLength={3} maxLength={240} value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block w-full rounded-lg border px-3 py-2" /></label>
             <button disabled={cancelling} className="rounded-lg border border-amber-800 px-4 py-2 font-semibold text-amber-950 disabled:opacity-50">Cancelar y reembolsar</button>
-            <Feedback state={cancelState} operation={"cancel-" + sale.id} />
           </form>
         </div>
       )}
+      <Feedback state={cancelState} operation={"cancel-" + sale.id} />
     </article>
   );
 }
