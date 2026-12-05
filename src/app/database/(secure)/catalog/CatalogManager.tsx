@@ -6,7 +6,8 @@ import { adjustStockAction, createProductAction, setProductPriceAction, updatePr
 
 type Product = { id:string; sku:string; name:string; stock:number; sale_price:number; min_stock:number; unit:string; is_active:boolean; is_favorite:boolean; image_url:string|null; average_cost?:number|null; category_id:string|null; supplier_id:string|null };
 type Option = { id:string; name:string };
-type Props = { role:"owner"|"admin"|"seller"; products:Product[]; categories:Option[]; suppliers:Option[] };
+type Movement = { id:string; product_id:string; kind:string; quantity:number; note:string|null; created_at:string };
+type Props = { role:"owner"|"admin"|"seller"; products:Product[]; categories:Option[]; suppliers:Option[]; movements:Movement[] };
 const idle:ActionState={status:"idle",message:""};
 const money=(v:number)=>Number(v).toLocaleString("es-MX",{style:"currency",currency:"MXN"});
 const keyName="plb.supabase-test.catalog.";
@@ -32,8 +33,10 @@ function KeyCleanup({state,name}:{state:ActionState;name:string}) {
   useEffect(()=>{if(state.status==="success"){sessionStorage.removeItem(keyName+name);sessionStorage.removeItem(keyName+name+".payload")}},[name,state.status]);
   return null;
 }
-export function CatalogManager({role,products,categories,suppliers}:Props) {
+export function CatalogManager({role,products,categories,suppliers,movements}:Props) {
   const [query,setQuery]=useState("");
+  const [generatedSku,setGeneratedSku]=useState("");
+  useEffect(()=>setGeneratedSku("PLB-"+crypto.randomUUID().slice(0,8).toUpperCase()),[]);
   const [category,setCategory]=useState("");
   const [createState,createAction,creating]=useActionState(createProductAction,idle);
   const [editState,editAction,editing]=useActionState(updateProductAction,idle);
@@ -51,7 +54,7 @@ export function CatalogManager({role,products,categories,suppliers}:Props) {
       <summary className="cursor-pointer font-display text-lg font-bold text-[#142B24]">Alta de producto</summary>
       <form action={createAction} onSubmit={e=>prepare(e,"create-product")} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <input type="hidden" name="idempotency_key" defaultValue=""/>
-        <label className="text-sm">SKU<input name="sku" required maxLength={64} className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">SKU<input name="sku" value={generatedSku} onChange={e=>setGeneratedSku(e.target.value)} required maxLength={64} className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
         <label className="text-sm">Nombre<input name="name" required maxLength={160} className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
         <label className="text-sm">Unidad<input name="unit" defaultValue="pieza" required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
         <label className="text-sm">Categoría<select name="category_id" defaultValue="" className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="">Sin categoría</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
@@ -76,6 +79,7 @@ export function CatalogManager({role,products,categories,suppliers}:Props) {
         {canManage&&<form action={displayAction} onSubmit={e=>prepare(e,"display-"+p.id)} className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-lg border border-[#e2e8e3] p-3"><input type="hidden" name="product_id" value={p.id}/><input type="hidden" name="idempotency_key" defaultValue=""/><label className="text-xs text-gray-600">Foto del producto (URL HTTPS)<input name="image_url" type="url" defaultValue={p.image_url||""} placeholder="https://…" className="mt-1 block w-full rounded border px-2 py-2"/></label><label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="is_favorite" defaultChecked={p.is_favorite}/>Favorito</label><button disabled={displaying} className="col-span-2 rounded border px-3 py-2 text-sm font-semibold">Guardar foto y favorito</button></form>}
       </article>)}</div>}
     </section>
+    {canManage&&<section className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white shadow-sm"><h2 className="border-b p-5 font-display text-lg font-bold text-[#142B24]">Movimientos recientes de inventario</h2>{!movements.length?<p className="p-5 text-sm text-gray-600">No hay movimientos registrados.</p>:<div className="divide-y">{movements.map(m=><article key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"><div><strong>{products.find(p=>p.id===m.product_id)?.name||"Artículo"}</strong><small className="ml-2 text-gray-500">{m.kind} · {m.note||"Sin motivo"}</small><small className="mt-1 block text-gray-500">{new Date(m.created_at).toLocaleString("es-MX",{timeZone:"America/Mexico_City"})}</small></div><span className="font-semibold">{Number(m.quantity)>0?"+":""}{m.quantity}</span></article>)}</div>}</section>}
     <Status state={editState}/><Status state={priceState}/><Status state={stockState}/><Status state={displayState}/>
     <p className="text-xs text-gray-500">Costos y márgenes solo se consultan para propietario/administración. Los vendedores no reciben esos campos del servidor.</p>
   </div>;
