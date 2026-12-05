@@ -13,9 +13,15 @@ const keyName="plb.supabase-test.catalog.";
 
 function prepare(event:FormEvent<HTMLFormElement>, name:string) {
   const form=event.currentTarget;
-  const saved=sessionStorage.getItem(keyName+name);
-  const key=saved&&/^[0-9a-f-]{36}$/i.test(saved)?saved:crypto.randomUUID();
-  sessionStorage.setItem(keyName+name,key);
+  const storageId=keyName+name;
+  const formData=new FormData(form);
+  formData.delete("idempotency_key");
+  const signature=JSON.stringify(Array.from(formData.entries()));
+  const saved=sessionStorage.getItem(storageId);
+  const oldSignature=sessionStorage.getItem(storageId+".payload");
+  const key=oldSignature===signature&&saved&&/^[0-9a-f-]{36}$/i.test(saved)?saved:crypto.randomUUID();
+  sessionStorage.setItem(storageId,key);
+  sessionStorage.setItem(storageId+".payload",signature);
   const field=form.elements.namedItem("idempotency_key");
   if(field instanceof HTMLInputElement)field.value=key;
 }
@@ -23,7 +29,7 @@ function Status({state}:{state:ActionState}) {
   return state.message?<p role={state.status==="error"?"alert":"status"} className={state.status==="error"?"mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-900":"mt-2 rounded-lg bg-[#e8f0e9] p-3 text-sm text-[#142B24]"}>{state.message}</p>:null;
 }
 function KeyCleanup({state,name}:{state:ActionState;name:string}) {
-  useEffect(()=>{if(state.status==="success")sessionStorage.removeItem(keyName+name)},[name,state.status]);
+  useEffect(()=>{if(state.status==="success"){sessionStorage.removeItem(keyName+name);sessionStorage.removeItem(keyName+name+".payload")}},[name,state.status]);
   return null;
 }
 export function CatalogManager({role,products,categories,suppliers}:Props) {
@@ -32,7 +38,8 @@ export function CatalogManager({role,products,categories,suppliers}:Props) {
   const [createState,createAction,creating]=useActionState(createProductAction,idle);
   const [editState,editAction,editing]=useActionState(updateProductAction,idle);
   const [priceState,priceAction,pricing]=useActionState(setProductPriceAction,idle);
-  const [stockState,stockAction,adjusting]=useActionState(adjustStockAction,idle);\n  const [displayState,displayAction,displaying]=useActionState(updateProductDisplayAction,idle);
+  const [stockState,stockAction,adjusting]=useActionState(adjustStockAction,idle);
+  const [displayState,displayAction,displaying]=useActionState(updateProductDisplayAction,idle);
   const canManage=role!=="seller";
   const filtered=useMemo(()=>products.filter(p=>(!category||p.category_id===category)&&[p.name,p.sku].some(v=>v.toLowerCase().includes(query.toLowerCase()))),[products,query,category]);
   return <div className="space-y-5">
