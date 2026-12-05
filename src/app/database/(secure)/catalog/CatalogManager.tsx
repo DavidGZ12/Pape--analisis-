@@ -36,7 +36,6 @@ function KeyCleanup({state,name}:{state:ActionState;name:string}) {
 export function CatalogManager({role,products,categories,suppliers,movements}:Props) {
   const [query,setQuery]=useState("");
   const [generatedSku,setGeneratedSku]=useState("");
-  useEffect(()=>setGeneratedSku("PLB-"+crypto.randomUUID().slice(0,8).toUpperCase()),[]);
   const [category,setCategory]=useState("");
   const [createState,createAction,creating]=useActionState(createProductAction,idle);
   const [editState,editAction,editing]=useActionState(updateProductAction,idle);
@@ -54,7 +53,7 @@ export function CatalogManager({role,products,categories,suppliers,movements}:Pr
       <summary className="cursor-pointer font-display text-lg font-bold text-[#142B24]">Alta de producto</summary>
       <form action={createAction} onSubmit={e=>prepare(e,"create-product")} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <input type="hidden" name="idempotency_key" defaultValue=""/>
-        <label className="text-sm">SKU<input name="sku" value={generatedSku} onChange={e=>setGeneratedSku(e.target.value)} required maxLength={64} className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">SKU<input name="sku" value={generatedSku} onFocus={()=>{if(!generatedSku)setGeneratedSku("PLB-"+crypto.randomUUID().slice(0,8).toUpperCase())}} onChange={e=>setGeneratedSku(e.target.value)} required maxLength={64} className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
         <label className="text-sm">Nombre<input name="name" required maxLength={160} className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
         <label className="text-sm">Unidad<input name="unit" defaultValue="pieza" required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
         <label className="text-sm">Categoría<select name="category_id" defaultValue="" className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="">Sin categoría</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
