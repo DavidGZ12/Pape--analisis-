@@ -36,7 +36,7 @@ export function ServiceManager({ services }: { services: Service[] }) {
               <label className="text-sm">Clave<input name="sku" defaultValue={service.sku} required maxLength={40} pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,39}" className="mt-1 block w-full rounded-lg border px-3 py-2" /></label>
               <label className="text-sm">Nombre<input name="name" defaultValue={service.name} required maxLength={120} className="mt-1 block w-full rounded-lg border px-3 py-2" /></label>
               <label className="text-sm">Precio MXN<input name="sale_price" defaultValue={Number(service.sale_price).toFixed(4).replace(/0+$/, "").replace(/\.$/, "")} required inputMode="decimal" pattern="(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,4})?" className="mt-1 block w-full rounded-lg border px-3 py-2" /></label>
-              <label className="flex items-center gap-2 text-sm"><input name="is_active" type="checkbox" value="true" defaultChecked={service.is_active} onChange={(event) => { const hidden = event.currentTarget.form?.elements.namedItem("is_active"); if (hidden instanceof HTMLInputElement) hidden.value = event.currentTarget.checked ? "true" : "false"; }} />Activo<input type="hidden" name="is_active" value={service.is_active ? "true" : "false"} /></label>
+              <label className="text-sm">Estado<select name="is_active" defaultValue={service.is_active ? "true" : "false"} className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="true">Activo</option><option value="false">Inactivo</option></select></label>
               <button disabled={pending} className="rounded-lg border border-[#142B24] px-4 py-2 font-semibold text-[#142B24] disabled:opacity-50">Guardar</button>
             </form>
           ))}
