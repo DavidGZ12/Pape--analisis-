@@ -135,7 +135,7 @@ export async function saveSupplierAction(_prev: ActionState, data: FormData): Pr
 
 export async function recordSupplierPriceAction(_prev: ActionState, data: FormData): Promise<ActionState> {
   const parsed=z.object({
-    supplier_id:uuid,product_id:uuid,purchase_unit:z.string().trim().min(1).max(32),
+    supplier_id:uuid,product_id:uuid,purchase_unit:z.string().trim().min(1).max(32),units_per_purchase:quantity,
     package_cost:z.string().regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/),
     idempotency_key:key
   }).safeParse({supplier_id:text(data.get("supplier_id")),product_id:text(data.get("product_id")),
