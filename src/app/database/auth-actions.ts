@@ -220,6 +220,8 @@ export async function createSaleAction(
   const message = rpcFailure(error);
   if (message) return { status: "error", message, idempotencyKey: parsed.data.idempotency_key };
   revalidatePath("/database");
+  revalidatePath("/database/sales");
+  revalidatePath("/database/catalog");
   return {
     status: "success",
     message: "Venta confirmada en Supabase. Folio: " + String(data)
