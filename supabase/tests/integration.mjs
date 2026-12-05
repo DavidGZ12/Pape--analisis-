@@ -183,7 +183,7 @@ async function run() {
 
   const unauthenticated = await client(anonKey).from("products").select("id").eq("id", pencilId);
   assert(
-    !unauthenticated.error && unauthenticated.data.length === 0,
+    Boolean(unauthenticated.error) || (Array.isArray(unauthenticated.data) && unauthenticated.data.length === 0),
     "El acceso anónimo obtuvo productos."
   );
   const unauthenticatedRpc = await client(anonKey).rpc("rpc_create_sale", {
