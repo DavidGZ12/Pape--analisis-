@@ -298,6 +298,36 @@ async function run() {
   assert(!openA.error && !openB.error, "Los vendedores no pudieron abrir cajas independientes.");
   const sessionBySeller = { [sellerAUser.id]: openA.data, [sellerBUser.id]: openB.data };
 
+  const serviceKey = "SERVICE-COPY-" + randomUUID().slice(0, 8);
+  const { data: serviceId, error: serviceSaveError } = await owner.rpc("rpc_save_service", {
+    p_id: null, p_sku: serviceKey, p_name: "Fotocopia de prueba", p_sale_price: "2.00", p_is_active: true
+  });
+  assert(!serviceSaveError && serviceId, "La administración no pudo configurar un servicio.");
+  const serviceVisibleToSeller = await sellerA.from("services").select("id,name,sale_price").eq("id", serviceId).single();
+  assert(!serviceVisibleToSeller.error && serviceVisibleToSeller.data?.name === "Fotocopia de prueba",
+    "El vendedor no pudo consultar el servicio activo.");
+  const { data: stockBeforeService } = await sellerA.from("products").select("stock").eq("id", pencilId).single();
+  const serviceSaleKey = randomUUID();
+  const serviceSaleArgs = {
+    p_items: [{ service_id: serviceId, quantity: "3" }],
+    p_payment_method: "card",
+    p_idempotency_key: serviceSaleKey
+  };
+  const serviceSale = await sellerA.rpc("rpc_create_service_sale", serviceSaleArgs);
+  const serviceSaleRetry = await sellerA.rpc("rpc_create_service_sale", serviceSaleArgs);
+  assert(!serviceSale.error && !serviceSaleRetry.error && serviceSale.data === serviceSaleRetry.data,
+    "El cobro de servicio no fue idempotente.");
+  const { data: stockAfterService } = await sellerA.from("products").select("stock").eq("id", pencilId).single();
+  const serviceDetails = await sellerA.rpc("rpc_sale_items_for_current_user", { p_sale_id: serviceSale.data });
+  assert(Number(stockAfterService?.stock) === Number(stockBeforeService?.stock),
+    "El cobro de servicio modificó las existencias.");
+  assert(!serviceDetails.error && serviceDetails.data?.length === 1 &&
+    serviceDetails.data[0].product_id === null && serviceDetails.data[0].product_name === "Fotocopia de prueba",
+    "El servicio no se conservó como partida sin inventario.");
+  const serviceMovements = await sellerA.from("stock_movements").select("id").eq("reference_id", serviceSale.data);
+  assert(!serviceMovements.error && serviceMovements.data.length === 0,
+    "El cobro de servicio generó un movimiento de inventario.");
+
   // Two independent Auth sessions race on the same stock of 10 units.
   const raceKeys = [randomUUID(), randomUUID()];
   const attempts = await Promise.all([
