@@ -53,6 +53,13 @@ begin
   if (select count(*) from public.product_costs)<>0 then raise exception 'Seller can see product costs'; end if;
   if (select count(*) from public.sale_items)<>0 then raise exception 'Seller can see restricted historical sale lines'; end if;
   if (select count(*) from public.financial_entries)<>0 then raise exception 'Seller can see financial entries'; end if;
+  if (select count(*) from public.supplier_product_prices)<>0 then raise exception 'Seller can see supplier price history'; end if;
+  begin
+    perform public.rpc_save_supplier(null,'Proveedor vendedor',null,null,null,'40000000-0000-0000-0000-000000000020');
+    raise exception 'Seller created a supplier';
+  exception when others then
+    if sqlerrm='Seller created a supplier' then raise; end if;
+  end;
   begin
     perform public.rpc_set_profile_role('00000000-0000-0000-0000-000000000002','admin','40000000-0000-0000-0000-000000000011');
   exception when others then escalation_denied:=true;
@@ -128,3 +135,22 @@ begin
  if has_function_privilege('authenticated','public.bootstrap_first_owner(uuid)','execute') then raise exception 'Authenticated users can bootstrap an owner'; end if;
  if not has_function_privilege('authenticated','public.rpc_create_sale(jsonb,text,uuid)','execute') then raise exception 'Authenticated seller cannot call authorized sale RPC'; end if;
 end $$;
+
+-- Phase 5.3.1: authorized supplier CRUD, supplier price history, and product favorites.
+set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}';
+set role authenticated;
+do $$
+declare
+  supplier_id uuid;
+  repeated_id uuid;
+  price_id uuid;
+begin
+  supplier_id:=public.rpc_save_supplier(null,'Proveedor fase 5.3.1','5550100','proveedor@test.invalid','Registro ficticio','40000000-0000-0000-0000-000000000021');
+  repeated_id:=public.rpc_save_supplier(null,'Proveedor fase 5.3.1','5550100','proveedor@test.invalid','Registro ficticio','40000000-0000-0000-0000-000000000021');
+  if supplier_id is distinct from repeated_id then raise exception 'Supplier idempotency returned a different id'; end if;
+  price_id:=public.rpc_record_supplier_price(supplier_id,'30000000-0000-0000-0000-000000000001','Caja',30,100,'40000000-0000-0000-0000-000000000022');
+  if (select base_unit_cost from public.supplier_product_prices where id=price_id)<>3.3333 then raise exception 'Supplier package price conversion is wrong'; end if;
+  perform public.rpc_update_product_display('30000000-0000-0000-0000-000000000001','https://example.test/pencil.jpg',true,'40000000-0000-0000-0000-000000000023');
+  if not (select is_favorite from public.products where id='30000000-0000-0000-0000-000000000001') then raise exception 'Favorite flag was not saved'; end if;
+end $$;
+reset role;
