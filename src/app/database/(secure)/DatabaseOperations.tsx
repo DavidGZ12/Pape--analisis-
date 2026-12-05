@@ -14,6 +14,7 @@ import {
   openCashAction,
   receivePurchaseAction
 } from "../auth-actions";
+import { createServiceSaleAction } from "./sales/service-actions";
 
 type Product = {
   id: string;
@@ -300,6 +301,35 @@ export function SalePanel({ products, categories, hasOpenCash }: { products: Pro
           No hay artículos activos en el catálogo de pruebas.
         </p>
       )}
+    </section>
+  );
+}
+
+
+type Service = { id: string; sku: string; name: string; sale_price: number; is_active: boolean };
+
+export function ServiceSalePanel({ services, hasOpenCash }: { services: Service[]; hasOpenCash: boolean }) {
+  const [state, action, pending] = useActionState(createServiceSaleAction, idle);
+  const prepare = useIdempotencySubmit("create-service-sale", state);
+  const [serviceId, setServiceId] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const [payment, setPayment] = useState("cash");
+  const service = services.find((item) => item.id === serviceId);
+  return (
+    <section className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
+      <h2 className="font-display text-lg font-bold text-[#142B24]">Cobrar servicio sin inventario</h2>
+      <p className="mt-1 text-sm text-gray-600">El precio vigente se valida en el servidor. Esta operación no crea movimientos de stock.</p>
+      {!hasOpenCash && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Abre caja antes de confirmar cobros.</p>}
+      {services.length ? <form action={action} onSubmit={prepare} className="mt-4 grid gap-3 sm:grid-cols-2">
+        <input type="hidden" name="idempotency_key" defaultValue="" />
+        <input type="hidden" name="items" value={JSON.stringify(service ? [{ service_id: service.id, quantity }] : [])} />
+        <label className="text-sm">Servicio<select required value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="">Seleccionar</option>{services.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.name} · {item.sku}</option>)}</select></label>
+        <label className="text-sm">Cantidad<input type="number" required min="0.001" max="99999999999.999" step="0.001" value={quantity} onChange={(event) => setQuantity(event.target.value)} className="mt-1 block w-full rounded-lg border px-3 py-2" /></label>
+        <label className="text-sm">Método de pago<select name="payment_method" value={payment} onChange={(event) => setPayment(event.target.value)} className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option></select></label>
+        <div className="self-end text-right font-semibold text-[#142B24]">{service ? (Number(service.sale_price) * Number(quantity || 0)).toLocaleString("es-MX", { style: "currency", currency: "MXN" }) : "—"}</div>
+        <button disabled={!service || !hasOpenCash || pending} className="rounded-lg bg-[#142B24] px-5 py-3 font-semibold text-white disabled:opacity-50">{pending ? "Confirmando..." : "Cobrar servicio"}</button>
+        <Feedback state={state} />
+      </form> : <p className="mt-3 text-sm text-gray-600">Administración aún no configuró servicios disponibles.</p>}
     </section>
   );
 }
