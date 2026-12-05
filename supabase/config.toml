@@ -24,8 +24,8 @@ enable_signup = false
 jwt_expiry = 3600
 
 [auth.email]
-# Provider must remain enabled; the global auth.enable_signup flag blocks public registration.
-enable_signup = true
+# Keep the email/password provider enabled; global auth.enable_signup blocks public registration.
+enabled = true
 enable_confirmations = false
 
 [storage]
