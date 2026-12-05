@@ -28,7 +28,7 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await page.goto("/database/purchases");
   await page.getByLabel("Proveedor").selectOption({ label: "Proveedor ficticio CI" });
   await page.getByLabel("Producto").selectOption({ label: "Cuaderno ficticio CI · TEST-PURCHASE" });
-  await page.getByLabel("Presentación").fill("Paquete");
+  await page.getByLabel("Presentación", { exact: true }).fill("Paquete");
   await page.getByLabel("Unidades por presentación").fill("2");
   await page.getByLabel("Cantidad de paquetes").fill("1");
   await page.getByLabel("Costo por presentación MXN").fill("20");
