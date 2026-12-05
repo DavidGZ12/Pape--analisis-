@@ -103,8 +103,9 @@ function expiredJwt(userId) {
 }
 
 async function createTestUser(admin, label) {
-  const email = label + "-" + randomUUID() + "@example.test";
-  const password = "PLB-Test-Only-" + randomUUID() + "!";
+  const isBrowserOwner = label === "owner" && process.env.PLB_E2E_OWNER_EMAIL && process.env.PLB_E2E_OWNER_PASSWORD;
+  const email = isBrowserOwner ? process.env.PLB_E2E_OWNER_EMAIL : label + "-" + randomUUID() + "@example.test";
+  const password = isBrowserOwner ? process.env.PLB_E2E_OWNER_PASSWORD : "PLB-Test-Only-" + randomUUID() + "!";
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password,
@@ -305,6 +306,19 @@ async function run() {
   const winner = winningIndex === 0 ? sellerA : sellerB;
   const winningUser = winningIndex === 0 ? sellerAUser : sellerBUser;
   const saleId = attempts[winningIndex].data;
+  const safeSaleDetails = await winner.rpc("rpc_sale_items_for_current_user", { p_sale_id: saleId });
+  assert(
+    !safeSaleDetails.error &&
+      safeSaleDetails.data?.length === 1 &&
+      !Object.hasOwn(safeSaleDetails.data[0], "unit_cost"),
+    "El RPC de detalles de venta no entregó datos seguros sin costos."
+  );
+  const otherSeller = winningIndex === 0 ? sellerB : sellerA;
+  const crossSellerDetails = await otherSeller.rpc("rpc_sale_items_for_current_user", { p_sale_id: saleId });
+  assertExpectedFailure(crossSellerDetails.error, "Un vendedor pudo leer partidas ajenas.", {
+    codes: ["P0001"],
+    messagePatterns: [/sale not found or not authorized/i]
+  });
   const { data: remoteStock } = await (winningIndex === 0 ? sellerB : sellerA)
     .from("products")
     .select("stock")
