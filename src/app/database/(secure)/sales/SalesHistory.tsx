@@ -63,7 +63,7 @@ function SaleCard({ sale }: { sale: Sale }) {
   const [returnState, returnAction, returning] = useActionState(processReturnAction, idle);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
-  const available = sale.lines.filter((line) => Number(line.available_quantity) > 0);
+  const available = sale.lines.filter((line) => line.product_id !== null && Number(line.available_quantity) > 0);
   const returnItems = useMemo(
     () => available
       .filter((line) => Number(quantities[line.sale_item_id] || 0) > 0)
