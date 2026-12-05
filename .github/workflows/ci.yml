@@ -117,8 +117,29 @@ jobs:
         run: supabase db reset --local
       - name: Seed fictitious products and supplier
         run: psql "$SUPABASE_TEST_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/local_seed.sql
+      - name: Create ephemeral browser owner credentials
+        shell: bash
+        run: |
+          E2E_EMAIL="plb-browser-owner@example.test"
+          E2E_PASSWORD="PLB-E2E-$(openssl rand -hex 24)!"
+          echo "::add-mask::$E2E_PASSWORD"
+          {
+            echo "PLB_E2E_OWNER_EMAIL=$E2E_EMAIL"
+            echo "PLB_E2E_OWNER_PASSWORD=$E2E_PASSWORD"
+          } >> "$GITHUB_ENV"
       - name: Verify Auth, JWT, PostgREST, RLS, RPC and concurrency
         run: npm run test:supabase
+      - name: Install Playwright browser for Supabase UI
+        run: npx playwright install --with-deps chromium
+      - name: Exercise authenticated Supabase UI
+        shell: bash
+        run: |
+          export NEXT_PUBLIC_SUPABASE_MODE=test
+          export NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_TEST_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_TEST_ANON_KEY"
+          export PLB_E2E_OWNER_EMAIL="$PLB_E2E_OWNER_EMAIL"
+          export PLB_E2E_OWNER_PASSWORD="$PLB_E2E_OWNER_PASSWORD"
+          npx playwright test --grep @supabase
       - name: Stop isolated Supabase stack
         if: always()
         run: supabase stop --no-backup
