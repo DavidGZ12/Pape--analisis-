@@ -37,7 +37,7 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
 
   await page.goto("/database/services");
   await page.getByLabel("Clave interna").fill("SERVICE-COPY");
-  await page.getByLabel("Nombre", { exact: true }).fill("Fotocopia demo");
+  await page.getByPlaceholder("Impresión blanco y negro").fill("Fotocopia demo");
   await page.getByLabel("Precio MXN").fill("2.00");
   await page.getByRole("button", { name: "Crear servicio" }).click();
   await expect(page.getByText("Servicio guardado en Supabase.", { exact: true })).toBeVisible();
