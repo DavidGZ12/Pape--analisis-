@@ -11,7 +11,7 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await page.getByLabel("Contraseña").fill(password!);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page).toHaveURL(/\/database$/);
-  await expect(page.getByText(/Propietario/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Operación" })).toBeVisible();
 
   await page.goto("/database");
   await page.getByLabel(/Fondo inicial MXN/).fill("100");
