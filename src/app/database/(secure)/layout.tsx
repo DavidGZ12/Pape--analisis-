@@ -35,6 +35,7 @@ export default async function DatabaseWorkspaceLayout({
             <>
               <Link href="/database/suppliers" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Proveedores</Link>
               <Link href="/database/purchases" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Compras</Link>
+              <Link href="/database/services" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Servicios</Link>
             </>
           )}
         </nav>
