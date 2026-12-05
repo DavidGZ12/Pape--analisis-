@@ -23,7 +23,11 @@ type Product = {
   stock: number;
   sale_price: number;
   min_stock: number;
+  category_id: string | null;
+  image_url: string | null;
+  is_favorite: boolean;
 };
+type Category = { id: string; name: string };
 type Supplier = { id: string; name: string };
 type CashSession = {
   id: string;
@@ -164,7 +168,7 @@ function CashPanel({ session }: { session: CashSession | null }) {
   );
 }
 
-function SalePanel({ products, hasOpenCash }: { products: Product[]; hasOpenCash: boolean }) {
+export function SalePanel({ products, categories, hasOpenCash }: { products: Product[]; categories: Category[]; hasOpenCash: boolean }) {
   const [state, action, pending] = useActionState(createSaleAction, idle);
   const prepareSale = useIdempotencySubmit("create-sale", state);
   const savedPayload = useSyncExternalStore(subscribePendingSale, getPendingSaleSnapshot, () => "");
@@ -179,6 +183,14 @@ function SalePanel({ products, hasOpenCash }: { products: Product[]; hasOpenCash
   }
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [payment, setPayment] = useState("cash");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const visibleProducts = products
+    .filter((product) => (!category || product.category_id === category)
+      && (!favoritesOnly || product.is_favorite)
+      && [product.name, product.sku].some((value) => value.toLowerCase().includes(query.toLowerCase())))
+    .sort((left, right) => Number(right.is_favorite) - Number(left.is_favorite) || left.name.localeCompare(right.name, "es"));
   const effectiveQuantities = { ...savedQuantities, ...quantities };
   const payload = products
     .filter((product) => Number(effectiveQuantities[product.id] || 0) > 0)
@@ -192,6 +204,11 @@ function SalePanel({ products, hasOpenCash }: { products: Product[]; hasOpenCash
         El servidor vuelve a consultar precio y stock. No se aceptan totales calculados por el
         navegador.
       </p>
+      <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Buscar productos para vender" placeholder="Buscar por nombre o SKU" className="rounded-lg border px-3 py-3" />
+        <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Filtrar venta por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        <button type="button" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly((value) => !value)} className="rounded-lg border px-4 py-3 font-semibold">{favoritesOnly ? "Ver todos" : "★ Favoritos"}</button>
+      </div>
       {!hasOpenCash && (
         <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
           Abre caja antes de confirmar ventas.
@@ -215,13 +232,16 @@ function SalePanel({ products, hasOpenCash }: { products: Product[]; hasOpenCash
           <input type="hidden" name="idempotency_key" defaultValue="" />
           <input type="hidden" name="items" value={JSON.stringify(payload)} />
           <div className="divide-y">
-            {products.map((product) => (
+            {visibleProducts.map((product) => (
               <label
                 key={product.id}
                 className="grid grid-cols-[1fr_8rem_6rem] items-center gap-3 py-3 text-sm"
               >
                 <span>
                   <strong>{product.name}</strong>
+                  {product.image_url && <span role="img" aria-label={"Foto de " + product.name} className="mt-1 block h-12 w-12 rounded-md bg-cover bg-center" style={{ backgroundImage: `url("${product.image_url}")` }} />}
+                  {product.is_favorite && <small className="ml-2 text-[#8a7440]">★ Favorito</small>}
+                  {product.category_id && <small className="mt-1 block text-gray-500">{categories.find((item) => item.id === product.category_id)?.name || "Sin categoría"}</small>}
                   <small className="block text-gray-500">
                     {product.sku} · stock {product.stock}
                   </small>
@@ -247,6 +267,7 @@ function SalePanel({ products, hasOpenCash }: { products: Product[]; hasOpenCash
                 />
               </label>
             ))}
+            {!visibleProducts.length && <p className="py-4 text-sm text-gray-600">No hay artículos que coincidan con estos filtros.</p>}
           </div>
           <label className="mt-3 block text-sm">
             Método de pago
@@ -379,17 +400,19 @@ export function DatabaseOperations({
   role,
   products,
   suppliers,
-  cashSession
+  cashSession,
+  categories
 }: {
   role: "owner" | "admin" | "seller";
   products: Product[];
   suppliers: Supplier[];
   cashSession: CashSession | null;
+  categories: Category[];
 }) {
   return (
     <div className="space-y-5">
       <CashPanel session={cashSession} />
-      <SalePanel products={products} hasOpenCash={Boolean(cashSession)} />
+      <SalePanel products={products} categories={categories} hasOpenCash={Boolean(cashSession)} />
       {role !== "seller" && <PurchasePanel products={products} suppliers={suppliers} />}
     </div>
   );
