@@ -241,3 +241,33 @@ Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Describe el uso de una instanci
 - La interfaz conectada cubre catálogo de lectura, caja, ventas y compra de una línea. Siguen pendientes administración de usuarios, escritura de productos/proveedores/precios, cancelaciones y devoluciones desde UI, finanzas e informes conectados y pruebas completas con proyecto Supabase aislado autorizado por el usuario.
 - Recuperación de propietario queda documentada; requiere intervención administrativa protegida y no se ensayó con una cuenta real.
 - No se ha cambiado el modo automáticamente ni se transfiere información demo.
+
+
+## Fase 5.2.1 — recuperación y validación CI (2026-12-05)
+
+### Recuperación y referencia remota
+
+- Se recuperó localmente el commit reportado `93de0a7588ee462f7e565ff2120e6560c6aef16c` en `phase4/cash-reports-insights`; el árbol contenía la integración de Fase 5.2 y estaba limpio. Se creó la referencia de respaldo `backup/phase5.2-93de0a7` antes de actualizar la rama remota.
+- El origen remoto era `91d226f4e00b647ff04d9febd170249d6a637d01`, antecesor del commit local. La escritura mediante GitHub API creó primero `ba7b9462f8789eb0378709895b5a3a833c44e9b7` con el contenido del commit recuperado. El SHA difiere porque la API reconstruyó metadatos del commit.
+- La corrección del workflow de Supabase se registró como `96d1cc181789851093713901b7c1298130c17a77`. El PR [#1](https://github.com/DavidGZ12/Pape--analisis-/pull/1) apunta a ese SHA, sigue abierto y como borrador; no está fusionado.
+
+### Corrección pendiente de validación
+
+- En el run [47454734025](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47454734025), los jobs `verify` y `database` terminaron correctamente. El job `supabase-integration` inició el stack, aplicó migraciones y cargó la semilla ficticia, pero falló antes de las pruebas de Auth/API porque `supabase status --output env` no proporcionó una URL y `SUPABASE_TEST_URL` quedó vacío.
+- Se corrigió el workflow para usar el endpoint loopback declarado por la configuración local: `http://127.0.0.1:54321`. Esto evita depender de que `supabase status -o env` exponga `API_URL`; no apunta a un servicio hospedado.
+- El cambio está en el head `96d1cc181789851093713901b7c1298130c17a77`, pero no hay una ejecución CI asociada. La integración GitHub autorizada pudo escribir archivos/commits y verificar PR/refs, pero no expone `workflow_dispatch`; el runner local no está disponible en esta sesión y Git Credential Manager ya había fallado por restricciones de entorno. El run anterior no valida este cambio y no se atribuye resultado exitoso a Auth/JWT/PostgREST/RLS/RPC.
+- El resultado build local anterior fue `EPERM` al crear un directorio generado de Next.js; no se atribuye a un defecto de código sin evidencia. En el run 47454734025, el build Linux sí pasó.
+
+### Estado verificable de validaciones
+
+| Validación | Evidencia actual |
+|---|---|
+| `npm ci`, typecheck, ESLint, 30 Vitest, build, Playwright, `npm audit` | Aprobadas en el job `verify` del run 47454734025. |
+| PostgreSQL aislado | Aprobado en `database` del run 47454734025. |
+| Supabase completo (Auth/JWT/PostgREST/RLS/RPC) | No aprobado: el run falló por URL ausente antes de ejecutar la suite; corrección sin run posterior. |
+| Funcionalidad conectada desde interfaz | Implementación presente en el commit recuperado; requiere el job Supabase verde y prueba funcional posterior. No se declara aceptada en esta etapa. |
+| Protección contra fallback silencioso a DEMO al fallar Supabase | Revisada en el código recuperado; las pruebas integrales de Supabase que la confirman siguen pendientes. |
+
+### Próximo paso requerido
+
+Reactivar CI desde una sesión autorizada de GitHub Actions o con un push autenticado desde el entorno local recuperado, verificar el run correspondiente al SHA `96d1cc181789851093713901b7c1298130c17a77` y documentar individualmente los jobs. No reutilizar el run 47454734025 como evidencia de la corrección. Mantener el PR en borrador; no fusionar, desplegar ni iniciar Fase 5.3 antes de la revisión de CEREBRO IA.
