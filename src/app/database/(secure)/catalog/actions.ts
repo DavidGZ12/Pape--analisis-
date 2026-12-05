@@ -152,3 +152,19 @@ export async function recordSupplierPriceAction(_prev: ActionState, data: FormDa
   revalidatePath("/database/suppliers");
   return {status:"success",message:"Precio del proveedor agregado al historial."};
 }
+
+export async function updateProductDisplayAction(_prev:ActionState,data:FormData):Promise<ActionState>{
+ const parsed=z.object({product_id:uuid,image_url:z.string().trim().max(2048),is_favorite:z.enum(["true","false"]),idempotency_key:key}).safeParse({
+  product_id:text(data.get("product_id")),image_url:text(data.get("image_url")),
+  is_favorite:text(data.get("is_favorite"))==="on"?"true":"false",idempotency_key:text(data.get("idempotency_key"))
+ });
+ if(!parsed.success|| (parsed.data.image_url!==""&&!parsed.data.image_url.startsWith("https://")))return{status:"error",message:"La fotografía debe usar una URL HTTPS válida."};
+ const identity=await admin();
+ const {error}=await invokeDatabaseRpc(identity.supabase.rpc("rpc_update_product_display",{
+  p_product_id:parsed.data.product_id,p_image_url:parsed.data.image_url||null,
+  p_is_favorite:parsed.data.is_favorite==="true",p_idempotency_key:parsed.data.idempotency_key
+ }));
+ if(error)return failed();
+ revalidatePath("/database/catalog");revalidatePath("/database");
+ return{status:"success",message:"Fotografía y favorito actualizados."};
+}
