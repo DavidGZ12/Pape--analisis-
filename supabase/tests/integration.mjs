@@ -82,6 +82,11 @@ async function run() {
   const sellerAUser = await createTestUser(root, "seller-a");
   const sellerBUser = await createTestUser(root, "seller-b");
 
+  const anonymousBootstrap = await client(anonKey).rpc("bootstrap_first_owner", {
+    target_user: ownerUser.id
+  });
+  assert(Boolean(anonymousBootstrap.error), "Un usuario anónimo pudo invocar el bootstrap.");
+
   const { error: bootstrapError } = await root.rpc("bootstrap_first_owner", {
     target_user: ownerUser.id
   });
@@ -108,6 +113,10 @@ async function run() {
     p_idempotency_key: randomUUID()
   });
   assert(Boolean(escalationError), "Un administrador pudo elevar una cuenta a propietario.");
+  const adminBootstrap = await admin.rpc("bootstrap_first_owner", {
+    target_user: adminUser.id
+  });
+  assert(Boolean(adminBootstrap.error), "Un administrador pudo invocar el bootstrap.");
 
   const { data: signupData, error: signupError } = await client(anonKey).auth.signUp({
     email: "public-signup-" + randomUUID() + "@example.test",
@@ -138,6 +147,10 @@ async function run() {
 
   const sellerA = await signIn(sellerAUser);
   const sellerB = await signIn(sellerBUser);
+  const sellerBootstrap = await sellerA.rpc("bootstrap_first_owner", {
+    target_user: sellerAUser.id
+  });
+  assert(Boolean(sellerBootstrap.error), "Un vendedor pudo invocar el bootstrap.");
   for (const seller of [sellerA, sellerB]) {
     const costRows = await seller
       .from("product_costs")

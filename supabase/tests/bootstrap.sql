@@ -10,9 +10,18 @@ create table auth.users(
   raw_user_meta_data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+create or replace function auth.jwt() returns jsonb
+language sql stable
+as $
+  select coalesce(
+    nullif(current_setting('request.jwt.claim',true),''),
+    nullif(current_setting('request.jwt.claims',true),'')
+  )::jsonb
+$;
 create or replace function auth.uid() returns uuid
 language sql stable
-as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+as $ select nullif(auth.jwt()->>'sub','')::uuid $;
 grant usage on schema auth to anon,authenticated,service_role;
+grant execute on function auth.jwt() to anon,authenticated,service_role;
 grant execute on function auth.uid() to anon,authenticated,service_role;
 grant select,insert,update,delete on auth.users to service_role;

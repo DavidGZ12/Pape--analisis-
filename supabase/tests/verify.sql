@@ -5,7 +5,7 @@ insert into auth.users(id,raw_user_meta_data) values
  ('00000000-0000-0000-0000-000000000003','{"name":"Admin target"}'),
  ('00000000-0000-0000-0000-000000000004','{"name":"Seller C"}');
 
-set request.jwt.claim.role='service_role';
+set request.jwt.claims='{"role":"service_role"}';
 set role service_role;
 select public.bootstrap_first_owner('00000000-0000-0000-0000-000000000001');
 do $$
@@ -17,8 +17,7 @@ begin
   if not denied then raise exception 'Bootstrap accepted a second owner'; end if;
 end $$;
 reset role;
-set request.jwt.claim.role='authenticated';
-set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}';
 set role authenticated;
 select public.rpc_set_profile_role('00000000-0000-0000-0000-000000000003','admin','40000000-0000-0000-0000-000000000010');
 reset role;
@@ -39,7 +38,7 @@ begin
 end $$;
 
 -- Verify seller column isolation and idempotent sale/cancellation through the granted API.
-set request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';
+set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000002"}';
 set role authenticated;
 do $$
 declare
@@ -80,7 +79,7 @@ end $$;
 reset role;
 
 -- An administrator cannot promote a user to owner.
-set request.jwt.claim.sub='00000000-0000-0000-0000-000000000003';
+set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000003"}';
 set role authenticated;
 do $$
 declare denied boolean:=false;
@@ -94,7 +93,7 @@ end $$;
 reset role;
 
 -- A post-close return belongs to a new session and cannot rewrite the old snapshot.
-set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}';
 set role authenticated;
 do $$
 declare
