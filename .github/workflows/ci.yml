@@ -103,7 +103,8 @@ jobs:
         shell: bash
         run: |
           eval "$(supabase status --output env)"
-          TEST_URL="$(printenv SUPABASE_URL || printenv API_URL || true)"
+          TEST_URL="http://127.0.0.1:54321"
+          test -n "$TEST_URL"
           {
             echo "SUPABASE_TEST_URL=$TEST_URL"
             echo "SUPABASE_TEST_ANON_KEY=$ANON_KEY"
