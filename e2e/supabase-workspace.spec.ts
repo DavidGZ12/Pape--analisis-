@@ -35,6 +35,13 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await page.getByRole("button", { name: "Confirmar compra" }).click();
   await expect(page.getByText(/Compra recibida y existencias\/costo promedio actualizados/)).toBeVisible();
 
+  await page.goto("/database/services");
+  await page.getByLabel("Clave interna").fill("SERVICE-COPY");
+  await page.getByLabel("Nombre", { exact: true }).fill("Fotocopia demo");
+  await page.getByLabel("Precio MXN").fill("2.00");
+  await page.getByRole("button", { name: "Crear servicio" }).click();
+  await expect(page.getByText("Servicio guardado en Supabase.", { exact: true })).toBeVisible();
+
   await page.goto("/database/sales");
   await page.getByLabel("Cantidad Cuaderno ficticio CI").fill("1");
   await page.getByRole("button", { name: "Confirmar venta" }).click();
@@ -43,6 +50,11 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await page.getByLabel("Motivo de cancelación").fill("Prueba de cancelación ficticia");
   await page.getByRole("button", { name: "Cancelar y reembolsar" }).click();
   await expect(page.getByText(/Venta cancelada y auditada/)).toBeVisible();
+
+  await page.goto("/database/sales");
+  await page.getByLabel("Servicio").selectOption({ label: "Fotocopia demo · SERVICE-COPY" });
+  await page.getByRole("button", { name: "Cobrar servicio" }).click();
+  await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible();
 
   await page.goto("/database/catalog");
   await expect(page.getByText(/2 disponibles/)).toBeVisible();
