@@ -327,6 +327,24 @@ async function run() {
   const serviceMovements = await sellerA.from("stock_movements").select("id").eq("reference_id", serviceSale.data);
   assert(!serviceMovements.error && serviceMovements.data.length === 0,
     "El cobro de servicio generó un movimiento de inventario.");
+  const historicalServiceLine = await admin.from("sale_items").select("unit_price,unit_cost").eq("sale_id", serviceSale.data).single();
+  assert(!historicalServiceLine.error && Number(historicalServiceLine.data?.unit_price) === 2 &&
+    Number(historicalServiceLine.data?.unit_cost) === 0, "La partida histórica de servicio no conservó precio y costo.");
+  const { error: servicePriceError } = await owner.rpc("rpc_save_service", {
+    p_id: serviceId, p_sku: serviceKey, p_name: "Fotocopia de prueba", p_sale_price: "3.00", p_is_active: true
+  });
+  assert(!servicePriceError, "No se pudo actualizar el precio vigente del servicio.");
+  const unchangedServiceLine = await admin.from("sale_items").select("unit_price").eq("sale_id", serviceSale.data).single();
+  assert(Number(unchangedServiceLine.data?.unit_price) === 2, "Cambiar el precio del servicio alteró la venta histórica.");
+  const serviceCancelKey = randomUUID();
+  const serviceCancelArgs = { p_sale_id: serviceSale.data, p_reason: "Cancelación de servicio ficticia", p_idempotency_key: serviceCancelKey };
+  const cancelledService = await sellerA.rpc("rpc_cancel_sale", serviceCancelArgs);
+  const cancelledServiceRetry = await sellerA.rpc("rpc_cancel_sale", serviceCancelArgs);
+  assert(!cancelledService.error && !cancelledServiceRetry.error && cancelledService.data === cancelledServiceRetry.data,
+    "La cancelación idempotente del servicio falló.");
+  const serviceMovementsAfterCancel = await sellerA.from("stock_movements").select("id").eq("reference_id", serviceSale.data);
+  assert(!serviceMovementsAfterCancel.error && serviceMovementsAfterCancel.data.length === 0,
+    "Cancelar un servicio alteró el inventario.");
 
   // Two independent Auth sessions race on the same stock of 10 units.
   const raceKeys = [randomUUID(), randomUUID()];
