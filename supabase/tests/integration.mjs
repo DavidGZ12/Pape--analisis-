@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.SUPABASE_TEST_URL;
 const anonKey = process.env.SUPABASE_TEST_ANON_KEY;
-const serviceKey = process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
+const serviceSku = process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
 const jwtSecret = process.env.SUPABASE_TEST_JWT_SECRET;
 const pencilId = "30000000-0000-4000-8000-000000000001";
 const purchaseProductId = "30000000-0000-4000-8000-000000000002";
@@ -130,8 +130,8 @@ async function signIn(user) {
 }
 
 async function run() {
-  assert(url && anonKey && serviceKey && jwtSecret, "Faltan variables del Supabase local aislado.");
-  const root = client(serviceKey);
+  assert(url && anonKey && serviceSku && jwtSecret, "Faltan variables del Supabase local aislado.");
+  const root = client(serviceSku);
   const ownerUser = await createTestUser(root, "owner");
   const adminUser = await createTestUser(root, "admin");
   const sellerAUser = await createTestUser(root, "seller-a");
@@ -298,9 +298,9 @@ async function run() {
   assert(!openA.error && !openB.error, "Los vendedores no pudieron abrir cajas independientes.");
   const sessionBySeller = { [sellerAUser.id]: openA.data, [sellerBUser.id]: openB.data };
 
-  const serviceKey = "SERVICE-COPY-" + randomUUID().slice(0, 8);
+  const serviceSku = "SERVICE-COPY-" + randomUUID().slice(0, 8);
   const { data: serviceId, error: serviceSaveError } = await owner.rpc("rpc_save_service", {
-    p_id: null, p_sku: serviceKey, p_name: "Fotocopia de prueba", p_sale_price: "2.00", p_is_active: true
+    p_id: null, p_sku: serviceSku, p_name: "Fotocopia de prueba", p_sale_price: "2.00", p_is_active: true
   });
   assert(!serviceSaveError && serviceId, "La administración no pudo configurar un servicio.");
   const serviceVisibleToSeller = await sellerA.from("services").select("id,name,sale_price").eq("id", serviceId).single();
@@ -331,7 +331,7 @@ async function run() {
   assert(!historicalServiceLine.error && Number(historicalServiceLine.data?.unit_price) === 2 &&
     Number(historicalServiceLine.data?.unit_cost) === 0, "La partida histórica de servicio no conservó precio y costo.");
   const { error: servicePriceError } = await owner.rpc("rpc_save_service", {
-    p_id: serviceId, p_sku: serviceKey, p_name: "Fotocopia de prueba", p_sale_price: "3.00", p_is_active: true
+    p_id: serviceId, p_sku: serviceSku, p_name: "Fotocopia de prueba", p_sale_price: "3.00", p_is_active: true
   });
   assert(!servicePriceError, "No se pudo actualizar el precio vigente del servicio.");
   const unchangedServiceLine = await admin.from("sale_items").select("unit_price").eq("sale_id", serviceSale.data).single();
