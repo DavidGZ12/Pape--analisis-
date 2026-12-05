@@ -113,3 +113,42 @@ export async function adjustStockAction(_prev: ActionState, data: FormData): Pro
   revalidatePath("/database/catalog"); revalidatePath("/database");
   return {status:"success",message:"Movimiento registrado en Supabase."};
 }
+
+export async function saveSupplierAction(_prev: ActionState, data: FormData): Promise<ActionState> {
+  const supplierId=text(data.get("supplier_id"))||null;
+  const parsed=z.object({
+    supplier_id:uuid.nullable(),name:z.string().trim().min(1).max(160),
+    phone:z.string().trim().max(40),email:z.union([z.literal(""),z.string().email().max(254)]),
+    notes:z.string().trim().max(1000),idempotency_key:key
+  }).safeParse({supplier_id:supplierId,name:text(data.get("name")),phone:text(data.get("phone")),
+    email:text(data.get("email")),notes:text(data.get("notes")),idempotency_key:text(data.get("idempotency_key"))});
+  if(!parsed.success)return {status:"error",message:"Revisa nombre, teléfono y correo del proveedor."};
+  const identity=await admin();
+  const {error}=await invokeDatabaseRpc(identity.supabase.rpc("rpc_save_supplier",{
+    p_supplier_id:parsed.data.supplier_id,p_name:parsed.data.name,p_phone:parsed.data.phone,
+    p_email:parsed.data.email,p_notes:parsed.data.notes,p_idempotency_key:parsed.data.idempotency_key
+  }));
+  if(error)return failed();
+  revalidatePath("/database/suppliers");revalidatePath("/database");
+  return {status:"success",message:"Proveedor guardado en Supabase."};
+}
+
+export async function recordSupplierPriceAction(_prev: ActionState, data: FormData): Promise<ActionState> {
+  const parsed=z.object({
+    supplier_id:uuid,product_id:uuid,purchase_unit:z.string().trim().min(1).max(32),
+    units_per_purchase:quantity,package_cost:z.string().regex(/^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$/),
+    idempotency_key:key
+  }).safeParse({supplier_id:text(data.get("supplier_id")),product_id:text(data.get("product_id")),
+    purchase_unit:text(data.get("purchase_unit")),units_per_purchase:text(data.get("units_per_purchase")),
+    package_cost:text(data.get("package_cost")),idempotency_key:text(data.get("idempotency_key"))});
+  if(!parsed.success)return {status:"error",message:"Revisa unidad, equivalencia y costo de compra."};
+  const identity=await admin();
+  const {error}=await invokeDatabaseRpc(identity.supabase.rpc("rpc_record_supplier_price",{
+    p_supplier_id:parsed.data.supplier_id,p_product_id:parsed.data.product_id,
+    p_purchase_unit:parsed.data.purchase_unit,p_units_per_purchase:parsed.data.units_per_purchase,
+    p_package_cost:parsed.data.package_cost,p_idempotency_key:parsed.data.idempotency_key
+  }));
+  if(error)return failed();
+  revalidatePath("/database/suppliers");
+  return {status:"success",message:"Precio del proveedor agregado al historial."};
+}
