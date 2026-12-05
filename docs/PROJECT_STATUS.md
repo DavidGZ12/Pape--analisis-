@@ -311,3 +311,31 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - La suite no prueba el flujo de recuperación de contraseña desde el navegador ni una instancia Supabase hospedada. El proveedor/Auth se valida contra el stack local de prueba; esas verificaciones quedan fuera del alcance y pendientes antes de cualquier integración hospedada.
 - La revisión de CEREBRO IA fue **Aprobado con observaciones** y autorizó pasar a revisión final; no autoriza fusionar, desplegar ni iniciar Fase 5.3.
 - Fase 5.3 no iniciada. No fusionar ni desplegar sin autorización y revisión de CEREBRO IA.
+
+## Recuperación de entorno y verificación de Fase 5.2.1 (2026-12-05)
+
+### Recuperación y divergencia
+
+- El commit local reportado `93de0a7588ee462f7e565ff2120e6560c6aef16c` existe en la copia de trabajo y contiene la integración Supabase Auth/API (31 archivos, 2,078 inserciones y 46 eliminaciones). Se creó la referencia local `backup/phase521-before-recovery-20261205` antes de cualquier operación sobre ramas.
+- Ese SHA no está publicado como objeto del repositorio remoto. La comparación encontró que es divergente del head vigente del PR. No se hizo push ni se integró a la fuerza: la copia local conserva cambios pendientes en `supabase/tests/bootstrap.sql`, `concurrency.sh`, `integration.mjs`, `verify.sql` y la migración local `202612050007_auth_claim_compat.sql`.
+- El head remoto del PR #1 es `f637e84ff8908406d2223af29249de3503c085f3`. La verificación de archivos remotos confirmó que este head ya contiene la migración 007 y las rutas de selección de entorno/Supabase de pruebas que forman parte de la integración recuperada. No se sobrescribió la copia local ni se descartaron cambios.
+- La referencia `origin/phase4/cash-reports-insights` de la copia local no coincide con el head que devuelve GitHub para el PR. No se tomó esa referencia local obsoleta como base para publicar.
+
+### Autenticación Git y entorno local
+
+- El remoto local apunta al repositorio correcto. Git tiene configurado el helper `manager`, pero `gh` no está instalado y la consulta Git directa al remoto no terminó; no se pudo confirmar un push autenticado desde esta máquina. No se mostraron ni guardaron credenciales.
+- El repositorio permite escritura en su raíz, no había procesos Node activos y una creación directa posterior dentro de `node_modules` funcionó. Aun así, `npm ci` local falló con `EPERM: mkdir node_modules/@babel/code-frame`; por eso no se ejecutaron localmente typecheck, lint, Vitest, build, Playwright ni audit.
+- La instalación local tiene Node `v24.21.0`, fuera del rango declarado por el proyecto (`>=22.12.0 <23`). No se atribuye el EPERM a un defecto de código: el error no se reprodujo con una creación directa de directorio y no se encontró un proceso Node bloqueándolo. El motivo exacto del rechazo durante `npm ci` queda sin determinar.
+
+### Validación remota efectiva
+
+- El run [47558723261](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47558723261), correspondiente al head `f637e84`, concluyó con los tres jobs en verde:
+  - `verify`: `npm ci`, typecheck, ESLint, 30 pruebas Vitest, build, 1 flujo Playwright y `npm audit`.
+  - `database`: migraciones, políticas/RLS, bootstrap, idempotencia y concurrencia en PostgreSQL aislado.
+  - `supabase-integration`: Supabase local completo con Auth, JWT, PostgREST, RLS, RPC, idempotencia, concurrencia y caja.
+- Este run valida el head remoto indicado; no valida el SHA local `93de0a7` ni los cambios sin confirmar.
+
+### Estado de entrega
+
+- El PR #1 permanece abierto y en borrador. No se fusionó ni desplegó. No se conectaron datos reales ni se inició Fase 5.3.
+- El SHA local `93de0a7` queda recuperable en la copia local y protegido por la referencia de respaldo indicada; su publicación queda pendiente hasta disponer de una ruta Git autenticada y revisar sus diferencias contra el head remoto vigente.
