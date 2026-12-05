@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { signOutAction } from "../auth-actions";
+import { requireDatabaseIdentity } from "@/lib/supabase/identity";
+
+export const dynamic = "force-dynamic";
+
+export default async function DatabaseWorkspaceLayout({
+  children
+}: Readonly<{ children: React.ReactNode }>) {
+  const identity = await requireDatabaseIdentity();
+  return (
+    <div className="min-h-screen bg-[#F7F8F4] text-[#202824]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dfe6df] bg-white px-4 py-4 md:px-8">
+        <div>
+          <Link
+            href="/mode"
+            className="text-xs font-semibold uppercase tracking-wider text-[#247A57]"
+          >
+            Papelería Leon Bauer · Base de pruebas
+          </Link>
+          <p className="mt-1 text-sm text-gray-600">
+            {identity.displayName} ·{" "}
+            {identity.role === "owner"
+              ? "Propietario"
+              : identity.role === "admin"
+                ? "Administrador"
+                : "Vendedor"}
+          </p>
+        </div>
+        <form action={signOutAction}>
+          <button className="rounded-lg border border-[#d5ddd7] px-4 py-2 text-sm font-semibold hover:bg-[#f5f7f4]">
+            Cerrar sesión
+          </button>
+        </form>
+      </header>
+      <main className="mx-auto max-w-7xl p-4 md:p-8">{children}</main>
+    </div>
+  );
+}

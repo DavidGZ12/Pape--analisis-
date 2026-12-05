@@ -34,3 +34,90 @@ jobs:
             package-lock.json
             npm-audit.json
           if-no-files-found: warn
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: papeleria_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d papeleria_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/papeleria_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Prepare isolated Supabase auth fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
+      - name: Apply base schema and role policies
+        run: |
+          for migration in supabase/migrations/202612030001_*.sql supabase/migrations/202612030002_*.sql; do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Seed legacy unit cost before security migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/seed_legacy_cost.sql
+      - name: Apply cost migration and verify transfer
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612030003_historical_and_cost_security.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify_legacy_cost.sql
+      - name: Apply Phase 5 migrations
+        run: |
+          for migration in supabase/migrations/20261204*.sql; do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Verify bootstrap, RLS and idempotency
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify.sql
+      - name: Verify concurrent stock protection
+        run: bash supabase/tests/concurrency.sh
+
+  supabase-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SUPABASE_TELEMETRY_DISABLED: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3.2.0
+        with:
+          version: 3.5.0
+      - name: Start isolated local Supabase stack
+        run: supabase start --exclude studio,mailpit,edge-runtime,logflare,vector
+      - name: Export ephemeral local credentials to this job only
+        shell: bash
+        run: |
+          eval "$(supabase status --output env)"
+          TEST_URL="http://127.0.0.1:54321"
+          test -n "$TEST_URL"
+          {
+            echo "SUPABASE_TEST_URL=$TEST_URL"
+            echo "SUPABASE_TEST_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_TEST_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "SUPABASE_TEST_JWT_SECRET=$JWT_SECRET"
+            echo "SUPABASE_TEST_DB_URL=$DB_URL"
+          } >> "$GITHUB_ENV"
+      - name: Apply all repository migrations to local Supabase
+        run: supabase db reset --local
+      - name: Seed fictitious products and supplier
+        run: psql "$SUPABASE_TEST_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/local_seed.sql
+      - name: Verify Auth, JWT, PostgREST, RLS, RPC and concurrency
+        run: npm run test:supabase
+      - name: Stop isolated Supabase stack
+        if: always()
+        run: supabase stop --no-backup

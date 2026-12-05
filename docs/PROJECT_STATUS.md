@@ -92,3 +92,182 @@ El flujo E2E registra un producto ficticio, compra 100 unidades a $10, aplica 50
 2. Diseñar y probar RPC idempotentes para compra, venta, cancelación y devolución, con bloqueos de existencias y auditoría.
 3. Implementar autenticación y mantener protegidas las columnas de costo/margen.
 4. Ampliar caja, finanzas, inversiones, Insights, reportes y exportación después de aprobar la base de seguridad.
+
+## Fase 4 — implementación incremental (rama de trabajo)
+
+### Implementado en esta rama
+
+- Separados los tipos de producto, venta, compra, movimiento e ingreso/gasto en `src/lib/demo/types.ts`.
+- La pantalla importa el costo promedio ponderado y el cálculo de precio compartido; editar un producto conserva favorito e imagen existentes.
+- La persistencia local valida los datos cargados, conserva compatibilidad con la estructura demo previa y notifica cambios a otras pestañas mediante `storage` y `BroadcastChannel`. La exportación CSV protege celdas que podrían interpretarse como fórmulas.
+- Caja demo con apertura, fondo inicial, sesión, efectivo esperado, conteo, diferencia, cierre e impresión. Ventas, compras y movimientos en efectivo quedan asociados a la sesión; no se permite vender, comprar ni registrar movimientos financieros sin una caja abierta.
+- Reportes demo con filtros de fecha en zona horaria `America/Mexico_City`, ventas, ticket promedio, costo de venta, utilidad bruta, gastos, utilidad neta administrativa, margen, valor a costo y venta potencial identificada como estimación. Gráfica diaria con Apache ECharts.
+- Leon Bauer Insights genera observaciones de comparación cuando existen ambos periodos, incremento de gastos, margen menor a 15%, stock al mínimo y artículos con existencia sin ventas en el periodo; indica criterio, periodo y acción.
+- Respaldos JSON versión 1 con validación Zod de estructura/campos y confirmación al restaurar; antes de sustituir los datos se descarga un respaldo de lo existente. Se añadieron exportación CSV de productos y pruebas unitarias para fórmulas, periodos, caja, punto de equilibrio, insights insuficientes y CSV/respaldo.
+- Tema oscuro/claro con preferencia local. Se cambió el contenido a Inter y se conserva Manrope para encabezados. Se agregaron estilos de impresión.
+- Se amplió el flujo E2E para abrir y cortar caja. La compilación/CI de esta rama sigue pendiente de ejecución remota al momento de esta actualización.
+
+### Archivos agregados o modificados
+
+- Agregados: `src/lib/demo/types.ts`, `src/lib/demo/backup.ts`, `src/lib/finance/phase4.ts`, `src/lib/finance/phase4.test.ts`, `src/components/phase4/CashModule.tsx`, `ReportCharts.tsx`, `InsightsPanel.tsx`, `BackupActions.tsx`.
+- Modificados: `src/app/page.tsx`, `src/app/globals.css`, `e2e/dashboard.spec.ts`.
+- Dependencias agregadas: ninguna; reutiliza Decimal.js, Zod, ECharts y Lucide existentes.
+
+### Limitaciones y pendientes
+
+- Estos datos siguen en localStorage del navegador. La sincronización entre pestañas actualiza vistas, pero no ofrece bloqueo transaccional ni idempotencia fuerte frente a dos operaciones simultáneas. No conectar con datos comerciales ni tratar este modo como persistencia segura de producción.
+- No se levantó PostgreSQL/Supabase local ni se aplicaron migraciones; autenticación, RLS, RPC idempotentes, control concurrente, reversas auditadas y aislamiento de costos continúan pendientes.
+- Compras y finanzas todavía se capturan en pantallas demo existentes; pagos distintos de efectivo no modifican efectivo esperado, y aún faltan filtros/métodos de pago por movimiento, devolución parcial, usuarios/roles y auditoría.
+- Los reportes avanzados (series por hora/semana/mes/año, comparativos completos, rankings, rotación, ABC, cobertura, flujo de efectivo completo y metas) no están terminados. El punto de equilibrio disponible es una estimación a partir del margen del periodo y los gastos registrados.
+- Insights no afirma variaciones de costo o avance de metas porque el modelo actual aún no guarda una historia completa de costos ni metas configuradas.
+- No se encontró un archivo de logotipo original dentro del repositorio; el distintivo temporal existente no debe considerarse el logotipo comercial final.
+- Las pruebas unitarias, E2E, typecheck, lint, build y audit de esta rama quedaron confirmados por GitHub Actions; la auditoría de accesibilidad dedicada sigue pendiente.
+
+### Evidencia de ejecución
+
+- Base conservada: commit aprobado `e204247fd61810415676cabff41f12e4d0a88a44`; CI anterior: [run 47230694346](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47230694346).
+- PR/CI de Fase 4: pendiente; no se declara compilación exitosa en esta etapa.
+
+### Validación final de esta rama
+
+- GitHub Actions: [run 47258573122 — éxito](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47258573122), commit `31958c32a9b8d0b00618a599732e04d9cc8a06ff`.
+- Pasaron `npm ci`, typecheck, ESLint, 20 pruebas unitarias, build, 1 prueba E2E y `npm audit` (umbral CI sin cambios).
+- Errores detectados y corregidos durante la validación: discriminación de tipos del ledger, estado React de tema actualizado dentro del efecto, patrón CSS inválido, y escapes del esquema monetario/CSV que causaban fallas en pruebas.
+- La rama se encuentra en PR borrador [#1](https://github.com/DavidGZ12/Pape--analisis-/pull/1), sin fusionar ni desplegar. No se modificó `package.json` ni `package-lock.json`; no se agregaron dependencias.
+
+- Tras actualizar la documentación, el commit final `fb10c69aeb3589715ced36a0dcd96458e9d41e99` también pasó CI: [run 47258852292](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47258852292).
+
+## Fase 5 — base de datos y seguridad (incremento en revisión)
+
+**Estado:** implementación parcial; el PR #1 sigue abierto como borrador. Esta sección es la referencia vigente para el avance de Fase 5 y complementa, sin borrar, la evidencia histórica de Fases 3.1 y 4.
+
+### Cambios implementados en esta iteración
+
+- Corregida la separación de importes monetarios a centavos y costos/precios unitarios a cuatro decimales en las funciones financieras. El costo de mercancía vendida conserva cuatro decimales hasta multiplicar unidades, y después redondea a dos decimales con regla half-up.
+- Los cortes de caja demo guardan una fotografía al cerrarse; la vista de sesión cerrada usa esos valores congelados.
+- Los respaldos demo validan identificadores únicos, referencias de productos, consistencia de stock contra movimientos, totales de compras y ventas, sesiones y libros de caja. El respaldo inválido se rechaza antes de restaurar. Se corrigieron expresiones regulares monetarias y de CSV descubiertas al ampliar estas validaciones.
+- Corregidos controles de triggers de ventas/caja para rechazar contexto RPC ausente y bloqueo incorrecto de filas en devoluciones.
+- Se agregó migración 004 para alta de perfil autenticado con rol vendedor por defecto, movimientos de caja, devoluciones parciales, clave idempotente, vista de partidas sin costo y datos de corte. Se agregó migración 005 con RPC de caja, venta, compra y cancelación; y migración 006 con operaciones controladas de catálogo, precio, ajustes, movimientos financieros, cambios de rol y devolución parcial.
+- La secuencia se diseñó para ejecutarse desde cero. Conforme al estado documentado antes de esta Fase 5, las migraciones anteriores no se habían aplicado a ninguna base comercial.
+- Se agregó validación automatizada en PostgreSQL 17 como servicio efímero de GitHub Actions, incluyendo aplicación ordenada de migraciones, pruebas básicas de RLS/idempotencia y una prueba concurrente de dos vendedores. El fixture crea una auth.uid() de prueba; no es Supabase Auth ni acredita una conexión de aplicación.
+- Las pruebas de demo se ampliaron para aceptar solamente respaldos con inventario, compra y movimientos reconciliados.
+
+### Archivos añadidos o modificados
+
+- Migraciones: supabase/migrations/202612030001_initial_schema.sql, 202612030003_historical_and_cost_security.sql, 202612040004_phase5_schema_auth_cash.sql, 202612040005_phase5_atomic_operations.sql, 202612040006_phase5_admin_returns_finance.sql.
+- Pruebas aisladas: supabase/tests/bootstrap.sql, supabase/tests/verify.sql, supabase/tests/concurrency.sh.
+- Validación: .github/workflows/ci.yml incorpora job PostgreSQL 17 separado; src/lib/finance/phase4.test.ts, src/lib/demo/backup.ts, src/app/page.tsx y módulos relacionados incorporan validación financiera/corte/respaldo.
+- Documentación: docs/SUPABASE_SETUP.md y el presente estado.
+- Dependencias: no se añadieron dependencias de npm. CI instala postgresql-client desde Ubuntu para probar PostgreSQL aislado; no se instala Supabase CLI en el proyecto.
+
+### Evidencia real disponible
+
+- El run final de GitHub Actions [47267205221](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47267205221), para el head `e70f94f83caedcb7def4746a233064d217f9c3d3`, terminó **exitoso** en los jobs `verify` y `database`.
+- `npm ci` pasó; npm encontró cero vulnerabilidades. Typecheck, ESLint, build, Playwright (1 flujo) y Vitest (23 pruebas en 2 archivos) pasaron.
+- PostgreSQL 17.12 aplicó 001–006 desde cero. Pasaron transferencia exacta del costo legacy, bootstrap de propietario, permisos/RLS vendedor, venta y cancelación idempotentes, snapshots de caja, compra con costo promedio ponderado, conservación de precio/costo histórico, devolución posterior al corte y dos vendedores concurrentes intentando vender 7 de 10 piezas.
+- Runs previos fallaron durante el desarrollo por errores TS, datos semilla mal ordenados, comillas SQL y el permiso administrativo de lectura de partidas. Se corrigieron y la ejecución final pasó todos los jobs; no se han ocultado ni saltado controles.
+- El runner de trabajo no tiene Docker, psql ni Supabase CLI local. La prueba usa el servicio PostgreSQL aislado de Actions y un shim Auth; no se conectó un proyecto Supabase remoto.
+
+### Limitaciones y pendientes explícitos
+
+- La interfaz continúa en DEMO LOCAL. No existe integración de Supabase JS, autenticación de usuario en UI, sesión segura de aplicación, selección explícita de modo en UI ni repositorio de datos productivo; por tanto, las RPC preparadas no están conectadas desde la aplicación.
+- La migración 004 otorga SELECT autenticado a ciertas tablas financieras y depende de RLS para filtrar costos. La vista seller_sale_items excluye costo; vendedores no reciben SELECT sobre la tabla sale_items. El test valida ambos límites. No usar datos reales hasta una revisión independiente de políticas y una prueba contra una instancia Supabase local.
+- La prueba de base de datos usa PostgreSQL 17 con un shim mínimo de auth.users y auth.uid(). No prueba GoTrue, JWT reales, Storage, Realtime ni configuración específica de Supabase.
+- El test concurrente requiere confirmación en el próximo CI. Devoluciones posteriores al cierre conservan la fila de corte y se registran en ledger nuevo cuando hay una sesión nueva, pero falta una prueba E2E dedicada para este escenario.
+- Compras con la misma SKU en varias partidas a diferentes costos dentro de una sola solicitud RPC se rechazan; se permite una línea consolidada por SKU/costo y costo promedio ponderado entre compras sucesivas. Falta ampliar a múltiples precios por SKU en una compra.
+- Faltan integración real Auth/API, administración de usuarios en interfaz, gestión RPC de proveedores/categorías/servicios, recibos y pagos más completos, auditoría manual de recuperación, reportes avanzados y pruebas de accesibilidad/seguridad automatizadas con axe-core, Trivy y Gitleaks.
+- Ningún dato ficticio de DEMO se transferirá automáticamente a una futura base.
+
+### Pendientes antes de cerrar Fase 5
+
+1. Obtener CI verde para el estado corregido; reparar cualquier fallo real y volver a validar.
+2. Probar todos los escenarios de concurrencia, permisos, reembolso posterior al corte y costo/precio histórico.
+3. Revisar matriz de permisos, consultas de reportes e idempotencia con prueba Supabase aislada.
+4. Implementar cliente Auth, modo de persistencia explícito y repositorios transaccionales; conservar el demo completamente separado.
+5. Ampliar compras multiartículo/proveedor y reportes avanzados; añadir accesibilidad y escaneo de secretos/dependencias de contenedor.
+6. Mantener la evidencia ligada a ejecuciones reales. El run 47267205221 es exitoso; PR sigue borrador y sin fusionar.
+
+## Fase 5 — guía de conexión
+
+Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Describe el uso de una instancia dedicada y de prueba; no habilita producción ni reemplaza la auditoría pendiente.
+
+### Actualización de seguridad y CI — 2026-12-04
+
+- Head probado: `f0107ae21bda1ec6db0245ea86e978e7e1ab76f0`.
+- GitHub Actions [run 47446848013](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47446848013) terminó con éxito en `verify` y `database`.
+- `verify`: `npm ci`, typecheck, ESLint, Vitest (23 pruebas), build, Playwright (1 flujo E2E) y `npm audit` aprobaron. El paso de auditoría reportó cero vulnerabilidades.
+- `database`: PostgreSQL 17 aplicó las migraciones desde cero; pasaron la transferencia del costo previo, pruebas de bootstrap/RLS/idempotencia y venta concurrente.
+- Se añadieron comprobaciones de que solo la primera identidad puede completar el bootstrap de propietario, un vendedor no puede leer costos, partidas de venta ni entradas financieras, y ni vendedor ni administrador pueden elevar roles a propietario.
+- El escenario concurrente emplea dos perfiles vendedores distintos que intentan vender 7 unidades cada uno de un stock de 10; únicamente una operación se completa y el remanente se mantiene en 3.
+- Durante esta corrección hubo un run intermedio fallido por delimitadores de bloque SQL mal formados; se corrigieron y el run indicado arriba valida el head corregido. No se desactivaron ni redujeron controles.
+
+**Estado de alcance:** este es un incremento verificado de base de datos y seguridad, no la finalización de Fase 5. La aplicación continúa en DEMO LOCAL. CI valida PostgreSQL con un fixture mínimo de `auth.uid()`, no GoTrue/JWT ni una instalación completa de Supabase. La UI todavía no tiene inicio de sesión Supabase, selector de modo, repositorios productivos ni llamadas a estas RPC. No se utilizó información comercial real.
+
+**Pendientes para el siguiente incremento:** integración de Auth y API de aplicación con modo explícito, pruebas contra Supabase aislado completo, gestión de usuarios/proveedores/servicios desde UI, módulos financieros y reportes restantes, pruebas E2E de devoluciones posteriores al cierre, accesibilidad automatizada y controles Gitleaks/Trivy tras validar sus versiones y configuración.
+
+- Confirmación documental posterior: el commit `c0f265cd0f1e8af448f3d273b3c6c215a1284861`, que actualizó esta bitácora, también pasó ambos jobs en [run 47447107545](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47447107545). Incluyó `npm ci`, typecheck, ESLint, Vitest (23), build, Playwright (1 flujo), npm audit (cero vulnerabilidades) y las pruebas PostgreSQL aisladas.
+
+## Fase 5.2 — Auth, API y operación multiusuario (2026-12-04)
+
+### Implementación de este incremento
+
+- Se conservó la rama `phase4/cash-reports-insights` y el head de partida `91d226f4e00b647ff04d9febd170249d6a637d01`; `main` no se modificó.
+- Se añadieron acceso explícito a DEMO LOCAL, SUPABASE DE PRUEBAS solo en loopback y producción bloqueada. Configuración inválida o URL hospedada no habilita el cliente; el navegador nunca recibe `service_role`.
+- Se añadieron login, logout, restablecimiento de contraseña, renovación/validación de sesión, callback de Auth y páginas protegidas que consultan el perfil/rol desde el servidor. El registro público está deshabilitado en `supabase/config.toml`; el primer propietario se inicializa mediante un script administrativo que verifica Auth y llama al bootstrap SQL protegido.
+- La UI de pruebas ahora lee catálogo/stock, caja, proveedores (solo roles administrativos) y ventas permitidas mediante repositorio de servidor; vendedor pide únicamente campos de catálogo sin costos. Caja, cobro y compra usan RPC existentes con validación Zod e idempotencia. Fallos de red se presentan como fallos de Supabase y no cambian a localStorage.
+- Se añadió un job CI con Supabase CLI fijado, GoTrue/JWT/PostgREST, migraciones, semilla ficticia y pruebas de roles, compra, venta, concurrencia, idempotencia, visibilidad de costos, corte inmutable, devolución posterior y sesión expirada. El job PostgreSQL actual se mantiene.
+- La propuesta de autorización administrativa para cancelaciones/devoluciones está documentada como pendiente de aprobación; no se cambió la política SQL vigente.
+
+### Archivos principales añadidos o modificados
+
+- Aplicación: `src/proxy.ts`, `src/app/mode/`, `src/app/database/`, `src/lib/supabase/` y `src/app/page.tsx`.
+- Automatización/fixtures: `.github/workflows/ci.yml`, `supabase/config.toml`, `supabase/tests/integration.mjs`, `supabase/tests/local_seed.sql`, `scripts/bootstrap-owner.mjs`, `package.json`, `.env.example`.
+- Documentación: `AGENTS.md`, `docs/SUPABASE_SETUP.md`, `docs/ROLE_PERMISSIONS.md`, `docs/SKILLS_AUDIT.md` y este registro.
+- No se añadieron dependencias npm; `package-lock.json` se conserva sin cambios.
+
+### Validación ejecutada en el entorno de trabajo
+
+- `npm run typecheck`: aprobado.
+- `npm test -- --run`: aprobado, 30 pruebas.
+- `npm audit --audit-level=low`: aprobado, cero vulnerabilidades.
+- El entorno local no tiene Docker disponible; no se afirma que GoTrue, JWT, PostgREST ni las pruebas completas de Supabase hayan sido ejecutadas localmente. Estas validaciones se prepararon para el job aislado de GitHub Actions.
+- `npm run build` compiló y terminó TypeScript, pero Next.js no pudo crear `.next/server/app/_not-found.segments/_not-found` en este runner Windows aislado (`EPERM`), incluso tras limpiar el artefacto de build. El resultado de build local es fallido por ese bloqueo del entorno; debe verificarse en Linux CI.
+- Playwright se inició localmente, pero el único flujo terminó fallando durante la carga inicial y el proceso no produjo un reporte diagnóstico antes de interrumpirlo. No se marca como aprobado; el resultado de CI es necesario para determinar el estado E2E del head.
+
+### Límites y pendientes
+
+- El entorno Supabase de la aplicación solo se habilita con una instancia local de pruebas en loopback; producción está bloqueada y no se conectaron datos reales.
+- El PR sigue como borrador y no se fusiona. El job completo de Supabase y Playwright debe ejecutarse en GitHub Actions antes de reportar evidencia de esta revisión.
+- La interfaz conectada cubre catálogo de lectura, caja, ventas y compra de una línea. Siguen pendientes administración de usuarios, escritura de productos/proveedores/precios, cancelaciones y devoluciones desde UI, finanzas e informes conectados y pruebas completas con proyecto Supabase aislado autorizado por el usuario.
+- Recuperación de propietario queda documentada; requiere intervención administrativa protegida y no se ensayó con una cuenta real.
+- No se ha cambiado el modo automáticamente ni se transfiere información demo.
+
+
+## Fase 5.2.1 — recuperación y validación CI (2026-12-05)
+
+### Recuperación y referencia remota
+
+- Se recuperó localmente el commit reportado `93de0a7588ee462f7e565ff2120e6560c6aef16c` en `phase4/cash-reports-insights`; el árbol contenía la integración de Fase 5.2 y estaba limpio. Se creó la referencia de respaldo `backup/phase5.2-93de0a7` antes de actualizar la rama remota.
+- El origen remoto era `91d226f4e00b647ff04d9febd170249d6a637d01`, antecesor del commit local. La escritura mediante GitHub API creó primero `ba7b9462f8789eb0378709895b5a3a833c44e9b7` con el contenido del commit recuperado. El SHA difiere porque la API reconstruyó metadatos del commit.
+- La corrección del workflow de Supabase se registró como `96d1cc181789851093713901b7c1298130c17a77`. El PR [#1](https://github.com/DavidGZ12/Pape--analisis-/pull/1) apunta a ese SHA, sigue abierto y como borrador; no está fusionado.
+
+### Corrección pendiente de validación
+
+- En el run [47454734025](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47454734025), los jobs `verify` y `database` terminaron correctamente. El job `supabase-integration` inició el stack, aplicó migraciones y cargó la semilla ficticia, pero falló antes de las pruebas de Auth/API porque `supabase status --output env` no proporcionó una URL y `SUPABASE_TEST_URL` quedó vacío.
+- Se corrigió el workflow para usar el endpoint loopback declarado por la configuración local: `http://127.0.0.1:54321`. Esto evita depender de que `supabase status -o env` exponga `API_URL`; no apunta a un servicio hospedado.
+- El cambio está en el head `96d1cc181789851093713901b7c1298130c17a77`, pero no hay una ejecución CI asociada. La integración GitHub autorizada pudo escribir archivos/commits y verificar PR/refs, pero no expone `workflow_dispatch`; el runner local no está disponible en esta sesión y Git Credential Manager ya había fallado por restricciones de entorno. El run anterior no valida este cambio y no se atribuye resultado exitoso a Auth/JWT/PostgREST/RLS/RPC.
+- El resultado build local anterior fue `EPERM` al crear un directorio generado de Next.js; no se atribuye a un defecto de código sin evidencia. En el run 47454734025, el build Linux sí pasó.
+
+### Estado verificable de validaciones
+
+| Validación | Evidencia actual |
+|---|---|
+| `npm ci`, typecheck, ESLint, 30 Vitest, build, Playwright, `npm audit` | Aprobadas en el job `verify` del run 47454734025. |
+| PostgreSQL aislado | Aprobado en `database` del run 47454734025. |
+| Supabase completo (Auth/JWT/PostgREST/RLS/RPC) | No aprobado: el run falló por URL ausente antes de ejecutar la suite; corrección sin run posterior. |
+| Funcionalidad conectada desde interfaz | Implementación presente en el commit recuperado; requiere el job Supabase verde y prueba funcional posterior. No se declara aceptada en esta etapa. |
+| Protección contra fallback silencioso a DEMO al fallar Supabase | Revisada en el código recuperado; las pruebas integrales de Supabase que la confirman siguen pendientes. |
+
+### Próximo paso requerido
+
+Reactivar CI desde una sesión autorizada de GitHub Actions o con un push autenticado desde el entorno local recuperado, verificar el run correspondiente al SHA `96d1cc181789851093713901b7c1298130c17a77` y documentar individualmente los jobs. No reutilizar el run 47454734025 como evidencia de la corrección. Mantener el PR en borrador; no fusionar, desplegar ni iniciar Fase 5.3 antes de la revisión de CEREBRO IA.
