@@ -306,6 +306,13 @@ async function run() {
   const serviceVisibleToSeller = await sellerA.from("services").select("id,name,sale_price").eq("id", serviceId).single();
   assert(!serviceVisibleToSeller.error && serviceVisibleToSeller.data?.name === "Fotocopia de prueba",
     "El vendedor no pudo consultar el servicio activo.");
+  const sellerServiceWrite = await sellerA.rpc("rpc_save_service", {
+    p_id: serviceId, p_sku: serviceSku, p_name: "Servicio alterado", p_sale_price: "1.00", p_is_active: true
+  });
+  assertExpectedFailure(sellerServiceWrite.error, "El vendedor pudo modificar el catálogo de servicios.", {
+    codes: ["P0001"],
+    messagePatterns: [/only an owner or administrator may manage services/i]
+  });
   const { data: stockBeforeService } = await sellerA.from("products").select("stock").eq("id", pencilId).single();
   const serviceSaleKey = randomUUID();
   const serviceSaleArgs = {
