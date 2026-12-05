@@ -135,7 +135,6 @@ function CashPanel({ session }: { session: CashSession | null }) {
               {closing ? "Cerrando..." : "Cerrar caja"}
             </button>
           </form>
-          <Feedback state={closeState} />
         </>
       ) : (
         <>
@@ -166,9 +165,10 @@ function CashPanel({ session }: { session: CashSession | null }) {
               {opening ? "Abriendo..." : "Abrir caja"}
             </button>
           </form>
-          <Feedback state={openState} />
         </>
       )}
+      <Feedback state={openState} />
+      <Feedback state={closeState} />
     </section>
   );
 }
