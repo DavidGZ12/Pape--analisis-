@@ -52,14 +52,21 @@ function newKey() {
 }
 
 function useIdempotencySubmit(name: string, state: ActionState) {
-  const keyRef = useRef("");
   const storageKey = "plb.supabase-test.pending." + name;
   const prepare = (event: FormEvent<HTMLFormElement>) => {
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    formData.delete("idempotency_key");
+    const signature = JSON.stringify(Array.from(formData.entries()));
     const saved = sessionStorage.getItem(storageKey);
-    const key = keyRef.current || (saved && /^[0-9a-f-]{36}$/i.test(saved) ? saved : newKey());
-    keyRef.current = key;
+    const savedSignature = sessionStorage.getItem(storageKey + ".payload");
+    const key =
+      savedSignature === signature && saved && /^[0-9a-f-]{36}$/i.test(saved)
+        ? saved
+        : newKey();
     sessionStorage.setItem(storageKey, key);
-    const input = event.currentTarget.elements.namedItem("idempotency_key");
+    sessionStorage.setItem(storageKey + ".payload", signature);
+    const input = form.elements.namedItem("idempotency_key");
     if (input instanceof HTMLInputElement) input.value = key;
   };
   useEffect(() => {
@@ -67,7 +74,6 @@ function useIdempotencySubmit(name: string, state: ActionState) {
       sessionStorage.removeItem(storageKey);
       sessionStorage.removeItem(storageKey + ".payload");
       window.dispatchEvent(new Event(pendingSaleEvent));
-      keyRef.current = "";
     }
   }, [name, state.message, state.status, storageKey]);
   return prepare;
