@@ -268,6 +268,42 @@ Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md). Describe el uso de una instanci
 | Funcionalidad conectada desde interfaz | Implementación presente en el commit recuperado; requiere el job Supabase verde y prueba funcional posterior. No se declara aceptada en esta etapa. |
 | Protección contra fallback silencioso a DEMO al fallar Supabase | Revisada en el código recuperado; las pruebas integrales de Supabase que la confirman siguen pendientes. |
 
-### Próximo paso requerido
+### Estado al cierre de Fase 5.2.1
 
-Reactivar CI desde una sesión autorizada de GitHub Actions o con un push autenticado desde el entorno local recuperado, verificar el run correspondiente al SHA `96d1cc181789851093713901b7c1298130c17a77` y documentar individualmente los jobs. No reutilizar el run 47454734025 como evidencia de la corrección. Mantener el PR en borrador; no fusionar, desplegar ni iniciar Fase 5.3 antes de la revisión de CEREBRO IA.
+La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.2** de este documento. Esa sección sustituye el pendiente de validación descrito arriba; el run 47454734025 sigue siendo evidencia únicamente de su propio commit.
+
+
+## Fase 5.2.2 — corrección Auth/JWT y bootstrap Supabase (2026-12-05)
+
+### Causa raíz confirmada
+
+- En el run [47552343991](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47552343991), el bootstrap respondió con el error sanitizado `P0001: Only the Supabase service role may bootstrap the first owner`. La función usaba la claim JWT JSON y aún rechazaba la llamada permitida de `service_role`; se mantuvieron la función `SECURITY DEFINER`, el `search_path` seguro, el bloqueo asesor transaccional y el permiso `EXECUTE` exclusivo de `service_role`.
+- La migración correctiva `202612050007_auth_claim_compat.sql` adapta las funciones al contexto JWT de Supabase mediante `auth.jwt()->>'role'`. La suite completa confirmó el primer bootstrap, rechazo del segundo propietario y rechazo a anon, vendedor y administrador.
+- La ejecución [47553905987](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47553905987) confirmó después `email_provider_disabled`: `auth.email.enable_signup=false` deshabilitaba el proveedor de correo local, y por ello bloqueaba también el inicio de sesión. La configuración ahora conserva `auth.enable_signup=false` para impedir el registro público y usa `auth.email.enabled=true` para permitir el acceso con correo a cuentas ficticias creadas administrativamente.
+- En [47554004438](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47554004438), el job PostgreSQL reveló que el fixture concurrente perdía comillas de JSON al interpolar comandos SQL en Bash. Se sustituyó por `set_config(..., json_build_object(...)::text, false)`. El job de prueba ahora demuestra el escenario de dos vendedores intentando descontar stock en paralelo.
+- Se ajustó la prueba PostgREST anónima para que trate una denegación API explícita como acceso rechazado, igual que una respuesta vacía. La aserción falla si el usuario anónimo obtiene filas.
+- El workflow aplica `::add-mask::` al JWT efímero local antes de exportarlo al entorno del job. Una ejecución anterior mostró el valor de prueba en los logs; no era una credencial de producción y no hay conexiones ni datos reales.
+
+### Archivos corregidos
+
+- `supabase/migrations/202612050007_auth_claim_compat.sql`: compatibilidad JWT en bootstrap y protección de roles.
+- `supabase/config.toml`: proveedor email activo; registro público global desactivado.
+- `supabase/tests/bootstrap.sql`, `verify.sql`, `concurrency.sh` e `integration.mjs`: claims JSON, permisos, denegación anónima y diagnósticos sanitizados.
+- `.github/workflows/ci.yml`: migraciones correctivas en PostgreSQL y ocultamiento del JWT temporal.
+
+### Evidencia final
+
+- Head del PR y commit validado: `206909668312c5234ba87f38bf7353a5b4a0a0a8`.
+- Run correspondiente al último head: [47554495771](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47554495771).
+- `verify`: aprobado — `npm ci`, typecheck, ESLint, 30 pruebas Vitest, build, 1 flujo Playwright y `npm audit` con cero vulnerabilidades. ESLint reportó 2 advertencias no bloqueantes en `postcss.config.mjs` y `prettier.config.mjs` sobre exportaciones anónimas.
+- `database`: aprobado — migraciones, transferencia de costos, políticas/bootstrap/idempotencia y concurrencia PostgreSQL.
+- `supabase-integration`: aprobado — stack Supabase local completo; usuarios ficticios por Auth, JWT reales, bootstrap seguro, rechazo de segundo propietario y escalamiento, registro público deshabilitado, protección de costos vía PostgREST, compra/venta por RPC, caja, idempotencia, concurrencia, JWT expirado y devolución posterior al cierre preservando el corte.
+- No se reutilizó una ejecución antigua para validar el head nuevo.
+
+### Estado y límites
+
+- El PR [#1](https://github.com/DavidGZ12/Pape--analisis-/pull/1) sigue abierto y en borrador; no está fusionado.
+- Las comprobaciones Supabase usan únicamente el stack local y usuarios/datos ficticios en GitHub Actions. No se conectó una instancia hospedada, no se utilizaron datos comerciales reales ni se habilitó producción.
+- El entorno local Windows no estuvo disponible en esta sesión; no se declara `npm ci` local ejecutado. Los resultados de compilación y pruebas citados proceden del runner de Actions.
+- Las 2 advertencias ESLint y las advertencias de deprecación emitidas por dependencias/Actions quedaron registradas; los jobs concluyeron correctamente y no se redujeron criterios.
+- Fase 5.3 no iniciada. No fusionar ni desplegar sin autorización y revisión de CEREBRO IA.
