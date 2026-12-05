@@ -19,11 +19,13 @@ enabled = false
 enabled = true
 site_url = "http://127.0.0.1:3000"
 additional_redirect_urls = ["http://localhost:3000"]
+# Disable public account creation globally while retaining sign-in for invited accounts.
 enable_signup = false
 jwt_expiry = 3600
 
 [auth.email]
-enable_signup = false
+# Provider must remain enabled; the global auth.enable_signup flag blocks public registration.
+enable_signup = true
 enable_confirmations = false
 
 [storage]
