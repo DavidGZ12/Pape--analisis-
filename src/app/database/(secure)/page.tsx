@@ -35,6 +35,7 @@ export default async function DatabaseWorkspacePage() {
           role={identity.role}
           products={workspace.products}
           suppliers={workspace.suppliers}
+          categories={workspace.categories}
           cashSession={workspace.cashSession}
         />
         <aside className="h-fit rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
