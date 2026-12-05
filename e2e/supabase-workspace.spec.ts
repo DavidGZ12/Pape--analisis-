@@ -55,6 +55,9 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await page.getByLabel("Servicio").selectOption({ label: "Fotocopia demo · SERVICE-COPY" });
   await page.getByRole("button", { name: "Cobrar servicio" }).click();
   await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible();
+  await page.getByLabel("Motivo de cancelación").fill("Cancelación de servicio de prueba");
+  await page.getByRole("button", { name: "Cancelar y reembolsar" }).click();
+  await expect(page.getByText(/Venta cancelada y auditada/)).toBeVisible();
 
   await page.goto("/database/catalog");
   await expect(page.getByText(/2 disponibles/)).toBeVisible();
