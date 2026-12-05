@@ -7,7 +7,7 @@ export default async function CatalogPage() {
   const identity=await requireDatabaseIdentity();
   const canManage=identity.role!=="seller";
   const [products,categories,suppliers,costs]=await Promise.all([
-    identity.supabase.from("products").select("id,sku,name,stock,sale_price,min_stock,unit,is_active,category_id,supplier_id").order("name"),
+    identity.supabase.from("products").select("id,sku,name,stock,sale_price,min_stock,unit,is_active,is_favorite,image_url,category_id,supplier_id").order("name"),
     identity.supabase.from("categories").select("id,name").order("name"),
     identity.supabase.from("suppliers").select("id,name").order("name"),
     canManage?identity.supabase.from("product_costs").select("product_id,average_cost"):Promise.resolve({data:[],error:null})
