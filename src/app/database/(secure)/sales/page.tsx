@@ -1,6 +1,6 @@
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 import { readDatabaseWorkspace } from "@/lib/supabase/repository";
-import { SalePanel } from "../DatabaseOperations";
+import { SalePanel, ServiceSalePanel } from "../DatabaseOperations";
 import { SalesHistory } from "./SalesHistory";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function SalesPage() {
   const identity = await requireDatabaseIdentity();
   const workspace = await readDatabaseWorkspace(identity.supabase, identity.user.id, identity.role);
+  const serviceResult = await identity.supabase.from("services").select("id,sku,name,sale_price,is_active").eq("is_active", true).order("name");
   const lineResults = await Promise.all(
     workspace.sales.map((sale) =>
       identity.supabase.rpc("rpc_sale_items_for_current_user", { p_sale_id: sale.id })
@@ -26,6 +27,8 @@ export default async function SalesPage() {
       </header>
       {workspace.error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">No se pudo leer Supabase. No se registró ninguna venta en modo DEMO.</p>}
       <SalePanel products={workspace.products} categories={workspace.categories} hasOpenCash={Boolean(workspace.cashSession)} />
+      <ServiceSalePanel services={serviceResult.data || []} hasOpenCash={Boolean(workspace.cashSession)} />
+      {serviceResult.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-900">No se pudieron cargar servicios desde Supabase. No se usarán datos demo.</p>}
       <SalesHistory sales={sales} />
     </div>
   );
