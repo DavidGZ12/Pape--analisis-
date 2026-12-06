@@ -36,7 +36,7 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await expect(page.getByText(/Compra recibida y existencias\/costo promedio actualizados/)).toBeVisible();
 
   await page.goto("/database/services");
-  await page.getByRole("form").filter({hasText:"Agregar servicio"}).getByLabel("Clave interna").fill("SERVICE-COPY");
+  await page.locator("form").filter({hasText:"Agregar servicio"}).getByLabel("Clave interna").fill("SERVICE-COPY");
   await page.getByPlaceholder("Impresión blanco y negro").fill("Fotocopia demo");
   await page.getByPlaceholder("2.00").fill("2.00");
   await page.getByLabel("Costo directo unitario MXN (opcional)").fill("0.50");
