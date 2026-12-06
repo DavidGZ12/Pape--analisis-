@@ -300,7 +300,8 @@ async function run() {
 
   const serviceSku = "SERVICE-COPY-" + randomUUID().slice(0, 8);
   const { data: serviceId, error: serviceSaveError } = await owner.rpc("rpc_save_service", {
-    p_id: null, p_sku: serviceSku, p_name: "Fotocopia de prueba", p_sale_price: "2.00", p_is_active: true
+    p_id: null, p_sku: serviceSku, p_name: "Fotocopia de prueba", p_sale_price: "2.00", p_is_active: true,
+    p_unit_cost: "0.50", p_cost_notes: "Costo directo de prueba", p_idempotency_key: randomUUID()
   });
   assert(!serviceSaveError && serviceId, "La administración no pudo configurar un servicio.");
   const serviceVisibleToSeller = await sellerA.from("services").select("id,name,sale_price").eq("id", serviceId).single();
