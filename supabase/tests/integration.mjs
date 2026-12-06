@@ -308,7 +308,8 @@ async function run() {
   assert(!serviceVisibleToSeller.error && serviceVisibleToSeller.data?.name === "Fotocopia de prueba",
     "El vendedor no pudo consultar el servicio activo.");
   const sellerServiceWrite = await sellerA.rpc("rpc_save_service", {
-    p_id: serviceId, p_sku: serviceSku, p_name: "Servicio alterado", p_sale_price: "1.00", p_is_active: true
+    p_id: serviceId, p_sku: serviceSku, p_name: "Servicio alterado", p_sale_price: "1.00", p_is_active: true,
+    p_unit_cost: "0.50", p_cost_notes: "Intento de cambio no autorizado", p_idempotency_key: randomUUID()
   });
   assertExpectedFailure(sellerServiceWrite.error, "El vendedor pudo modificar el catálogo de servicios.", {
     codes: ["P0001"],
