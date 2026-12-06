@@ -238,9 +238,9 @@ begin
     from public.financial_entries_effective e
     where e.kind='other_income' and e.occurred_on between p_from and p_to group by e.category
   )
-  select income_type,category,sum(gross_amount)::numeric(38,2),sum(cancellation_amount)::numeric(38,2),
-    sum(refund_amount)::numeric(38,2),(sum(gross_amount)-sum(cancellation_amount)-sum(refund_amount))::numeric(38,2)
-  from events group by income_type,category order by income_type,category;
+  select ev.income_type,ev.category,sum(ev.gross_amount)::numeric(38,2),sum(ev.cancellation_amount)::numeric(38,2),
+    sum(ev.refund_amount)::numeric(38,2),(sum(ev.gross_amount)-sum(ev.cancellation_amount)-sum(ev.refund_amount))::numeric(38,2)
+  from events ev group by ev.income_type,ev.category order by ev.income_type,ev.category;
 end;
 $$;
 revoke all on function public.rpc_income_breakdown(date,date) from public,anon;

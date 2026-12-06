@@ -503,6 +503,11 @@ En el primer intento del incremento, CI detectó una expresión de URL mal escap
 - El runner no tiene Docker ni PostgreSQL local; las migraciones y el SQL aislado no se reportan como ejecutados localmente. Esperando CI de GitHub Actions para la validación real en los servicios efímeros.
 - No se agregaron dependencias. `package.json` y `package-lock.json` permanecen sin cambios.
 
+### Correcciones detectadas en CI del primer commit correctivo
+
+- En [run 47708178104](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47708178104), `verify` pasó. `database` detectó ambigüedad entre los nombres de salida PL/pgSQL y columnas del CTE en `rpc_income_breakdown`; la consulta ahora califica todas las columnas del agregado. `supabase-integration` expuso que el fixture de otros ingresos intentaba usar efectivo después del cierre del escenario; se cambió a transferencia. Se añadieron además la reproducción del reembolso parcial previo a cancelación en Supabase local y la búsqueda filtrada de un movimiento situado después de los primeros 300 registros en Playwright.
+- El run 47708178104 **no** valida el head final; el commit posterior ejecuta de nuevo los tres jobs. Los resultados del head final se añadirán cuando terminen.
+
 ### Pendientes y límites
 
 - La validación de base de datos/GoTrue/PostgREST se limita al stack local efímero de CI con información ficticia; no se probó Supabase hospedado ni se conectaron datos reales.

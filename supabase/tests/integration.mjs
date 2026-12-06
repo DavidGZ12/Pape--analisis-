@@ -602,6 +602,42 @@ async function run() {
     codes:["42501"], messagePatterns:[/only an owner or administrator/i]
   });
 
+  // Reproduce the partial-return-then-cancel case through real Supabase RPCs.
+  const cancelProduct=await owner.rpc("rpc_create_product",{
+    p_sku:"CI-CANCEL-"+randomUUID().slice(0,8),p_name:"SKU cancelación parcial CI",
+    p_category_id:"20000000-0000-4000-8000-000000000001",p_supplier_id:supplierId,p_unit:"pieza",
+    p_unit_cost:"0",p_sale_price:"15",p_min_stock:"0",p_idempotency_key:randomUUID()
+  });
+  assert(!cancelProduct.error&&cancelProduct.data,"No se creó el SKU para cancelación parcial.");
+  const cancelCash=await owner.rpc("rpc_open_cash",{p_opening_amount:"100",p_idempotency_key:randomUUID()});
+  assert(!cancelCash.error&&cancelCash.data,"No se abrió caja para la prueba de cancelación parcial.");
+  const cancelPurchase=await owner.rpc("rpc_receive_purchase_packages",{
+    p_supplier_id:supplierId,p_items:[{product_id:cancelProduct.data,purchase_unit:"Pieza",package_quantity:"4",units_per_purchase:"1",package_cost:"10"}],
+    p_payment_method:"cash",p_idempotency_key:randomUUID()
+  });
+  const cancelSale=await owner.rpc("rpc_create_sale",{p_items:[{product_id:cancelProduct.data,quantity:"4"}],p_payment_method:"cash",p_idempotency_key:randomUUID()});
+  assert(!cancelPurchase.error&&!cancelSale.error,"No se pudo comprar/vender el SKU de cancelación parcial.");
+  const cancelLine=await owner.from("sale_items").select("id").eq("sale_id",cancelSale.data).single();
+  assert(!cancelLine.error&&cancelLine.data,"No se encontró la partida de la venta de cancelación.");
+  const priorReturn=await owner.rpc("rpc_process_return",{
+    p_sale_id:cancelSale.data,p_items:[{sale_item_id:cancelLine.data.id,quantity:"1"}],
+    p_reason:"Devolución parcial previa a cancelar",p_idempotency_key:randomUUID()
+  });
+  assert(!priorReturn.error,"La devolución parcial previa a cancelación falló.");
+  const cancellationKey=randomUUID();
+  const cancelledAfterReturn=await owner.rpc("rpc_cancel_sale",{p_sale_id:cancelSale.data,p_reason:"Cancelar saldo restante",p_idempotency_key:cancellationKey});
+  const cancelledRetry=await owner.rpc("rpc_cancel_sale",{p_sale_id:cancelSale.data,p_reason:"Cancelar saldo restante",p_idempotency_key:cancellationKey});
+  const cancelStock=await owner.from("products").select("stock").eq("id",cancelProduct.data).single();
+  const cancelRefunds=await owner.from("cash_movements").select("amount").eq("kind","refund").in("reference_id",[cancelSale.data,priorReturn.data]);
+  const cancelRestitution=await owner.from("stock_movements").select("quantity").eq("kind","return").eq("reference_id",cancelSale.data);
+  assert(!cancelledAfterReturn.error&&!cancelledRetry.error&&cancelledRetry.data===cancelledAfterReturn.data&&
+    !cancelStock.error&&Number(cancelStock.data.stock)===4&&!cancelRefunds.error&&
+    cancelRefunds.data.reduce((sum,row)=>sum+Number(row.amount),0)===60&&!cancelRestitution.error&&
+    cancelRestitution.data.reduce((sum,row)=>sum+Number(row.quantity),0)===4,
+    "La cancelación con devolución parcial previa excedió el reembolso o restituyó stock duplicado.");
+  const cancelCut=await owner.rpc("rpc_close_cash",{p_session_id:cancelCash.data,p_counted_amount:"60",p_idempotency_key:randomUUID()});
+  assert(!cancelCut.error,"El corte de la prueba de cancelación parcial no cerró en el saldo calculado.");
+
   // Fictitious, fully chained cash scenario from the corrective closure.
   const beforeScenario = await owner.rpc("rpc_financial_summary", {p_from:reportToday,p_to:reportToday});
   assert(!beforeScenario.error, "No se pudo fijar el saldo base del escenario financiero.");
@@ -676,7 +712,11 @@ async function run() {
     .eq("kind","operating_expense").eq("category","CI Bulk Movements");
   assert(!bulkFiltered.error&&bulkFiltered.count===1&&bulkFiltered.data.length===1&&!bulkCount.error&&bulkCount.count===305,
     "Las consultas filtradas/paginadas no encontraron el registro 305 o el total no fue 305.");
-  const otherIncome=await recordFinancial("other_income","Otros ingresos prueba","Ingreso ficticio clasificado",7,"CI-OTHER-INCOME");
+  const otherIncome=await owner.rpc("rpc_record_financial_entry_v2",{
+    p_kind:"other_income",p_category:"Otros ingresos prueba",p_description:"Ingreso ficticio clasificado",
+    p_amount:"7",p_payment_method:"transfer",p_occurred_on:reportToday,p_reference:"CI-OTHER-INCOME",
+    p_receipt_url:"",p_idempotency_key:randomUUID()
+  });
   assert(!otherIncome.error,"No se pudo registrar ingreso ficticio de prueba.");
   const incomeBreakdown=await owner.rpc("rpc_income_breakdown",{p_from:reportToday,p_to:reportToday});
   assert(!incomeBreakdown.error&&incomeBreakdown.data.some((row)=>row.income_type==="merchandise"&&row.category==="Mercancía"&&Number(row.gross_amount)>=150)&&
