@@ -33,10 +33,10 @@ La política existente permite a un vendedor cancelar o devolver su propia venta
 
 ## Alcance de la verificación
 
-La validación previa con PostgreSQL usa un shim de auth.uid(). El nuevo job de integración local está preparado para probar GoTrue/JWT y PostgREST reales; consulta la sección Fase 5.2 en PROJECT_STATUS.md para el último run verificado. El stack local no representa una instancia hospedada ni habilita datos comerciales.
+La validación de Fase 5.3.2 ejecutó Supabase local completo con Auth/JWT reales de prueba, PostgREST, RLS/RPC y Playwright de roles (CI 47631268946). El stack local efímero no representa una instancia hospedada ni habilita datos comerciales.
 
 
-## Extensión Fase 5.3.2 (migraciones 012–014; pendiente de CI)
+## Extensión Fase 5.3.2 (migraciones 012–014; verificada en CI local)
 
 | Operación | Propietario | Administrador | Vendedor |
 |---|---:|---:|---:|
@@ -55,3 +55,6 @@ La validación previa con PostgreSQL usa un shim de auth.uid(). El nuevo job de 
 - La autorización para cancelar/devolver ventas no cambia: el vendedor conserva la política previa para sus propias operaciones.
 
 - `inactive` es un estado interno no asignable por `rpc_set_profile_role`; las RPC que exigen owner/admin/seller lo rechazan. La reactivación restaura el rol anterior guardado por la operación segura del propietario.
+
+
+Evidencia: [CI 47631268946](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47631268946), tres jobs aprobados. La prueba E2E autenticó propietario, administrador y vendedor y verificó que el vendedor no obtiene costos mediante PostgREST. No se probó Supabase hospedado.
