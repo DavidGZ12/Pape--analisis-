@@ -1,6 +1,6 @@
 -- Phase 5.3.2 isolated database acceptance: service cost snapshots, partial returns,
 -- financial classification, correction audit, idempotency and post-close snapshots.
-set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}';
+set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000003"}';
 set role authenticated;
 do $$
 declare
