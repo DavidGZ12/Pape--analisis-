@@ -44,11 +44,21 @@ do $$
 declare
   sale_id uuid;
   second_sale_id uuid;
+  partial_sale_id uuid;
+  partial_item_id uuid;
+  partial_return_id uuid;
+  partial_cancel_id uuid;
+  cancellation_key uuid:='40000000-0000-0000-0000-000000000013';
   duplicate_id uuid;
   cash_id uuid;
   cash_snapshot jsonb;
   stock_value numeric;
   escalation_denied boolean:=false;
+  report_before jsonb;
+  report_after jsonb;
+  income_before jsonb;
+  income_after jsonb;
+  report_day date:=(now() at time zone 'America/Mexico_City')::date;
 begin
   if (select count(*) from public.product_costs)<>0 then raise exception 'Seller can see product costs'; end if;
   if (select count(*) from public.sale_items)<>0 then raise exception 'Seller can see restricted historical sale lines'; end if;
@@ -74,6 +84,47 @@ begin
   perform public.rpc_cancel_sale(sale_id,'Prueba de cancelación','40000000-0000-0000-0000-000000000002');
   if (select stock from public.products where id='30000000-0000-0000-0000-000000000001')<>10 then raise exception 'Duplicate cancellation changed stock twice'; end if;
   second_sale_id:=public.rpc_create_sale('[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":1}]','cash','40000000-0000-0000-0000-000000000005');
+  -- Regression: a partial refund exists before cancelling the remaining sale.
+  -- The old implementation refunded all $60 and restored all 4 pieces again.
+  perform set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}',true);
+  report_before:=public.rpc_financial_summary(report_day,report_day);
+  select to_jsonb(x) into income_before from public.rpc_income_breakdown(report_day,report_day) x
+   where x.income_type='merchandise' and x.category='Mercancía';
+  perform set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000002"}',true);
+  partial_sale_id:=public.rpc_create_sale('[{"product_id":"30000000-0000-0000-0000-000000000001","quantity":4}]','cash','40000000-0000-0000-0000-000000000014');
+  select sale_item_id into partial_item_id from public.rpc_sale_items_for_current_user(partial_sale_id) limit 1;
+  partial_return_id:=public.rpc_process_return(partial_sale_id,
+    jsonb_build_array(jsonb_build_object('sale_item_id',partial_item_id,'quantity',1)),
+    'Devolución parcial antes de cancelación','40000000-0000-0000-0000-000000000015');
+  partial_cancel_id:=public.rpc_cancel_sale(partial_sale_id,'Cancelación del saldo pendiente',cancellation_key);
+  if public.rpc_cancel_sale(partial_sale_id,'Cancelación del saldo pendiente',cancellation_key) is distinct from partial_cancel_id then
+    raise exception 'Repeated cancel did not preserve idempotent result';
+  end if;
+  perform set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}',true);
+  if (select amount from public.returns where id=partial_return_id)<>15 then raise exception 'Partial refund amount is invalid'; end if;
+  if (select coalesce(sum(amount),0) from public.cash_movements where kind='refund' and reference_id in (partial_sale_id,partial_return_id))<>60 then
+    raise exception 'Partial return plus cancellation refunded more than the original $60';
+  end if;
+  if (select coalesce(sum(quantity),0) from public.stock_movements where kind='return' and reference_id=partial_sale_id)<>4 then
+    raise exception 'Partial return plus cancellation restored other than the four sold pieces';
+  end if;
+  if (select stock from public.products where id='30000000-0000-0000-0000-000000000001')<>9 then
+    raise exception 'Partial return plus cancellation did not reconcile stock to 9';
+  end if;
+  report_after:=public.rpc_financial_summary(report_day,report_day);
+  select to_jsonb(x) into income_after from public.rpc_income_breakdown(report_day,report_day) x
+   where x.income_type='merchandise' and x.category='Mercancía';
+  if round((report_after->>'cancellations')::numeric-(report_before->>'cancellations')::numeric,2)<>45
+     or round((report_after->>'refunds')::numeric-(report_before->>'refunds')::numeric,2)<>15
+     or round((report_after->>'net_sales')::numeric-(report_before->>'net_sales')::numeric,2)<>0 then
+    raise exception 'Partial cancellation report double-counted the earlier refund: before %, after %',report_before,report_after;
+  end if;
+  if round((income_after->>'gross_amount')::numeric-coalesce((income_before->>'gross_amount')::numeric,0),2)<>60
+     or round((income_after->>'cancellation_amount')::numeric-coalesce((income_before->>'cancellation_amount')::numeric,0),2)<>45
+     or round((income_after->>'refund_amount')::numeric-coalesce((income_before->>'refund_amount')::numeric,0),2)<>15
+     or round((income_after->>'net_amount')::numeric-coalesce((income_before->>'net_amount')::numeric,0),2)<>0 then
+    raise exception 'Income breakdown did not separate sale, partial refund and cancellation: before %, after %',income_before,income_after;
+  end if;
   perform public.rpc_close_cash(cash_id,115,'40000000-0000-0000-0000-000000000004');
   select close_snapshot into cash_snapshot from public.cash_sessions where id=cash_id;
   if cash_snapshot->>'expected_amount'<>'115.00' then raise exception 'Cash close expected snapshot is invalid: %',cash_snapshot; end if;

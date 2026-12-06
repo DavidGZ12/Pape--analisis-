@@ -73,3 +73,7 @@ La migración 015 añade una condición restrictiva de cuenta activa a las tabla
 - Las métricas de costo/utilidad/margen quedan no disponibles para el periodo si hay una partida de servicio sin costo histórico conocido. La UI muestra el motivo; no se asigna rentabilidad de 100%.
 - La impresión del corte incluye solo la fotografía inmutable guardada al cierre y oculta la actividad viva de pantalla.
 - Los libros financieros y caja usan paginación, manteniendo RLS y límites de lectura. El detalle de correcciones es administrativo e incluye motivo, responsable y fecha.
+
+### Altas administrativas recuperables — migración 019
+
+La creación de cuentas corresponde exclusivamente al propietario. `user_admin_operations` conserva solicitud, responsable, correo, rol limitado a vendedor/administrador, usuario Auth asociado y etapa de reconciliación. Solo propietario puede consultar la tabla o ejecutar sus RPC; vendedor y administrador no pueden crear, elevar ni consultar operaciones de cuentas. La interfaz utiliza service role únicamente del lado servidor para Auth; nunca se entrega al navegador. Operaciones fallidas conservan un estado compensable para reintento y no se aceptan roles propietario desde el alta.

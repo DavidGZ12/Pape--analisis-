@@ -187,6 +187,36 @@ async function run() {
     messagePatterns: [/permission denied.*bootstrap_first_owner/i]
   });
 
+  // Exercise durable account creation, same-key retries, recovery and Auth/DB
+  // compensation against real local GoTrue accounts and authenticated JWTs.
+  const managedEmail="plb-managed-"+randomUUID()+"@example.test",managedKey=randomUUID();
+  const managedStart=await owner.rpc("rpc_begin_user_creation",{p_email:managedEmail,p_display_name:"Cuenta gestionada CI",p_role:"admin",p_idempotency_key:managedKey});
+  const managedRetry=await owner.rpc("rpc_begin_user_creation",{p_email:managedEmail,p_display_name:"Cuenta gestionada CI",p_role:"admin",p_idempotency_key:managedKey});
+  assert(!managedStart.error&&!managedRetry.error&&managedStart.data===managedRetry.data,"El alta de usuario no fue idempotente.");
+  const managedInvite=await root.auth.admin.generateLink({type:"invite",email:managedEmail,options:{data:{name:"Cuenta gestionada CI"}}});
+  assert(!managedInvite.error&&managedInvite.data.user,"GoTrue local no creó la cuenta administrada.");
+  const managedId=managedInvite.data.user.id;
+  const managedCreated=await owner.rpc("rpc_update_user_creation",{p_operation_id:managedStart.data,p_auth_user_id:managedId,p_state:"auth_created",p_last_error:null});
+  const managedRole=await owner.rpc("rpc_set_profile_role",{p_profile_id:managedId,p_role:"admin",p_idempotency_key:managedKey});
+  const managedRoleState=await owner.rpc("rpc_update_user_creation",{p_operation_id:managedStart.data,p_auth_user_id:managedId,p_state:"role_applied",p_last_error:null});
+  const managedAudit=await owner.rpc("rpc_audit_user_admin",{p_action:"user_created",p_target:managedId,p_metadata:{email:managedEmail,role:"admin"},p_idempotency_key:managedKey});
+  const managedComplete=await owner.rpc("rpc_update_user_creation",{p_operation_id:managedStart.data,p_auth_user_id:managedId,p_state:"completed",p_last_error:null});
+  const managedCompleteRetry=await owner.rpc("rpc_update_user_creation",{p_operation_id:managedStart.data,p_auth_user_id:managedId,p_state:"completed",p_last_error:null});
+  assert(!managedCreated.error&&!managedRole.error&&!managedRoleState.error&&!managedAudit.error&&!managedComplete.error&&
+    !managedCompleteRetry.error&&managedCompleteRetry.data==="completed","El ciclo Auth/DB de alta no se completó con reintento seguro.");
+  const compensatedEmail="plb-compensated-"+randomUUID()+"@example.test",compensatedKey=randomUUID();
+  const compensatedStart=await owner.rpc("rpc_begin_user_creation",{p_email:compensatedEmail,p_display_name:"Cuenta compensada CI",p_role:"seller",p_idempotency_key:compensatedKey});
+  const compensatingAuth=await root.auth.admin.createUser({email:compensatedEmail,password:"PLB-Compensation-"+randomUUID()+"!",email_confirm:true,user_metadata:{name:"Cuenta compensada CI"}});
+  assert(!compensatedStart.error&&compensatingAuth.data.user,"No se creó el usuario efímero para probar compensación.");
+  const compensationId=compensatingAuth.data.user.id;
+  const compensationCreated=await owner.rpc("rpc_update_user_creation",{p_operation_id:compensatedStart.data,p_auth_user_id:compensationId,p_state:"auth_created",p_last_error:null});
+  const compensationPending=await owner.rpc("rpc_update_user_creation",{p_operation_id:compensatedStart.data,p_auth_user_id:compensationId,p_state:"compensation_pending",p_last_error:"CI compensation"});
+  const deleteCompensation=await root.auth.admin.deleteUser(compensationId);
+  const compensationDone=await owner.rpc("rpc_update_user_creation",{p_operation_id:compensatedStart.data,p_auth_user_id:compensationId,p_state:"compensated",p_last_error:null});
+  const compensationRetry=await owner.rpc("rpc_update_user_creation",{p_operation_id:compensatedStart.data,p_auth_user_id:compensationId,p_state:"compensated",p_last_error:null});
+  assert(!compensationCreated.error&&!compensationPending.error&&!deleteCompensation.error&&!compensationDone.error&&
+    !compensationRetry.error&&compensationRetry.data==="compensated","El flujo Auth/PostgreSQL de compensación o su reintento falló.");
+
   const { data: signupData, error: signupError } = await client(anonKey).auth.signUp({
     email: "public-signup-" + randomUUID() + "@example.test",
     password: "PLB-Test-Only-Disabled!"
@@ -571,6 +601,87 @@ async function run() {
   assertExpectedFailure(sellerReport.error, "La RPC permitió que vendedor consultara agregados financieros.", {
     codes:["42501"], messagePatterns:[/only an owner or administrator/i]
   });
+
+  // Fictitious, fully chained cash scenario from the corrective closure.
+  const beforeScenario = await owner.rpc("rpc_financial_summary", {p_from:reportToday,p_to:reportToday});
+  assert(!beforeScenario.error, "No se pudo fijar el saldo base del escenario financiero.");
+  const scenarioProduct = await owner.rpc("rpc_create_product", {
+    p_sku:"CI-FINANCE-"+randomUUID().slice(0,8),p_name:"Lápiz escenario financiero CI",
+    p_category_id:"20000000-0000-4000-8000-000000000001",p_supplier_id:supplierId,p_unit:"pieza",
+    p_unit_cost:"0",p_sale_price:"15",p_min_stock:"0",p_idempotency_key:randomUUID()
+  });
+  assert(!scenarioProduct.error && scenarioProduct.data,"No se creó el SKU ficticio del escenario.");
+  const opened = await owner.rpc("rpc_open_cash",{p_opening_amount:"0",p_idempotency_key:randomUUID()});
+  assert(!opened.error && opened.data,"No se abrió la caja aislada del escenario.");
+  const recordFinancial = (kind,category,description,amount,reference) => owner.rpc("rpc_record_financial_entry_v2",{
+    p_kind:kind,p_category:category,p_description:description,p_amount:String(amount),p_payment_method:"cash",
+    p_occurred_on:reportToday,p_reference:reference,p_receipt_url:"",p_idempotency_key:randomUUID()
+  });
+  const contribution = await recordFinancial("capital_contribution","Aportación del propietario","Capital escenario de prueba",2000,"CI-SCENARIO-CAPITAL");
+  assert(!contribution.error,"Falló la aportación ficticia de $2,000.");
+  const purchaseScenario = await owner.rpc("rpc_receive_purchase_packages",{
+    p_supplier_id:supplierId,p_items:[{product_id:scenarioProduct.data,purchase_unit:"Pieza",package_quantity:"100",units_per_purchase:"1",package_cost:"10"}],
+    p_payment_method:"cash",p_idempotency_key:randomUUID()
+  });
+  assert(!purchaseScenario.error,"Falló la compra ficticia de 100 lápices.");
+  const saleScenario = await owner.rpc("rpc_create_sale",{
+    p_items:[{product_id:scenarioProduct.data,quantity:"10"}],p_payment_method:"cash",p_idempotency_key:randomUUID()
+  });
+  assert(!saleScenario.error,"Falló la venta ficticia de 10 lápices.");
+  const expenseScenario = await recordFinancial("operating_expense","Electricidad","Gasto escenario de prueba",20,"CI-SCENARIO-EXPENSE");
+  const withdrawalScenario = await recordFinancial("owner_withdrawal","Retiro personal","Retiro escenario de prueba",100,"CI-SCENARIO-WITHDRAWAL");
+  const equipmentScenario = await recordFinancial("equipment_investment","Impresoras","Equipo escenario de prueba",300,"CI-SCENARIO-EQUIPMENT");
+  assert(!expenseScenario.error&&!withdrawalScenario.error&&!equipmentScenario.error,"Falló un movimiento del escenario financiero.");
+  const productScenario = await owner.from("products").select("stock,sale_price").eq("id",scenarioProduct.data).single();
+  const costScenario = await owner.from("product_costs").select("average_cost").eq("product_id",scenarioProduct.data).single();
+  assert(!productScenario.error&&!costScenario.error&&Number(productScenario.data.stock)===90&&Number(costScenario.data.average_cost)===10,
+    "El escenario no dejó 90 piezas a costo promedio de $10.");
+  const scenarioSaleLines = await owner.from("sale_items").select("unit_price,unit_cost,line_total").eq("sale_id",saleScenario.data).single();
+  assert(!scenarioSaleLines.error&&Number(scenarioSaleLines.data.unit_price)===15&&Number(scenarioSaleLines.data.unit_cost)===10&&Number(scenarioSaleLines.data.line_total)===150,
+    "La venta no conservó el precio y costo históricos esperados.");
+  const closed = await owner.rpc("rpc_close_cash",{p_session_id:opened.data,p_counted_amount:"730",p_idempotency_key:randomUUID()});
+  assert(!closed.error,"Falló el corte de caja esperado en $730.");
+  const snapshot = await owner.from("cash_sessions").select("close_snapshot").eq("id",opened.data).single();
+  const reportAfterScenario = await owner.rpc("rpc_financial_summary",{p_from:reportToday,p_to:reportToday});
+  const before = beforeScenario.data,after = reportAfterScenario.data;
+  const delta = (key)=>Number(after[key])-Number(before[key]);
+  assert(!reportAfterScenario.error&&delta("gross_sales")===150&&delta("net_sales")===150&&delta("cost_of_goods_sold")===100&&
+    delta("gross_profit")===50&&delta("operating_expenses")===20&&delta("net_administrative_profit")===30&&
+    delta("inventory_purchases")===1000&&delta("equipment_investment")===300&&delta("capital_contributions")===2000&&
+    delta("owner_withdrawals")===100&&delta("net_cash_flow")===730,
+    "Los agregados financieros no coinciden con el escenario encadenado.");
+  assert(!snapshot.error&&Number(snapshot.data.close_snapshot.expected_amount)===730&&Number(snapshot.data.close_snapshot.counted_amount)===730&&
+    Number(snapshot.data.close_snapshot.difference)===0,"El corte no preservó esperado, contado y diferencia de $730/$730/$0.");
+  assert(Number(after.inventory_cost_current)>=900,"El valor actual de inventario no incluye al menos $900 del SKU de escenario.");
+  const productValue = Number(productScenario.data.stock)*Number(costScenario.data.average_cost);
+  assert(productValue===900,"El valor del inventario ficticio no fue $900.");
+
+  // More than 300 real ledger rows; verify aggregate completeness and a row
+  // selected by a remote PostgREST filter (before range/pagination).
+  for(let offset=0;offset<305;offset+=25){
+    const calls=Array.from({length:Math.min(25,305-offset)},(_,index)=>{
+      const n=offset+index+1;
+      return owner.rpc("rpc_record_financial_entry_v2",{
+        p_kind:"operating_expense",p_category:"CI Bulk Movements",
+        p_description:n===305?"REMOTE-FILTER-HIT-0305":"Bulk movement "+String(n).padStart(3,"0"),
+        p_amount:"1",p_payment_method:"transfer",p_occurred_on:reportToday,p_reference:"PLB-BULK-"+String(n).padStart(3,"0"),
+        p_receipt_url:"",p_idempotency_key:randomUUID()
+      });
+    });
+    const results=await Promise.all(calls);assert(results.every((result)=>!result.error),"Falló el lote de movimientos financieros ficticios.");
+  }
+  const bulkFiltered=await owner.from("financial_entries_effective").select("id,description",{count:"exact"})
+    .eq("kind","operating_expense").eq("category","CI Bulk Movements").ilike("description","%REMOTE-FILTER-HIT-0305%").range(0,24);
+  const bulkCount=await owner.from("financial_entries_effective").select("id",{count:"exact",head:true})
+    .eq("kind","operating_expense").eq("category","CI Bulk Movements");
+  assert(!bulkFiltered.error&&bulkFiltered.count===1&&bulkFiltered.data.length===1&&!bulkCount.error&&bulkCount.count===305,
+    "Las consultas filtradas/paginadas no encontraron el registro 305 o el total no fue 305.");
+  const otherIncome=await recordFinancial("other_income","Otros ingresos prueba","Ingreso ficticio clasificado",7,"CI-OTHER-INCOME");
+  assert(!otherIncome.error,"No se pudo registrar ingreso ficticio de prueba.");
+  const incomeBreakdown=await owner.rpc("rpc_income_breakdown",{p_from:reportToday,p_to:reportToday});
+  assert(!incomeBreakdown.error&&incomeBreakdown.data.some((row)=>row.income_type==="merchandise"&&row.category==="Mercancía"&&Number(row.gross_amount)>=150)&&
+    incomeBreakdown.data.some((row)=>row.income_type==="other_income"&&row.category==="Otros ingresos · Otros ingresos prueba"&&Number(row.net_amount)===7),
+    "El desglose no separó mercancía, servicios y otros ingresos por categoría.");
 
 }
 

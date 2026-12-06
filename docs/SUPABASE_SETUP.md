@@ -67,3 +67,11 @@ La función no permite crear un segundo propietario. rpc_set_profile_role permit
 - Node/Next requiere `NEXT_PUBLIC_SUPABASE_MODE=test` con URL localhost para habilitar el cliente. La clave `SUPABASE_TEST_SERVICE_ROLE_KEY` se queda exclusivamente del lado servidor y solo se acepta con esta configuración de pruebas.
 - Ejecutar `supabase db reset --local`, `npm run test:supabase` y Playwright con `@supabase` después de configurar la pila aislada. En CI, `database` usa PostgreSQL con perfiles de prueba; `supabase-integration` usa GoTrue/JWT/PostgREST reales locales.
 - No copiar variables de CI ni esta configuración a una instancia hospedada; producción sigue deshabilitada.
+
+### Cierre correctivo 5.3.2.1 (migraciones 018–019)
+
+Las migraciones son aditivas y se aplican después de 001–017. La 018 corrige cancelaciones con devoluciones parciales anteriores y agrega `rpc_income_breakdown`. La 019 añade el registro durable de estados para altas Auth/PostgreSQL. No cambies migraciones aplicadas ni uses service role como credencial general: el cliente administrativo solo se importa en código de servidor y requiere configuración local aislada.
+
+Para verificar desde cero, usa `supabase db reset --local`, si Supabase CLI/Docker están disponibles, o ejecuta el workflow CI `database` y `supabase-integration`. El job `database` ejecuta `supabase/tests/phase5321.sql`, incluidas las consultas y agregaciones de más de 300 movimientos; la integración local usa JWT/Auth reales para las transiciones de alta y compensación. El escenario financiero comprueba mediante RPC y reportes del servidor el efectivo esperado de $730. Esta evidencia no autoriza conectar datos reales ni una instancia hospedada.
+
+Al reintentar un alta administrativa, conserva la misma clave de idempotencia. Si `user_admin_operations.state` indica `compensation_pending`, la ruta elimina/verifica el usuario Auth y reconcilia el estado; si Auth o PostgreSQL continúan indisponibles, no crear otra cuenta con una clave nueva hasta revisar el registro y la actividad auditada.

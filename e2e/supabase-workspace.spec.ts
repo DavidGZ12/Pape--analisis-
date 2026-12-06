@@ -120,3 +120,43 @@ test("owner reviews database financial report, paginated history and printable i
  expect(await screenOnly.count()).toBeGreaterThan(0);
  for(const element of await screenOnly.all())await expect(element).toBeHidden();
 });
+
+test("administrator records finance, closes cash, and preserves correction history after cut @supabase",async({page})=>{
+ const email=process.env.PLB_E2E_ADMIN_EMAIL,password=process.env.PLB_E2E_ADMIN_PASSWORD;
+ expect(email).toBeTruthy();expect(password).toBeTruthy();
+ await page.goto("/database/login");await page.getByLabel("Correo").fill(email!);await page.getByLabel("Contraseña").fill(password!);await page.getByRole("button",{name:"Iniciar sesión"}).click();await expect(page).toHaveURL(/\/database$/);
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
+ await page.goto("/database/income");await expect(page.getByRole("heading",{name:"Ingresos netos por categoría"})).toBeVisible();
+ const otherIncome=page.locator("form").filter({has:page.getByRole("heading",{name:"Registrar otro ingreso"})});
+ await otherIncome.getByLabel("Categoría").fill("Venta de material reciclable");await otherIncome.getByLabel("Importe MXN").fill("12.50");await otherIncome.getByLabel("Concepto").fill("Ingreso adicional de prueba");await otherIncome.getByLabel("Método de pago").selectOption("transfer");await otherIncome.getByRole("button",{name:"Guardar movimiento"}).click();await expect(otherIncome.getByRole("status")).toContainText("guardado y auditado");
+ await page.goto("/database/expenses");
+ const expense=page.locator("form").filter({has:page.getByRole("heading",{name:"Registrar gasto"})});
+ await expense.getByLabel("Categoría").fill("CI E2E Servicios");await expense.getByLabel("Importe MXN").fill("8.00");await expense.getByLabel("Concepto").fill("Gasto que será corregido después del corte");await expense.getByLabel("Método de pago").selectOption("transfer");await expense.getByLabel("Referencia").fill("CI-E2E-CORRECT");await expense.getByRole("button",{name:"Guardar movimiento"}).click();await expect(expense.getByRole("status")).toContainText("guardado y auditado");
+ await page.goto("/database/investments");
+ const equipment=page.locator("form").filter({has:page.getByRole("heading",{name:"Registrar inversión en equipo"})});
+ await equipment.getByLabel("Categoría").fill("Equipamiento general");await equipment.getByLabel("Importe MXN").fill("20.00");await equipment.getByLabel("Concepto").fill("Inversión administrativa E2E");await equipment.getByLabel("Método de pago").selectOption("transfer");await equipment.getByRole("button",{name:"Guardar movimiento"}).click();await expect(equipment.getByRole("status")).toContainText("guardado y auditado");
+ await page.goto("/database/capital");
+ for(const heading of ["Registrar aportación","Registrar retiro personal"]){const form=page.locator("form").filter({has:page.getByRole("heading",{name:heading})});await form.getByLabel("Categoría").fill(heading.includes("aportación")?"Aportación del propietario":"Retiro personal");await form.getByLabel("Importe MXN").fill("5.00");await form.getByLabel("Concepto").fill("Movimiento ficticio "+heading);await form.getByLabel("Método de pago").selectOption("transfer");await form.getByRole("button",{name:"Guardar movimiento"}).click();await expect(form.getByRole("status")).toContainText("guardado y auditado");}
+ await page.goto("/database");
+ const cash=page.locator("section").filter({has:page.getByRole("heading",{name:"Caja de esta sesión"})});
+ await cash.getByLabel("Fondo inicial MXN").fill("0");await cash.getByRole("button",{name:"Abrir caja"}).click();await expect(cash.getByText("Caja abierta en Supabase.",{exact:true})).toBeVisible();
+ await cash.getByLabel("Efectivo contado").fill("0");await cash.getByRole("button",{name:"Cerrar caja"}).click();await expect(cash.getByText("Corte guardado. El snapshot de caja queda cerrado.",{exact:true})).toBeVisible();
+ await page.goto("/database/cash");const historical=page.locator("article[data-cash-session]").filter({hasText:"Comprobante de corte"}).first();await expect(historical.getByText(/Efectivo esperado/)).toBeVisible();
+ await page.goto("/database/expenses?q=CI-E2E-CORRECT");const row=page.locator("tr").filter({hasText:"Gasto que será corregido después del corte"});await expect(row).toBeVisible();
+ await row.getByText("Corregir",{exact:true}).click();const correction=row.locator("details form");await correction.getByLabel("Importe").fill("9.00");await correction.getByLabel("Motivo").fill("Ajuste documental posterior al corte");await correction.getByRole("button",{name:"Guardar corrección"}).click();await expect(correction.getByRole("status")).toContainText("Corrección agregada");
+ await expect(row.getByText(/Original: 8.00 MXN/)).toBeVisible();await expect(row.getByText(/Corregido: 9.00 MXN/)).toBeVisible();
+ await page.goto("/database/cash");await expect(page.locator("article[data-cash-session]").filter({hasText:"Comprobante de corte"}).first()).toBeVisible();
+ expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("owner creates account and issues an audited recovery link @supabase",async({page})=>{
+ const email=process.env.PLB_E2E_OWNER_EMAIL,password=process.env.PLB_E2E_OWNER_PASSWORD;
+ expect(email).toBeTruthy();expect(password).toBeTruthy();
+ await page.goto("/database/login");await page.getByLabel("Correo").fill(email!);await page.getByLabel("Contraseña").fill(password!);await page.getByRole("button",{name:"Iniciar sesión"}).click();await expect(page).toHaveURL(/\/database$/);
+ await page.goto("/database/users");await expect(page.getByRole("heading",{name:"Usuarios y cuentas"})).toBeVisible();
+ const userEmail="plb-ui-"+crypto.randomUUID()+"@example.test";
+ const form=page.locator("form").filter({has:page.getByRole("heading",{name:"Alta administrativa"})});
+ await form.getByLabel("Nombre").fill("Colaborador E2E");await form.getByLabel("Correo").fill(userEmail);await form.getByLabel("Rol").selectOption("seller");await form.getByRole("button",{name:"Crear cuenta e invitar"}).click();await expect(form.getByRole("status")).toContainText(/Cuenta creada y auditada/);
+ await page.reload();const row=page.locator("tr").filter({hasText:userEmail});await expect(row).toBeVisible();await row.getByRole("button",{name:"Restablecer acceso"}).click();await expect(page.getByRole("status").filter({hasText:/Enlace de recuperación temporal/})).toBeVisible();
+ await page.getByRole("button",{name:"Desactivar"}).last().click();
+});

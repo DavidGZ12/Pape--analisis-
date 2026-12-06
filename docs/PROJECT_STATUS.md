@@ -475,3 +475,35 @@ En el primer intento del incremento, CI detectó una expresión de URL mal escap
 - Este reporte cubre agregados administrativos, no clasificaciones ABC, rotación, cobertura, rankings por SKU/categoría ni proyecciones. El valor y venta potencial del inventario son una fotografía/estimación actual, no un resultado histórico.
 - Si hay al menos un costo de servicio desconocido dentro del periodo, COGS y utilidades/márgenes se ocultan para el periodo completo; se requiere completar costos directos para futuras ventas. No hay retrocálculo de las antiguas.
 - No se fusionó ni desplegó el PR; no se inició Fase 5.3.3.
+
+## Fase 5.3.2.1 — cierre correctivo autorizado (2026-12-06)
+
+**Base aprobada:** `64c6d00b09dc9f5dd889d5a396c6489311809863`; rama `phase4/cash-reports-insights`. Se conservaron las migraciones 001–017. Este incremento no inicia Fase 5.3.3.
+
+### Cambios implementados en este incremento
+
+- Migración aditiva 018 corrige la cancelación posterior a devoluciones parciales: valida que reembolsos y partidas históricas concilien con la venta, impide superar importes/cantidades originales, devuelve solo el saldo pendiente y restaura solo las unidades todavía no devueltas. Se conservan los permisos de cancelación vigentes. Los agregados revierten el saldo/COGS en la fecha efectiva sin duplicar la devolución previa.
+- La misma migración incorpora `rpc_income_breakdown`, con importes brutos, cancelaciones, devoluciones y netos separados por mercancía, servicios y cada categoría de otros ingresos. El módulo de Ingresos muestra este desglose para `America/Mexico_City` y mantiene las ventas del POS en solo lectura, sin duplicarlas.
+- Los filtros de historial de ingresos, gastos, capital, equipo y compras se agregan a las consultas PostgREST antes de `.range()`; se sanitizan fechas y texto para evitar inyección en la gramática `.or()` de PostgREST. La paginación conserva los filtros.
+- La vista de historial financiero presenta comprobante, responsable, valores originales y corregidos, motivo y actor/fecha de corrección, respetando RLS.
+- Migración aditiva 019 crea una bitácora durable e idempotente de alta administrativa con estados Auth/PostgreSQL y transición explícita de compensación. Alta, rol, auditoría y cierre de operación se coordinan con la misma clave de solicitud. Los fallos intentan revertir Auth y dejan estado `compensation_pending` si la compensación necesita reintento. Las llamadas administrativas de Auth se reintentan solo ante fallos transitorios; alta y enlace no se reintentan a ciegas.
+- Se agregaron pruebas de alta real con GoTrue local, repetición con la misma clave, asignación de rol y compensación Auth/PostgreSQL; administración de usuarios y enlace de recuperación en Playwright; gastos/ingresos/capital/retiros/equipo, cierre de caja y corrección después del corte. También una prueba SQL para >300 movimientos, historial de correcciones y protección del proceso de altas.
+- Se añadió el escenario financiero encadenado en Supabase local: aportación $2,000, compra 100 piezas a $10, venta de 10 a $15, gasto $20, retiro $100 y equipo $300; compara deltas de reporte, stock/costo por SKU y snapshot de caja.
+
+### Pruebas y evidencia
+
+- `npm ci`: aprobado localmente con Node 22.20.0; lockfile sin cambios.
+- `npm run typecheck`: aprobado localmente.
+- `npm run lint`: aprobado localmente sin errores ni advertencias.
+- Vitest: 45 pruebas aprobadas en 7 archivos.
+- `npm run build`: aprobado localmente.
+- `npm audit --audit-level=high`: cero vulnerabilidades reportadas.
+- `node --check supabase/tests/integration.mjs`: aprobado.
+- Playwright DEMO no se pudo completar en este runner: Next.js terminó en `uv_interface_addresses returned Unknown system error 1` al descubrir interfaces de red. No se marca como prueba aprobada. Playwright autenticado con Supabase se debe confirmar en el job `supabase-integration`.
+- El runner no tiene Docker ni PostgreSQL local; las migraciones y el SQL aislado no se reportan como ejecutados localmente. Esperando CI de GitHub Actions para la validación real en los servicios efímeros.
+- No se agregaron dependencias. `package.json` y `package-lock.json` permanecen sin cambios.
+
+### Pendientes y límites
+
+- La validación de base de datos/GoTrue/PostgREST se limita al stack local efímero de CI con información ficticia; no se probó Supabase hospedado ni se conectaron datos reales.
+- No se fusionó ni desplegó el PR. La Fase 5.3.3 permanece sin iniciar.

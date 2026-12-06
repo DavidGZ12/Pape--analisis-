@@ -81,6 +81,7 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase532.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase5321.sql
       - name: Verify concurrent stock protection
         run: bash supabase/tests/concurrency.sh
 

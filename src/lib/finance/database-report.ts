@@ -17,6 +17,12 @@ const summarySchema = z.object({
 });
 export type FinancialSummary=z.infer<typeof summarySchema>;
 export function parseFinancialSummary(value:unknown){return summarySchema.safeParse(value);}
+const incomeBreakdownSchema=z.array(z.object({
+ income_type:z.enum(["merchandise","service","other_income"]),category:z.string().min(1).max(120),
+ gross_amount:decimalText,cancellation_amount:decimalText,refund_amount:decimalText,net_amount:decimalText
+}));
+export type IncomeBreakdown=z.infer<typeof incomeBreakdownSchema>;
+export function parseIncomeBreakdown(value:unknown){return incomeBreakdownSchema.safeParse(value);}
 export function marginPercent(profit:string,revenue:string):string{
  const base=new Decimal(revenue);
  if(base.isZero())return "0.00";
