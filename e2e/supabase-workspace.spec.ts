@@ -48,9 +48,10 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await page.getByRole("button", { name: "Confirmar venta" }).click();
   await expect(page.getByText(/Venta confirmada en Supabase/)).toBeVisible();
 
-  await page.getByLabel("Motivo de cancelación").fill("Prueba de cancelación ficticia");
-  await page.getByRole("button", { name: "Cancelar y reembolsar" }).click();
-  await expect(page.getByText(/Venta cancelada y auditada/)).toBeVisible();
+  const saleCard = page.locator("article").filter({ hasText: "Cuaderno ficticio CI" }).first();
+  await saleCard.getByLabel("Motivo de cancelación").fill("Prueba de cancelación ficticia");
+  await saleCard.getByRole("button", { name: "Cancelar y reembolsar" }).click();
+  await expect(saleCard.getByText(/Venta cancelada y auditada/)).toBeVisible();
 
   await page.goto("/database/sales");
   await page.getByLabel("Servicio").selectOption({ label: "Fotocopia demo · SERVICE-COPY" });
@@ -146,8 +147,9 @@ test("administrator records finance, closes cash, and preserves correction histo
  await cash.getByLabel("Efectivo contado").fill("0");await cash.getByRole("button",{name:"Cerrar caja"}).click();await expect(cash.getByText("Corte guardado. El snapshot de caja queda cerrado.",{exact:true})).toBeVisible();
  await page.goto("/database/cash");const historical=page.locator("article[data-cash-session]").filter({hasText:"Comprobante de corte"}).first();await expect(historical.getByText(/Efectivo esperado/)).toBeVisible();
  await page.goto("/database/expenses?q=CI-E2E-CORRECT");const row=page.locator("tr").filter({hasText:"Gasto que será corregido después del corte"});await expect(row).toBeVisible();
- await row.getByText("Corregir",{exact:true}).click();const correction=row.locator("details form");await correction.getByLabel("Importe").fill("9.00");await correction.getByLabel("Motivo").fill("Ajuste documental posterior al corte");await correction.getByRole("button",{name:"Guardar corrección"}).click();await expect(correction.getByRole("status")).toContainText("Corrección agregada");
- await expect(row.getByText(/Original: 8.00 MXN/)).toBeVisible();await expect(row.getByText(/Corregido: 9.00 MXN/)).toBeVisible();
+ await row.getByText("Corregir",{exact:true}).click();const correction=row.locator("details form");await correction.getByLabel("Importe").fill("9.00");await correction.getByLabel("Motivo").fill("Ajuste documental posterior al corte");await correction.getByRole("button",{name:"Guardar corrección"}).click();
+ await expect.poll(async()=>row.innerText()).toContain("9.00 MXN");
+ await row.getByText("Ver historial",{exact:true}).click();await expect(row.getByText(/Original: 8.00 MXN/)).toBeVisible();await expect(row.getByText(/Corregido: 9.00 MXN/)).toBeVisible();
  await page.goto("/database/cash");await expect(page.locator("article[data-cash-session]").filter({hasText:"Comprobante de corte"}).first()).toBeVisible();
  expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
