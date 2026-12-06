@@ -77,14 +77,14 @@ alter table public.sale_items add column if not exists service_cost_known boolea
 alter table public.sales add column if not exists cash_session_id uuid references public.cash_sessions(id);
 create index if not exists sales_cash_session_idx on public.sales(cash_session_id);
 create or replace function private.attach_open_cash_session()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 begin
  if new.cash_session_id is null then
   select id into new.cash_session_id from public.cash_sessions where opened_by=new.cashier_id and closed_at is null for update;
  end if;
  if new.cash_session_id is null then raise exception 'Open a cash session before recording a sale'; end if;
  return new;
-end; $;
+end; $$;
 revoke all on function private.attach_open_cash_session() from public,anon,authenticated;
 drop trigger if exists sales_attach_cash_session on public.sales;
 create trigger sales_attach_cash_session before insert on public.sales
