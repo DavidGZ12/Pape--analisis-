@@ -126,7 +126,7 @@ begin
 end $$;
 reset role;
 
-set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000003"}';
+set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000002"}';
 set role authenticated;
 do $$
 declare denied boolean:=false; d date := (now() at time zone 'America/Mexico_City')::date;
