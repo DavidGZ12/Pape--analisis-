@@ -424,3 +424,10 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - Los costos de servicios son estimaciones directas configuradas por unidad; no hay modelo automático de consumo de inventario ni depreciación contable de equipo.
 - Recuperación de contraseña genera enlace Auth para la sesión del propietario; el envío de correo hospedado no se ha probado.
 - La bitácora se debe actualizar con SHA y resultados exactos después del CI final; PR sigue en borrador, no fusionado ni desplegado.
+
+
+### Correcciones encontradas en CI de Fase 5.3.2
+
+- Run [47628759292](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47628759292): typecheck encontró expresiones regulares mal escapadas en el E2E de roles/rutas; PostgreSQL y Supabase local detectaron delimitadores dollar-quoted incompletos en una función trigger. Se corrigieron.
+- Run [47629070727](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47629070727): TypeScript encontró más funciones SQL con delimitadores incompletos y una forma de corrección financiera ligada directamente a una acción con estado. Se normalizaron los delimitadores de las funciones PL/pgSQL y la corrección ahora usa useActionState.
+- Run [47629374295](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47629374295) confirmó que la base migraba, pero ejecutó aún la versión SQL anterior a la normalización final y reportó el error en una función RPC; typecheck señaló la firma de acción del formulario. Las correcciones posteriores están en commits 68fce73 y bc9216a; falta un run CI completo sobre el head actualizado antes de declarar la fase validada.
