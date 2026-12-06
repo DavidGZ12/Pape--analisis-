@@ -2,14 +2,14 @@
 -- Ejecutar únicamente en un proyecto Supabase dedicado a esta aplicación.
 create extension if not exists pgcrypto;
 
-create type public.app_role as enum ('owner', 'admin', 'cashier');
+create type public.app_role as enum ('owner', 'admin', 'seller');
 create type public.stock_movement_kind as enum ('purchase', 'sale', 'return', 'adjustment', 'waste', 'damage');
 create type public.financial_entry_kind as enum ('operating_expense', 'other_income', 'capital_contribution', 'owner_withdrawal', 'equipment_investment');
 
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default '',
-  role public.app_role not null default 'cashier',
+  role public.app_role not null default 'seller',
   created_at timestamptz not null default now()
 );
 
