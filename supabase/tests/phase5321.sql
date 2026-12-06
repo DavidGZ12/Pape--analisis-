@@ -76,7 +76,9 @@ declare denied boolean:=false;
 begin
   begin
     perform public.rpc_begin_user_creation('forbidden@example.test','Admin','seller','40000000-0000-0000-0000-000000000093');
-  exception when insufficient_privilege then denied:=true;
+  exception when others then
+    if sqlerrm='Only the owner may administer accounts' then denied:=true;
+    else raise; end if;
   end;
   if not denied then raise exception 'Administrator began owner-only account creation'; end if;
   if (select count(*) from public.user_admin_operations)<>0 then raise exception 'Non-owner read account operations'; end if;
