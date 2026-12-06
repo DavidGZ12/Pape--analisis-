@@ -414,8 +414,7 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 ### Dependencias y validación
 
 - Dependencias npm nuevas: ninguna; package.json y package-lock.json no requieren cambios.
-- No se ejecutaron comprobaciones locales porque este entorno no tiene un checkout del repositorio. **CI del nuevo head todavía pendiente**: no declarar typecheck, lint, Vitest, build, Playwright, npm audit, PostgreSQL ni Supabase integration aprobados hasta que el run remoto correspondiente termine.
-- El último resultado confirmado antes de esta fase es el CI de Fase 5.3.1 [run 47569445924](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47569445924). No es evidencia de los cambios nuevos.
+- No se ejecutaron comprobaciones locales porque esta sesión no tiene checkout del repositorio. El CI remoto final del código de Fase 5.3.2, commit `8799d4b7efbbffe4bdc75cfefddb5c2a22f3199a`, aprobó `verify`, `database` y `supabase-integration` en [run 47631268946](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47631268946).
 
 ### Límites conocidos
 
@@ -423,7 +422,7 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - Fotografías siguen siendo URL HTTPS, sin almacenamiento binario en Storage.
 - Los costos de servicios son estimaciones directas configuradas por unidad; no hay modelo automático de consumo de inventario ni depreciación contable de equipo.
 - Recuperación de contraseña genera enlace Auth para la sesión del propietario; el envío de correo hospedado no se ha probado.
-- La bitácora se debe actualizar con SHA y resultados exactos después del CI final; PR sigue en borrador, no fusionado ni desplegado.
+- La validación es de CI y Supabase local con datos ficticios; no prueba alojamiento ni datos reales. PR #1 sigue en borrador, no fusionado ni desplegado.
 
 
 ### Correcciones encontradas en CI de Fase 5.3.2
@@ -431,3 +430,13 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - Run [47628759292](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47628759292): typecheck encontró expresiones regulares mal escapadas en el E2E de roles/rutas; PostgreSQL y Supabase local detectaron delimitadores dollar-quoted incompletos en una función trigger. Se corrigieron.
 - Run [47629070727](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47629070727): TypeScript encontró más funciones SQL con delimitadores incompletos y una forma de corrección financiera ligada directamente a una acción con estado. Se normalizaron los delimitadores de las funciones PL/pgSQL y la corrección ahora usa useActionState.
 - Run [47629374295](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47629374295) confirmó que la base migraba, pero ejecutó aún la versión SQL anterior a la normalización final y reportó el error en una función RPC; typecheck señaló la firma de acción del formulario. Las correcciones posteriores están en commits 68fce73 y bc9216a; falta un run CI completo sobre el head actualizado antes de declarar la fase validada.
+
+
+### Validación final de Fase 5.3.2
+
+- Código validado: `8799d4b7efbbffe4bdc75cfefddb5c2a22f3199a`.
+- [CI 47631268946](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47631268946): los tres jobs terminaron aprobados. `verify` ejecutó instalación reproducible, typecheck, lint, Vitest, build, Playwright demo y auditoría; `database` ejecutó migraciones y pruebas SQL aisladas; `supabase-integration` ejecutó Supabase local completo con Auth/JWT, PostgREST, RLS/RPC y Playwright autenticado para roles.
+- Errores de CI corregidos durante el incremento: delimitadores PL/pgSQL; firma y feedback de acciones de formularios; sesión de caja de fixture; construcción del payload JSONB; firma vigente del RPC de servicios; selector E2E para formulario duplicado; lectura de JWT desde cookies SSR; y persistencia visible de confirmación de cancelación.
+- La prueba de navegador de roles verificó la consulta PostgREST de costos con vendedor (respuesta 200 filtrada por RLS), además de rutas permitidas/denegadas para propietario, administrador y vendedor. La prueba de flujo comercial recorrió servicio con costo directo, compra, venta, cancelación y stock.
+- Sin dependencias nuevas ni cambios de lockfile. No se ejecutaron pruebas locales; la evidencia reportada es GitHub Actions.
+- Límites: instancia Supabase local efímera, cuentas y datos ficticios; no hospedado ni datos comerciales; costo directo de servicios configurable, no consumo de stock; sin depreciación de activos ni correo de recuperación hospedado. PR abierto y en borrador; sin merge ni deploy. Fase 5.3.3 no iniciada.
