@@ -336,11 +336,13 @@ async function run() {
   const serviceMovements = await sellerA.from("stock_movements").select("id").eq("reference_id", serviceSale.data);
   assert(!serviceMovements.error && serviceMovements.data.length === 0,
     "El cobro de servicio generó un movimiento de inventario.");
-  const historicalServiceLine = await admin.from("sale_items").select("unit_price,unit_cost").eq("sale_id", serviceSale.data).single();
+  const historicalServiceLine = await admin.from("sale_items").select("unit_price,unit_cost,service_cost_known").eq("sale_id", serviceSale.data).single();
   assert(!historicalServiceLine.error && Number(historicalServiceLine.data?.unit_price) === 2 &&
-    Number(historicalServiceLine.data?.unit_cost) === 0, "La partida histórica de servicio no conservó precio y costo.");
+    Number(historicalServiceLine.data?.unit_cost) === 0.5 && historicalServiceLine.data?.service_cost_known === true,
+    "La partida histórica de servicio no conservó precio y costo directo conocido.");
   const { error: servicePriceError } = await owner.rpc("rpc_save_service", {
-    p_id: serviceId, p_sku: serviceSku, p_name: "Fotocopia de prueba", p_sale_price: "3.00", p_is_active: true
+    p_id: serviceId, p_sku: serviceSku, p_name: "Fotocopia de prueba", p_sale_price: "3.00", p_is_active: true,
+    p_unit_cost: "0.50", p_cost_notes: "Costo histórico preservado", p_idempotency_key: randomUUID()
   });
   assert(!servicePriceError, "No se pudo actualizar el precio vigente del servicio.");
   const unchangedServiceLine = await admin.from("sale_items").select("unit_price").eq("sale_id", serviceSale.data).single();
