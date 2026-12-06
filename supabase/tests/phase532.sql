@@ -18,7 +18,7 @@ declare
 begin
   v_first_cash:=public.rpc_open_cash(1000,'40000000-0000-0000-0000-000000000041');
   v_service:=public.rpc_save_service(null,'PH532-COPY','Copia de prueba',10,true,2.5,'Papel y tóner','40000000-0000-0000-0000-000000000042');
-  v_sale:=public.rpc_create_service_sale('[{"service_id":"' || v_service || '","quantity":2}]'::jsonb,'cash','40000000-0000-0000-0000-000000000043');
+  v_sale:=public.rpc_create_service_sale(jsonb_build_array(jsonb_build_object('service_id',v_service,'quantity',2)),'cash','40000000-0000-0000-0000-000000000043');
   select id into v_item from public.sale_items where sale_id=v_sale;
   if (select unit_cost from public.sale_items where id=v_item)<>2.5
      or not (select service_cost_known from public.sale_items where id=v_item) then
