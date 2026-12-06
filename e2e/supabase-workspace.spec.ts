@@ -101,7 +101,7 @@ test("owner reviews database financial report, paginated history and printable i
  await page.goto("/database/login");
  await page.getByLabel("Correo").fill(email!);await page.getByLabel("Contraseña").fill(password!);
  await page.getByRole("button",{name:"Iniciar sesión"}).click();
- await expect(page).toHaveURL(/\\/database$/);
+ await expect(page).toHaveURL(/\/database$/);
  await page.goto("/database/reports");
  await expect(page.getByRole("heading",{name:"Reportes financieros"})).toBeVisible();
  await expect(page.getByText("Ventas netas",{exact:true})).toBeVisible();
