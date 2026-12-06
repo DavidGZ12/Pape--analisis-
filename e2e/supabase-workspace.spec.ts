@@ -76,9 +76,9 @@ test("owner, administrator and seller routes and cost isolation @supabase",async
   expect(account.email).toBeTruthy();expect(account.password).toBeTruthy();
   const context=await browser.newContext();const page=await context.newPage();
   await page.goto("/database/login");await page.getByLabel("Correo").fill(account.email!);await page.getByLabel("Contraseña").fill(account.password!);await page.getByRole("button",{name:"Iniciar sesión"}).click();
-  await expect(page).toHaveURL(/\\/database$/);
+  await expect(page).toHaveURL(/\/database$/);
   if(account.role==="seller"){
-   await page.goto("/database/expenses");await expect(page).toHaveURL(/\\/database\\/sales$/);
+   await page.goto("/database/expenses");await expect(page).toHaveURL(/\/database\/sales$/);
    await page.goto("/database/catalog");await expect(page.getByText(/Costo promedio|Costo unitario/)).toHaveCount(0);
    const token=await page.evaluate(()=>{const k=Object.keys(localStorage).find(x=>x.endsWith("-auth-token"));return k?JSON.parse(localStorage.getItem(k)||"{}").access_token:""});
    const response=await page.request.get(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/service_cost_settings?select=service_id,unit_cost",{headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,Authorization:"Bearer "+token}});
@@ -87,7 +87,7 @@ test("owner, administrator and seller routes and cost isolation @supabase",async
    await page.goto("/database/expenses");await expect(page.getByRole("heading",{name:"Gastos operativos"})).toBeVisible();
    await page.goto("/database/users");
    if(account.role==="owner")await expect(page.getByRole("heading",{name:"Usuarios y cuentas"})).toBeVisible();
-   else await expect(page).toHaveURL(/\\/database$/);
+   else await expect(page).toHaveURL(/\/database$/);
   }
   await context.close();
  }
