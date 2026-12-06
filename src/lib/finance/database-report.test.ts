@@ -11,6 +11,7 @@ const fixture={
 };
 describe("financial summary transport and display",()=>{
  it("accepts database decimal values and preserves financial result strings",()=>{const r=parseFinancialSummary(fixture);expect(r.success).toBe(true);if(r.success)expect(r.data.net_administrative_profit).toBe("30.00")});
+ it("marks profitability unavailable when service cost is unknown",()=>{const r=parseFinancialSummary({...fixture,unknown_service_cost_lines:1,cost_of_goods_sold:null,gross_profit:null,gross_margin_percent:null,net_administrative_profit:null,net_margin_percent:null});expect(r.success).toBe(true)});
  it("rejects invalid or incomplete report payloads",()=>{expect(parseFinancialSummary({...fixture,net_sales:"NaN"}).success).toBe(false);expect(parseFinancialSummary({...fixture,timezone:"UTC"}).success).toBe(false)});
  it("uses Decimal rounding and never divides by zero",()=>{expect(marginPercent("50.00","150.00")).toBe("33.33");expect(marginPercent("0","0")).toBe("0.00");expect(formatMx("730.00")).toContain("730")});
 });

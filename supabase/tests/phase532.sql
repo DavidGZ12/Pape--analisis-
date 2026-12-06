@@ -15,6 +15,7 @@ declare
   v_expense uuid;
   v_corrected uuid;
   v_entry_id uuid;
+  v_unknown_service uuid;
 begin
   v_first_cash:=public.rpc_open_cash(1000,'40000000-0000-0000-0000-000000000041');
   v_service:=public.rpc_save_service(null,'PH532-COPY','Copia de prueba',10,true,2.5,'Papel y tóner','40000000-0000-0000-0000-000000000042');
@@ -50,6 +51,9 @@ begin
   if (select amount from public.financial_entries_effective where id=v_expense)<>15 then raise exception 'Effective financial projection missed correction'; end if;
   if (select count(*) from public.financial_entry_corrections where original_entry_id=v_expense)<>1 then raise exception 'Correction audit missing'; end if;
   if (select count(*) from public.cash_movements where reference_id=v_corrected)<>1 then raise exception 'Cash correction movement missing'; end if;
+  v_unknown_service:=public.rpc_save_service(null,'PH532-UNKNOWN','Servicio ficticio sin costo',5,true,null,'Costo no definido','40000000-0000-0000-0000-000000000059');
+  perform public.rpc_create_service_sale(jsonb_build_array(jsonb_build_object('service_id',v_unknown_service,'quantity',1)),'cash','40000000-0000-0000-0000-000000000060');
+
 end $$;
 reset role;
 
@@ -120,7 +124,10 @@ declare r jsonb; d date := (now() at time zone 'America/Mexico_City')::date;
 begin
  r:=public.rpc_financial_summary(d,d);
  if r->>'timezone'<>'America/Mexico_City' or r->>'from_date'<>d::text or r->>'to_date'<>d::text then raise exception 'Financial summary period or timezone is incorrect'; end if;
- if (r->>'gross_margin_percent')::numeric is null or (r->>'net_margin_percent')::numeric is null then raise exception 'Financial margins are missing'; end if;
+ if (r->>'unknown_service_cost_lines')::bigint<1 then raise exception 'Unknown service cost line was not detected'; end if;
+ if (r->'cost_of_goods_sold' is distinct from 'null'::jsonb or r->'gross_profit' is distinct from 'null'::jsonb
+     or r->'net_administrative_profit' is distinct from 'null'::jsonb or r->'gross_margin_percent' is distinct from 'null'::jsonb
+     or r->'net_margin_percent' is distinct from 'null'::jsonb) then raise exception 'Unknown service costs were reported as known profitability'; end if;
  if r->>'inventory_cost_current' is null or r->>'net_cash_flow' is null then raise exception 'Financial summary omitted inventory or cash flow'; end if;
  if (r->>'unknown_service_cost_lines')::bigint<0 then raise exception 'Unknown service cost count is invalid'; end if;
 end $$;

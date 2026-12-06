@@ -16,10 +16,10 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
  const r=parsed.data;
  const cards=[
   ["Ventas netas",formatMx(r.net_sales),"Ventas POS menos cancelaciones y devoluciones efectivas"],
-  ["Costo de mercancía vendida",formatMx(r.cost_of_goods_sold),"Costo histórico congelado al cobrar; retornos de mercancía ajustan en fecha efectiva"],
-  ["Utilidad bruta",formatMx(r.gross_profit),`Margen bruto ${formatPercent(r.gross_margin_percent)}`],
+  ["Costo de mercancía vendida",r.cost_of_goods_sold===null?"No disponible":formatMx(r.cost_of_goods_sold),"Costo histórico congelado al cobrar; retornos de mercancía ajustan en fecha efectiva"],
+  ["Utilidad bruta",r.gross_profit===null?"No disponible":formatMx(r.gross_profit),r.gross_margin_percent===null?"Margen no calculable":`Margen bruto ${formatPercent(r.gross_margin_percent)}`],
   ["Gastos operativos",formatMx(r.operating_expenses),"Excluye compras de mercancía, activos, aportaciones y retiros"],
-  ["Utilidad neta administrativa",formatMx(r.net_administrative_profit),`Margen neto ${formatPercent(r.net_margin_percent)} · antes de impuestos y depreciación`],
+  ["Utilidad neta administrativa",r.net_administrative_profit===null?"No disponible":formatMx(r.net_administrative_profit),r.net_margin_percent===null?"Margen no calculable":`Margen neto ${formatPercent(r.net_margin_percent)} · antes de impuestos y depreciación`],
   ["Flujo neto del periodo",formatMx(r.net_cash_flow),"Entradas menos gastos, compras, activos y retiros; incluye aportaciones"],
   ["Compras de mercancía",formatMx(r.inventory_purchases),"Inversión en inventario; no se duplica como gasto"],
   ["Inversión en equipo",formatMx(r.equipment_investment),"Salida de efectivo; no se resta íntegramente de utilidad administrativa"],
@@ -37,7 +37,7 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
   </form>
   <p className="text-sm text-gray-600">Periodo: <strong>{r.from_date}</strong> a <strong>{r.to_date}</strong> · {r.transactions} ventas registradas · {r.returns} devoluciones.</p>
   <section aria-label="Indicadores del periodo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([title,value,note])=><article key={title} className="rounded-2xl border bg-white p-5"><h2 className="text-sm font-medium text-gray-600">{title}</h2><p className="mt-2 text-2xl font-bold tabular-nums text-[#142B24]">{value}</p><p className="mt-2 text-xs leading-5 text-gray-500">{note}</p></article>)}</section>
-  {r.unknown_service_cost_lines>0&&<p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Hay {r.unknown_service_cost_lines} partidas de servicios del periodo sin costo directo definido. El reporte no las presenta como rentabilidad real; configura su costo para futuras ventas.</p>}
+  {r.unknown_service_cost_lines>0&&<p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Hay {r.unknown_service_cost_lines} partidas de servicios del periodo sin costo directo definido. Costo de ventas, utilidad bruta y utilidad neta se muestran como no disponibles para evitar una rentabilidad ficticia. Configura el costo para ventas futuras; las ventas históricas no se modifican.</p>}
   <section className="overflow-x-auto rounded-2xl border bg-white"><table className="w-full text-left text-sm"><caption className="p-4 text-left font-semibold">Definición y fuente de indicadores</caption><thead className="bg-[#F7F8F4]"><tr><th className="p-3">Indicador</th><th className="p-3">Fórmula resumida</th><th className="p-3">Fuente</th><th className="p-3">Periodo / unidad</th></tr></thead><tbody>
    <tr className="border-t"><td className="p-3">Utilidad bruta</td><td className="p-3">Ventas netas − costo de ventas</td><td className="p-3">Ventas y snapshots de partidas; cancelaciones/devoluciones por fecha efectiva</td><td className="p-3">MXN del periodo</td></tr>
    <tr className="border-t"><td className="p-3">Utilidad neta administrativa</td><td className="p-3">Utilidad bruta − gastos operativos + otros ingresos</td><td className="p-3">Libro financiero efectivo y ventas POS</td><td className="p-3">MXN del periodo, antes de impuestos y depreciación</td></tr>
