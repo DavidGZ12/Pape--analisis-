@@ -63,3 +63,11 @@ Evidencia: [CI 47631268946](https://github.com/DavidGZ12/Pape--analisis-/actions
 ## Fase 5.3.2.1 — controles correctivos pendientes de CI
 
 La migración 015 añade una condición restrictiva de cuenta activa a las tablas comerciales, así como a la vista de partidas propias y RPC de detalle; el helper de idempotencia rechaza perfiles no activos. El restablecimiento de acceso consulta el correo autorizado por UUID en Auth Admin. Las nuevas pruebas de JWT previo a desactivación quedan pendientes de validación CI. No se altera la autorización de cancelaciones/devoluciones.
+
+
+## Fase 5.3.2.1 — agregaciones e historial
+
+- La RPC `rpc_financial_summary(date,date)` queda disponible únicamente para propietario y administrador mediante verificación de rol en PostgreSQL; vendedor no puede usarla por PostgREST.
+- Los reportes presentan agregados calculados en la base de datos sobre el periodo America/Mexico_City. No consultan costos en el navegador del vendedor.
+- Las vistas de ingresos/gastos y sesiones usan paginación con conteo bajo las políticas RLS existentes. La tabla de movimientos financieros y sus correcciones solo se presenta en pantallas administrativas.
+- La impresión del corte usa el snapshot persistido (responsable, fecha, fondo, entradas/salidas, esperado, contado y diferencia); la actividad asociada se excluye del comprobante impreso y no modifica el corte.

@@ -26,3 +26,10 @@ button, input { font: inherit; }
   aside, header button, main > header { display: none !important; }
   body, main { background: #fff !important; color: #000 !important; }
 }
+
+@media print {
+  .print-hide, .screen-only, .screen-heading, [aria-label="Paginación de historial"] { display: none !important; }
+  .print-target { display: block !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  .cash-snapshot { display: block !important; color: #111 !important; }
+  .cash-snapshot * { color: #111 !important; }
+}

@@ -111,3 +111,29 @@ begin
  if not denied then raise exception 'Administrator disabled an account'; end if;
 end $$;
 reset role;
+
+-- Phase 5.3.2.1: reporting reads are role-bound and do not mutate accounting history.
+set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}';
+set role authenticated;
+do $$
+declare r jsonb; d date := (now() at time zone 'America/Mexico_City')::date;
+begin
+ r:=public.rpc_financial_summary(d,d);
+ if r->>'timezone'<>'America/Mexico_City' or r->>'from_date'<>d::text or r->>'to_date'<>d::text then raise exception 'Financial summary period or timezone is incorrect'; end if;
+ if (r->>'gross_margin_percent')::numeric is null or (r->>'net_margin_percent')::numeric is null then raise exception 'Financial margins are missing'; end if;
+ if r->>'inventory_cost_current' is null or r->>'net_cash_flow' is null then raise exception 'Financial summary omitted inventory or cash flow'; end if;
+ if (r->>'unknown_service_cost_lines')::bigint<0 then raise exception 'Unknown service cost count is invalid'; end if;
+end $$;
+reset role;
+
+set request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000003"}';
+set role authenticated;
+do $$
+declare denied boolean:=false; d date := (now() at time zone 'America/Mexico_City')::date;
+begin
+ begin perform public.rpc_financial_summary(d,d);
+ exception when insufficient_privilege then denied:=true;
+ end;
+ if not denied then raise exception 'Seller accessed administrative financial aggregates'; end if;
+end $$;
+reset role;

@@ -80,6 +80,7 @@ test("owner, administrator and seller routes and cost isolation @supabase",async
   if(account.role==="seller"){
    await page.goto("/database/expenses");await expect(page).toHaveURL(/\/database\/sales$/);
    await page.goto("/database/catalog");await expect(page.getByText(/Costo promedio|Costo unitario/)).toHaveCount(0);
+   await page.goto("/database/reports");await expect(page.getByText("No tienes permiso para consultar reportes financieros.")).toBeVisible();await expect(page.getByText("Ventas netas",{exact:true})).toHaveCount(0);
    const token=await page.evaluate(()=>{const cookies=document.cookie.split(";").map(x=>x.trim()).filter(x=>x.includes("auth-token"));if(!cookies.length)return "";const groups=new Map<string,string[]>();for(const item of cookies){const i=item.indexOf("=");const name=item.slice(0,i),value=item.slice(i+1),base=name.replace(/\.\d+$/,"");groups.set(base,[...(groups.get(base)||[]),value])}for(const chunks of groups.values()){try{const joined=chunks.join("");const decoded=joined.startsWith("base64-")?atob(joined.slice(7)):decodeURIComponent(joined);const session=JSON.parse(decoded);if(session.access_token)return session.access_token}catch{}}return ""});
    const response=await page.request.get(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/service_cost_settings?select=service_id,unit_cost",{headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,Authorization:"Bearer "+token}});
    expect(response.status(),"PostgREST debe responder al vendedor con RLS aplicada (sin error de autenticación).").toBe(200);expect(await response.json()).toEqual([]);
@@ -91,4 +92,29 @@ test("owner, administrator and seller routes and cost isolation @supabase",async
   }
   await context.close();
  }
+});
+
+
+test("owner reviews database financial report, paginated history and printable immutable cut @supabase",async({page})=>{
+ const email=process.env.PLB_E2E_OWNER_EMAIL,password=process.env.PLB_E2E_OWNER_PASSWORD;
+ expect(email).toBeTruthy();expect(password).toBeTruthy();
+ await page.goto("/database/login");
+ await page.getByLabel("Correo").fill(email!);await page.getByLabel("Contraseña").fill(password!);
+ await page.getByRole("button",{name:"Iniciar sesión"}).click();
+ await expect(page).toHaveURL(/\\/database$/);
+ await page.goto("/database/reports");
+ await expect(page.getByRole("heading",{name:"Reportes financieros"})).toBeVisible();
+ await expect(page.getByText("Ventas netas",{exact:true})).toBeVisible();
+ await expect(page.getByText(/Resultados reales del periodo consultado/)).toBeVisible();
+ await page.goto("/database/expenses");
+ await expect(page.getByRole("navigation",{name:"Paginación de historial"})).toBeVisible();
+ await page.goto("/database/cash");
+ await expect(page.getByRole("heading",{name:"Caja y cortes"})).toBeVisible();
+ await expect(page.getByText(/Comprobante de corte/).first()).toBeVisible();
+ const printButton=page.getByRole("button",{name:"Imprimir corte"}).first();
+ await page.evaluate(()=>{window.print=()=>{}});
+ await printButton.click();
+ await page.emulateMedia({media:"print"});
+ await expect(page.locator(".print-target .cash-snapshot")).toBeVisible();
+ await expect(page.locator(".print-target .screen-only")).toBeHidden();
 });

@@ -558,6 +558,20 @@ async function run() {
   assert(!reactivated.error, "No se pudo reactivar el vendedor.");
   const restored = await winner.from("products").select("id").eq("id",pencilId).single();
   assert(!restored.error && restored.data?.id === pencilId, "La reactivación no restableció el acceso autorizado.");
+  // Financial aggregates are computed in PostgreSQL for an authorized admin;
+  // a seller is denied even when calling PostgREST RPC directly.
+  const reportToday = new Intl.DateTimeFormat("en-CA", {timeZone:"America/Mexico_City"}).format(new Date());
+  const report = await admin.rpc("rpc_financial_summary", {p_from:reportToday,p_to:reportToday});
+  assert(!report.error && report.data?.timezone === "America/Mexico_City" &&
+    report.data.from_date === reportToday && report.data.to_date === reportToday &&
+    Number.isFinite(Number(report.data.net_cash_flow)),
+    "El reporte financiero agregado no devolvió el periodo y flujo esperados: " +
+      (report.error ? sanitizedError(report.error) : JSON.stringify(report.data)));
+  const sellerReport = await winner.rpc("rpc_financial_summary", {p_from:reportToday,p_to:reportToday});
+  assertExpectedFailure(sellerReport.error, "La RPC permitió que vendedor consultara agregados financieros.", {
+    codes:["42501"], messagePatterns:[/only an owner or administrator/i]
+  });
+
 }
 
 run()
