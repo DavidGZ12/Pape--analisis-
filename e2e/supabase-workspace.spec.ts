@@ -116,5 +116,7 @@ test("owner reviews database financial report, paginated history and printable i
  await printButton.click();
  await page.emulateMedia({media:"print"});
  await expect(page.locator(".print-target .cash-snapshot")).toBeVisible();
- await expect(page.locator(".print-target .screen-only")).toBeHidden();
+ const screenOnly=page.locator(".print-target .screen-only");
+ expect(await screenOnly.count()).toBeGreaterThan(0);
+ for(const element of await screenOnly.all())await expect(element).toBeHidden();
 });
