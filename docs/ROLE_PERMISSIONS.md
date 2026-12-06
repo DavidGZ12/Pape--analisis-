@@ -1,6 +1,6 @@
 # Matriz de permisos de base de datos
 
-Esta matriz describe las políticas y RPC que están implementadas en las migraciones 001–006 y verificadas por el job PostgreSQL 17. No implica que la interfaz esté conectada a Supabase: la aplicación sigue en DEMO LOCAL.
+Esta matriz describe las políticas y RPC de las migraciones 001–014 para la interfaz del entorno Supabase local de pruebas. DEMO LOCAL y Supabase siguen siendo modos separados; no existe conexión comercial ni producción habilitada.
 
 | Operación                                                                      | Propietario | Administrador | Vendedor |
 | ------------------------------------------------------------------------------ | ----------: | ------------: | -------: |
@@ -34,3 +34,24 @@ La política existente permite a un vendedor cancelar o devolver su propia venta
 ## Alcance de la verificación
 
 La validación previa con PostgreSQL usa un shim de auth.uid(). El nuevo job de integración local está preparado para probar GoTrue/JWT y PostgREST reales; consulta la sección Fase 5.2 en PROJECT_STATUS.md para el último run verificado. El stack local no representa una instancia hospedada ni habilita datos comerciales.
+
+
+## Extensión Fase 5.3.2 (migraciones 012–014; pendiente de CI)
+
+| Operación | Propietario | Administrador | Vendedor |
+|---|---:|---:|---:|
+| Consultar y registrar otros ingresos/gastos/inversiones/capital | Sí | Sí | No |
+| Consultar costos directos y rentabilidad de servicios | Sí | Sí | No |
+| Cobrar servicios y solicitar devolución propia según política vigente | Sí | Sí | Sí |
+| Corregir movimiento financiero con motivo, conservando original | Sí | Sí | No |
+| Crear/invitar cuentas, activar/desactivar y restablecer acceso | Sí | No | No |
+| Cambiar roles seller/admin | Sí | No | No |
+| Desactivar perfil propietario | No desde la interfaz | No | No |
+
+- Los costos directos de servicios están en tablas separadas protegidas por RLS; no se exponen desde el catálogo de vendedor.
+- SUPABASE_TEST_SERVICE_ROLE_KEY solo se consume del lado servidor después de comprobar que el modo y URL corresponden a localhost; nunca se entrega al navegador.
+- El alta de cuentas usa Supabase Auth Admin desde acción de servidor; el registro público permanece deshabilitado. La asignación de rol usa rpc_set_profile_role.
+- Las correcciones financieras crean una fila de auditoría y una proyección efectiva; la fila original es inmutable. Si el ajuste cambia efectivo, genera un movimiento de diferencia en la sesión abierta actual y no modifica cortes ya cerrados.
+- La autorización para cancelar/devolver ventas no cambia: el vendedor conserva la política previa para sus propias operaciones.
+
+- `inactive` es un estado interno no asignable por `rpc_set_profile_role`; las RPC que exigen owner/admin/seller lo rechazan. La reactivación restaura el rol anterior guardado por la operación segura del propietario.

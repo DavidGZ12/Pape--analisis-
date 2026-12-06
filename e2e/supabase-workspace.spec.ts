@@ -39,8 +39,9 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await page.getByLabel("Clave interna").fill("SERVICE-COPY");
   await page.getByPlaceholder("Impresión blanco y negro").fill("Fotocopia demo");
   await page.getByPlaceholder("2.00").fill("2.00");
+  await page.getByLabel("Costo directo unitario MXN (opcional)").fill("0.50");
   await page.getByRole("button", { name: "Crear servicio" }).click();
-  await expect(page.getByText("Servicio guardado en Supabase.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Servicio y costo directo actualizados. Las ventas históricas conservan sus snapshots.", { exact: true })).toBeVisible();
 
   await page.goto("/database/sales");
   await page.getByLabel("Cantidad Cuaderno ficticio CI").fill("1");
@@ -53,12 +54,41 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
 
   await page.goto("/database/sales");
   await page.getByLabel("Servicio").selectOption({ label: "Fotocopia demo · SERVICE-COPY" });
+  await page.getByLabel("Cantidad", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Cobrar servicio" }).click();
   await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible();
-  await page.getByLabel("Motivo de cancelación").fill("Cancelación de servicio de prueba");
-  await page.getByRole("button", { name: "Cancelar y reembolsar" }).click();
-  await expect(page.getByText(/Venta cancelada y auditada/)).toBeVisible();
+  await page.getByLabel("Cantidad", { exact: true }).last().fill("1");
+  await page.getByLabel("Motivo", { exact: true }).fill("Devolución parcial de prueba");
+  await page.getByRole("button", { name: "Devolver servicio" }).click();
+  await expect(page.getByText(/Devolución parcial de servicio registrada sin movimiento de stock/)).toBeVisible();
 
   await page.goto("/database/catalog");
   await expect(page.getByText(/2 disponibles/)).toBeVisible();
+});
+
+test("owner, administrator and seller routes and cost isolation @supabase",async({browser})=>{
+ const accounts=[
+  {role:"owner",email:process.env.PLB_E2E_OWNER_EMAIL,password:process.env.PLB_E2E_OWNER_PASSWORD},
+  {role:"admin",email:process.env.PLB_E2E_ADMIN_EMAIL,password:process.env.PLB_E2E_ADMIN_PASSWORD},
+  {role:"seller",email:process.env.PLB_E2E_SELLER_EMAIL,password:process.env.PLB_E2E_SELLER_PASSWORD}
+ ];
+ for(const account of accounts){
+  expect(account.email).toBeTruthy();expect(account.password).toBeTruthy();
+  const context=await browser.newContext();const page=await context.newPage();
+  await page.goto("/database/login");await page.getByLabel("Correo").fill(account.email!);await page.getByLabel("Contraseña").fill(account.password!);await page.getByRole("button",{name:"Iniciar sesión"}).click();
+  await expect(page).toHaveURL(/\\/database$/);
+  if(account.role==="seller"){
+   await page.goto("/database/expenses");await expect(page).toHaveURL(/\\/database\\/sales$/);
+   await page.goto("/database/catalog");await expect(page.getByText(/Costo promedio|Costo unitario/)).toHaveCount(0);
+   const token=await page.evaluate(()=>{const k=Object.keys(localStorage).find(x=>x.endsWith("-auth-token"));return k?JSON.parse(localStorage.getItem(k)||"{}").access_token:""});
+   const response=await page.request.get(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/service_cost_settings?select=service_id,unit_cost",{headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,Authorization:"Bearer "+token}});
+   expect(response.ok()).toBeTruthy();expect(await response.json()).toEqual([]);
+  }else{
+   await page.goto("/database/expenses");await expect(page.getByRole("heading",{name:"Gastos operativos"})).toBeVisible();
+   await page.goto("/database/users");
+   if(account.role==="owner")await expect(page.getByRole("heading",{name:"Usuarios y cuentas"})).toBeVisible();
+   else await expect(page).toHaveURL(/\\/database$/);
+  }
+  await context.close();
+ }
 });

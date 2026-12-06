@@ -73,12 +73,14 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify_legacy_cost.sql
       - name: Apply Phase 5 migrations
         run: |
-          for migration in supabase/migrations/20261204*.sql supabase/migrations/20261205*.sql; do
+          for migration in supabase/migrations/20261204*.sql supabase/migrations/20261205*.sql supabase/migrations/20261206*.sql; do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
       - name: Verify bootstrap, RLS and idempotency
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify.sql
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase532.sql
       - name: Verify concurrent stock protection
         run: bash supabase/tests/concurrency.sh
 
@@ -130,6 +132,8 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Verify Auth, JWT, PostgREST, RLS, RPC and concurrency
         run: npm run test:supabase
+      - name: Create ephemeral administrator and seller accounts for role checks
+        run: node supabase/tests/create_e2e_users.mjs
       - name: Install Playwright browser for Supabase UI
         run: npx playwright install --with-deps chromium
       - name: Exercise authenticated Supabase UI

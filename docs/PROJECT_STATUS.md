@@ -396,3 +396,31 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - No se añadieron paquetes; no cambió el lockfile. Las dos advertencias de ESLint anteriores no aparecen en el run final.
 - El trabajo se realizó mediante la API de GitHub porque esta sesión no tiene copia local del repositorio. No se afirman validaciones locales.
 - PR #1 sigue abierto y en borrador. No se fusionó ni desplegó, no se conectó Supabase hospedado ni datos reales, y Fase 5.3.2 no se inició.
+
+
+## Fase 5.3.2 — implementación en revisión (no validar hasta CI)
+
+**Base de trabajo:** commit aprobado de Fase 5.3.1 `4fc8402b3e37daac25d7dbe73dbec10be5056b28`, rama `phase4/cash-reports-insights`. Se conserva el PR #1 como borrador. La copia local divergida y sus respaldos no se usaron.
+
+### Código preparado
+
+- Rutas independientes para Ingresos, Gastos, Inversiones, Capital y Caja; tablas con filtros por fecha, método de pago, categoría/concepto/referencia. Ingresos lee las ventas del POS sin duplicarlas en el ledger. Compras se muestran como capital en inventario y no como gasto operativo.
+- Gastos, otros ingresos, inversiones en equipo, aportaciones, retiros y correcciones auditadas mediante RPC. Las correcciones preservan la fila original y proyectan los valores corregidos desde una tabla append-only; los ajustes de efectivo generan movimientos en la sesión abierta y no reescriben cortes cerrados.
+- Costos directos opcionales por unidad de servicio, restringidos a propietario/administrador. El cobro congela costo/precio conocidos; sin costo definido la UI no afirma rentabilidad real. Las devoluciones parciales de servicios conservan la política autorizada, son idempotentes y no mueven inventario.
+- Administración Auth de usuarios en el servidor para propietario: invitaciones, cambio entre vendedor/administrador, recuperación de acceso, estado activo/inactivo y registro de actividad. Un rol interno inactive bloquea RPC y RLS para tokens existentes; el único propietario no puede desactivarse desde la interfaz.
+- Migraciones aditivas 012–014; fixtures SQL para finanzas, costos de servicio, devolución parcial, snapshots, correcciones, permisos y cuentas inactivas. Playwright de Supabase añade contextos independientes de propietario, administrador y vendedor y consulta directa a PostgREST para validar aislamiento de costos.
+- El workflow de PostgreSQL incluye las nuevas migraciones/pruebas. El workflow Supabase crea usuarios efímeros solo en el stack local.
+
+### Dependencias y validación
+
+- Dependencias npm nuevas: ninguna; package.json y package-lock.json no requieren cambios.
+- No se ejecutaron comprobaciones locales porque este entorno no tiene un checkout del repositorio. **CI del nuevo head todavía pendiente**: no declarar typecheck, lint, Vitest, build, Playwright, npm audit, PostgreSQL ni Supabase integration aprobados hasta que el run remoto correspondiente termine.
+- El último resultado confirmado antes de esta fase es el CI de Fase 5.3.1 [run 47569445924](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47569445924). No es evidencia de los cambios nuevos.
+
+### Límites conocidos
+
+- Validación prevista en Supabase local con información ficticia; no se conecta Supabase hospedado ni datos reales.
+- Fotografías siguen siendo URL HTTPS, sin almacenamiento binario en Storage.
+- Los costos de servicios son estimaciones directas configuradas por unidad; no hay modelo automático de consumo de inventario ni depreciación contable de equipo.
+- Recuperación de contraseña genera enlace Auth para la sesión del propietario; el envío de correo hospedado no se ha probado.
+- La bitácora se debe actualizar con SHA y resultados exactos después del CI final; PR sigue en borrador, no fusionado ni desplegado.

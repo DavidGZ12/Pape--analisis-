@@ -48,3 +48,22 @@ La función no permite crear un segundo propietario. rpc_set_profile_role permit
 - CI valida la pila Supabase local. Aún no se ha conectado una instancia hospedada ni datos comerciales.
 - Pendiente: gestión/invitación de usuarios en UI, creación/edición de productos y proveedores por RPC, cambio de precio, cancelaciones y devoluciones desde la interfaz, finanzas e informes conectados, validación del modo test con un proyecto aislado de usuario, rotación de claves y recuperación ensayada.
 - La propuesta para que vendedor solicite una devolución/cancelación y un administrador la autorice sigue pendiente de aprobación; la política SQL actual no se modificó en esta iteración.
+
+
+## Fase 5.3.2: finanzas, costos de servicios y cuentas de prueba
+
+- Aplicar la migración aditiva `202612060012_finance_service_cost_users.sql` mediante `supabase db reset --local` en la pila aislada. La migración anterior 001–011 no se reescribe.
+- El archivo `.env.local` de pruebas puede definir `SUPABASE_TEST_SERVICE_ROLE_KEY` para operaciones de administración Auth; es solo del servidor. Nunca use un prefijo `NEXT_PUBLIC_`, no pegue la clave en capturas/logs y no apunte a un proyecto hospedado.
+- Los módulos Ingresos, Gastos, Inversiones, Capital, Caja y Usuarios se sirven desde rutas protegidas bajo `/database`. Vendedor queda excluido de las rutas financieras y de gestión de cuentas.
+- Los costos de servicio son opcionales, guardados por unidad con cuatro decimales y snapshot en la partida cobrada. Si falta costo, `service_cost_known=false`; no mostrar rentabilidad real del 100%. Los consumibles no se descuentan automáticamente del inventario.
+- La devolución parcial de servicio usa `rpc_process_service_return`, respeta la misma autorización existente, crea devoluciones idempotentes y no crea movimientos de existencias.
+- Ejecutar `supabase/tests/phase532.sql` después de `verify.sql`; la prueba usa perfiles Auth ficticios del fixture PostgreSQL y no sustituye el job Supabase completo.
+- El workflow de navegador crea cuentas efímeras para propietario, administrador y vendedor con Auth local. El job de CI y sus resultados son la evidencia; no considerar estas pruebas como validación hospedada.
+
+
+### Integración administrativa/financiera Fase 5.3.2
+
+- Migraciones 012–014: entradas financieras con fecha/referencia, correcciones auditadas, costos de servicios en tablas separadas, snapshots de costo, devolución parcial de servicios, estado de cuenta inactivo y operaciones de Auth administrativa.
+- Node/Next requiere `NEXT_PUBLIC_SUPABASE_MODE=test` con URL localhost para habilitar el cliente. La clave `SUPABASE_TEST_SERVICE_ROLE_KEY` se queda exclusivamente del lado servidor y solo se acepta con esta configuración de pruebas.
+- Ejecutar `supabase db reset --local`, `npm run test:supabase` y Playwright con `@supabase` después de configurar la pila aislada. En CI, `database` usa PostgreSQL con perfiles de prueba; `supabase-integration` usa GoTrue/JWT/PostgREST reales locales.
+- No copiar variables de CI ni esta configuración a una instancia hospedada; producción sigue deshabilitada.
