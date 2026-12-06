@@ -442,9 +442,36 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - Límites: instancia Supabase local efímera, cuentas y datos ficticios; no hospedado ni datos comerciales; costo directo de servicios configurable, no consumo de stock; sin depreciación de activos ni correo de recuperación hospedado. PR abierto y en borrador; sin merge ni deploy. Fase 5.3.3 no iniciada.
 
 
-## Fase 5.3.2.1 — primer incremento correctivo (pendiente de CI)
+## Fase 5.3.2.1 — agregaciones financieras, historial e impresión
 
-- Migración aditiva 015: RLS restrictiva para cuentas activas, protección explícita de la vista de partidas propias, RPC de detalle y helper de idempotencia. Se conserva el alcance previo de los roles activos.
-- Recuperación administrativa: se obtiene el correo por UUID desde Auth Admin, no desde el formulario; no se afirma envío de correo no comprobado.
-- Se añadieron comprobaciones de PostgREST/RPC con JWT real previo a desactivación y reactivación.
-- Implementación parcial: quedan pendientes agregaciones financieras, paginación, corte/impresión, historial y pruebas financieras/E2E completas. No se declara aprobada esta fase ni se inicia 5.3.3. CI pendiente de comprobar.
+**Base de trabajo:** head aprobado 2b7deb9d5bd534ecea2c18ce0272650e83f9bad8; se conservaron sus controles de cuenta activa y recuperación administrativa. El PR #1 continúa en borrador.
+
+### Implementado
+
+- Migración aditiva 016 agrega rpc_financial_summary, índices de lectura y conteos por periodo. La función valida fechas, limita su horizonte, exige rol propietario/administrador y aplica America/Mexico_City.
+- Reportes de Supabase consultan ventas netas, cancelaciones y devoluciones por fecha efectiva, costo congelado, utilidad bruta/neta administrativa, gastos, otros ingresos, inversión en inventario/equipo, aportaciones, retiros, flujo neto, ticket promedio e inventario actual. Se distingue la valuación puntual actual de los resultados del periodo.
+- Migración correctiva 017 conserva los datos históricos y evita presentar costos/utilidades/márgenes como reales si hay partidas de servicios sin costo directo conocido: esos campos quedan no disponibles y la interfaz explica el motivo. Flujo de efectivo e ingresos de ventas siguen visibles. No se modifican ventas pasadas.
+- Paginación server-side con conteo/RLS en ingresos POS y otros ingresos, gastos, compras de mercancía, inversión en equipo, capital y sesiones de caja. Los libros cargan 25 registros por página; caja 10 sesiones. Historial de corrección expone motivo, responsable y fecha.
+- Caja muestra todos los componentes guardados del snapshot cerrado y el botón imprime solo el comprobante congelado, ocultando la actividad de pantalla. No se recalcula ni actualiza un corte histórico.
+- DEMO continúa separado de Supabase. El nuevo reporte no utiliza cifras escritas en la UI ni hace fallback local.
+
+### Pruebas y evidencia
+
+Código funcional validado: 60c0d2e2aac45faa219e29e28eff007d5d2274d6.
+
+[GitHub Actions run 47678139772](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47678139772): los tres jobs aprobaron en este commit.
+
+- verify: npm ci, typecheck, ESLint, 38 pruebas Vitest en 5 archivos, build, 1 flujo Playwright DEMO y npm audit con 0 vulnerabilidades.
+- database: migraciones 001–017 y pruebas PostgreSQL aisladas; las pruebas confirman la denegación al vendedor, el periodo/zona horaria y que costos, utilidad bruta/neta y márgenes quedan nulos cuando existe una venta de servicio con costo desconocido.
+- supabase-integration: Supabase local efímero con Auth/JWT, PostgREST, RLS/RPC, idempotencia/concurrencia y 3 flujos Playwright autenticados. Se verifican reporte financiero propietario, página de historial, impresión del corte, ausencia de acceso financiero para vendedor y los flujos comerciales existentes.
+- Dependencias npm y lockfile no cambiaron.
+
+En el primer intento del incremento, CI detectó una expresión de URL mal escapada y el fixture SQL usó el usuario administrador en una aserción de vendedor; ambos se corrigieron. Un segundo intento detectó un selector Playwright ambiguo al inspeccionar dos elementos ocultos en impresión; se corrigió verificando los dos elementos. El run citado valida el head funcional resultante.
+
+### Límites comprobados
+
+- Validación exclusivamente con PostgreSQL/Supabase local, cuentas y datos ficticios. No se probó una instancia hospedada ni se conectaron datos comerciales.
+- Las tablas muestran 25/10 filas por página. Los filtros de texto, categoría y método de las tablas se aplican a la página cargada; queda pendiente trasladar esos filtros a la consulta remota para filtrar todos los registros en grandes historiales.
+- Este reporte cubre agregados administrativos, no clasificaciones ABC, rotación, cobertura, rankings por SKU/categoría ni proyecciones. El valor y venta potencial del inventario son una fotografía/estimación actual, no un resultado histórico.
+- Si hay al menos un costo de servicio desconocido dentro del periodo, COGS y utilidades/márgenes se ocultan para el periodo completo; se requiere completar costos directos para futuras ventas. No hay retrocálculo de las antiguas.
+- No se fusionó ni desplegó el PR; no se inició Fase 5.3.3.
