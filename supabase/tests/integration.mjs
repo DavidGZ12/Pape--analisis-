@@ -532,6 +532,32 @@ async function run() {
     statuses: [401],
     messagePatterns: [/jwt.*expired|expired.*jwt/i]
   });
+
+  // Disable an existing seller without touching their Auth token. Check the
+  // database authorization boundary using the original real JWT.
+  const inactiveResult = await owner.rpc("rpc_set_profile_active", {
+    p_profile_id: winningUser.id, p_is_active: false, p_idempotency_key: randomUUID()
+  });
+  assert(!inactiveResult.error, "No se pudo desactivar el vendedor de prueba.");
+  for (const table of ["profiles","products","categories","services","sales","cash_sessions","cash_movements","seller_sale_items","financial_entries_effective"]) {
+    const result = await winner.from(table).select("*").limit(1);
+    assert(!result.error && result.data.length === 0,
+      "Cuenta inactiva conserva acceso a " + table + ".");
+  }
+  const blockedDetails = await winner.rpc("rpc_sale_items_for_current_user", {p_sale_id: saleId});
+  assertExpectedFailure(blockedDetails.error, "Cuenta inactiva conserva acceso al detalle de venta propia.", {
+    codes: ["42501"], messagePatterns: [/active commercial account required/i]
+  });
+  const blockedCash = await winner.rpc("rpc_open_cash", {p_opening_amount: "0",p_idempotency_key: randomUUID()});
+  assertExpectedFailure(blockedCash.error, "Cuenta inactiva puede abrir caja.", {
+    codes: ["P0001","42501"],messagePatterns: [/not authorized|active commercial account required/i]
+  });
+  const reactivated = await owner.rpc("rpc_set_profile_active", {
+    p_profile_id: winningUser.id,p_is_active: true,p_idempotency_key: randomUUID()
+  });
+  assert(!reactivated.error, "No se pudo reactivar el vendedor.");
+  const restored = await winner.from("products").select("id").eq("id",pencilId).single();
+  assert(!restored.error && restored.data?.id === pencilId, "La reactivación no restableció el acceso autorizado.");
 }
 
 run()

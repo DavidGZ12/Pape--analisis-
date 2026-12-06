@@ -15,7 +15,7 @@ export async function createUserAction(_s:ActionState,f:FormData):Promise<Action
  if(p.data.role==="admin"){const{error:e}=await invokeDatabaseRpc(i.supabase.rpc("rpc_set_profile_role",{p_profile_id:link.user.id,p_role:"admin",p_idempotency_key:crypto.randomUUID()}));if(e){await admin.auth.admin.deleteUser(link.user.id);return{status:"error",message:"No se pudo asignar el rol; el alta se revirtió."}}}
  const{error:ae}=await invokeDatabaseRpc(i.supabase.rpc("rpc_audit_user_admin",{p_action:"user_created",p_target:link.user.id,p_metadata:{email:p.data.email,role:p.data.role},p_idempotency_key:p.data.idempotency_key}));
  if(ae){await admin.auth.admin.deleteUser(link.user.id);return{status:"error",message:"Falló la auditoría; el alta se revirtió."}}
- revalidatePath("/database/users");return{status:"success",message:link.properties?.action_link?"Cuenta creada. Enlace de invitación: "+link.properties.action_link:"Cuenta creada; Supabase envió invitación."};
+ revalidatePath("/database/users");return{status:"success",message:link.properties?.action_link?"Cuenta creada. Enlace de invitación: "+link.properties.action_link:"Cuenta creada; no se confirmó el envío de correo."};
 }
 export async function setUserRoleAction(_s:ActionState,f:FormData):Promise<ActionState>{
  const p=z.object({profile_id:idSchema,role:z.enum(["seller","admin"])}).safeParse({profile_id:get(f,"profile_id"),role:get(f,"role")});if(!p.success)return{status:"error",message:"Rol o usuario inválido."};const i=await owner();
@@ -23,9 +23,12 @@ export async function setUserRoleAction(_s:ActionState,f:FormData):Promise<Actio
  if(error)return{status:"error",message:"Supabase rechazó el cambio de rol."};revalidatePath("/database/users");return{status:"success",message:"Rol actualizado y auditado."};
 }
 export async function resetUserAccessAction(_s:ActionState,f:FormData):Promise<ActionState>{
- const p=z.object({profile_id:idSchema,email:z.string().email().max(254)}).safeParse({profile_id:get(f,"profile_id"),email:get(f,"email")});if(!p.success)return{status:"error",message:"Cuenta inválida."};const i=await owner();const admin=createSupabaseTestAdmin();
- const{data,error}=await admin.auth.admin.generateLink({type:"recovery",email:p.data.email});if(error||!data.properties?.action_link)return{status:"error",message:"No se pudo generar el enlace de recuperación."};
- const{error:ae}=await invokeDatabaseRpc(i.supabase.rpc("rpc_audit_user_admin",{p_action:"password_reset_requested",p_target:p.data.profile_id,p_metadata:{email:p.data.email},p_idempotency_key:crypto.randomUUID()}));
+ const p=z.object({profile_id:idSchema}).safeParse({profile_id:get(f,"profile_id")});if(!p.success)return{status:"error",message:"Cuenta inválida."};const i=await owner();const admin=createSupabaseTestAdmin();
+ const{data:account,error:lookupError}=await admin.auth.admin.getUserById(p.data.profile_id);
+ if(lookupError||account.user?.id!==p.data.profile_id||!account.user.email)return{status:"error",message:"No se encontró el correo autorizado de la cuenta."};
+ const email=account.user.email;
+ const{data,error}=await admin.auth.admin.generateLink({type:"recovery",email});if(error||!data.properties?.action_link)return{status:"error",message:"No se pudo generar el enlace de recuperación."};
+ const{error:ae}=await invokeDatabaseRpc(i.supabase.rpc("rpc_audit_user_admin",{p_action:"password_reset_requested",p_target:p.data.profile_id,p_metadata:{email},p_idempotency_key:crypto.randomUUID()}));
  if(ae)return{status:"error",message:"Falló la auditoría; no se entrega el enlace."};return{status:"success",message:"Enlace de recuperación temporal (solo visible para propietario): "+data.properties.action_link};
 }
 export async function setUserActiveAction(_s:ActionState,f:FormData):Promise<ActionState>{

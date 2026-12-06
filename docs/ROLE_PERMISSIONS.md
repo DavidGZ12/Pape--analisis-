@@ -58,3 +58,8 @@ La validación de Fase 5.3.2 ejecutó Supabase local completo con Auth/JWT reale
 
 
 Evidencia: [CI 47631268946](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47631268946), tres jobs aprobados. La prueba E2E autenticó propietario, administrador y vendedor y verificó que el vendedor no obtiene costos mediante PostgREST. No se probó Supabase hospedado.
+
+
+## Fase 5.3.2.1 — controles correctivos pendientes de CI
+
+La migración 015 añade una condición restrictiva de cuenta activa a las tablas comerciales, así como a la vista de partidas propias y RPC de detalle; el helper de idempotencia rechaza perfiles no activos. El restablecimiento de acceso consulta el correo autorizado por UUID en Auth Admin. Las nuevas pruebas de JWT previo a desactivación quedan pendientes de validación CI. No se altera la autorización de cancelaciones/devoluciones.

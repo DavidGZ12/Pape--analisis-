@@ -440,3 +440,11 @@ La ejecución posterior y el SHA vigente se registran en la sección **Fase 5.2.
 - La prueba de navegador de roles verificó la consulta PostgREST de costos con vendedor (respuesta 200 filtrada por RLS), además de rutas permitidas/denegadas para propietario, administrador y vendedor. La prueba de flujo comercial recorrió servicio con costo directo, compra, venta, cancelación y stock.
 - Sin dependencias nuevas ni cambios de lockfile. No se ejecutaron pruebas locales; la evidencia reportada es GitHub Actions.
 - Límites: instancia Supabase local efímera, cuentas y datos ficticios; no hospedado ni datos comerciales; costo directo de servicios configurable, no consumo de stock; sin depreciación de activos ni correo de recuperación hospedado. PR abierto y en borrador; sin merge ni deploy. Fase 5.3.3 no iniciada.
+
+
+## Fase 5.3.2.1 — primer incremento correctivo (pendiente de CI)
+
+- Migración aditiva 015: RLS restrictiva para cuentas activas, protección explícita de la vista de partidas propias, RPC de detalle y helper de idempotencia. Se conserva el alcance previo de los roles activos.
+- Recuperación administrativa: se obtiene el correo por UUID desde Auth Admin, no desde el formulario; no se afirma envío de correo no comprobado.
+- Se añadieron comprobaciones de PostgREST/RPC con JWT real previo a desactivación y reactivación.
+- Implementación parcial: quedan pendientes agregaciones financieras, paginación, corte/impresión, historial y pruebas financieras/E2E completas. No se declara aprobada esta fase ni se inicia 5.3.3. CI pendiente de comprobar.
