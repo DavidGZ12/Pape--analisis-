@@ -77,7 +77,7 @@ alter table public.sale_items add column if not exists service_cost_known boolea
 alter table public.sales add column if not exists cash_session_id uuid references public.cash_sessions(id);
 create index if not exists sales_cash_session_idx on public.sales(cash_session_id);
 create or replace function private.attach_open_cash_session()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $$$
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 begin
  if new.cash_session_id is null then
   select id into new.cash_session_id from public.cash_sessions where opened_by=new.cashier_id and closed_at is null for update;
@@ -119,7 +119,7 @@ grant select on public.service_cost_settings,public.service_cost_history to auth
 create or replace function public.rpc_save_financial_category(
  p_kind public.financial_entry_kind,p_name text,p_idempotency_key uuid
 ) returns uuid language plpgsql security definer
-set search_path=public,private,pg_temp as $$$
+set search_path=public,private,pg_temp as $$
 declare v_actor uuid:=auth.uid();v_role public.app_role;v_id uuid;v_existing uuid;
 begin
  select role into v_role from public.profiles where id=v_actor;
@@ -138,7 +138,7 @@ create or replace function public.rpc_record_financial_entry_v2(
  p_kind public.financial_entry_kind,p_category text,p_description text,p_amount numeric,
  p_payment_method text,p_occurred_on date,p_reference text,p_receipt_url text,p_idempotency_key uuid
 ) returns uuid language plpgsql security definer
-set search_path=public,private,pg_temp as $$$
+set search_path=public,private,pg_temp as $$
 declare v_actor uuid:=auth.uid();v_role public.app_role;v_existing uuid;v_entry uuid;v_session uuid;v_flow text;v_cash_kind text;
 begin
  select role into v_role from public.profiles where id=v_actor;
@@ -179,7 +179,7 @@ create or replace function public.rpc_save_service(
  p_id uuid,p_sku text,p_name text,p_sale_price numeric,p_is_active boolean,
  p_unit_cost numeric,p_cost_notes text,p_idempotency_key uuid
 ) returns uuid language plpgsql security definer
-set search_path=public,private,pg_temp as $$$
+set search_path=public,private,pg_temp as $$
 declare v_actor uuid:=auth.uid();v_role public.app_role;v_existing uuid;v_id uuid;v_old_cost numeric(14,4);v_before jsonb;
 begin
  select role into v_role from public.profiles where id=v_actor;
@@ -212,7 +212,7 @@ begin
 end; $$;
 
 create or replace function public.rpc_create_service_sale(p_items jsonb,p_payment_method text,p_idempotency_key uuid)
-returns uuid language plpgsql security definer set search_path=public,private,pg_temp as $$$
+returns uuid language plpgsql security definer set search_path=public,private,pg_temp as $$
 declare v_actor uuid:=auth.uid();v_role public.app_role;v_existing uuid;v_session uuid;v_sale uuid;v_line record;
  v_name text;v_price numeric(14,4);v_cost numeric(14,4);v_cost_known boolean;v_total numeric(14,2):=0;v_line_total numeric(14,2);
 begin
@@ -249,7 +249,7 @@ begin
 end; $$;
 
 create or replace function public.rpc_process_service_return(p_sale_id uuid,p_sale_item_id uuid,p_quantity numeric,p_reason text,p_idempotency_key uuid)
-returns uuid language plpgsql security definer set search_path=public,private,pg_temp as $$$
+returns uuid language plpgsql security definer set search_path=public,private,pg_temp as $$
 declare v_actor uuid:=auth.uid();v_role public.app_role;v_existing uuid;v_sale public.sales%rowtype;v_item public.sale_items%rowtype;v_return uuid;
  v_session uuid;v_prior_qty numeric(14,3);v_prior_refund numeric(14,2);v_refund numeric(14,2);
 begin
