@@ -150,7 +150,7 @@ test("administrator records finance, closes cash, and preserves correction histo
  await page.goto("/database/expenses?q=CI-E2E-CORRECT");const row=page.locator("tr").filter({hasText:"Gasto que será corregido después del corte"});await expect(row).toBeVisible();
  await row.getByText("Corregir",{exact:true}).click();const correction=row.locator("details form");await correction.getByLabel("Importe").fill("9.00");await correction.getByLabel("Motivo").fill("Ajuste documental posterior al corte");await correction.getByRole("button",{name:"Guardar corrección"}).click();
  await expect.poll(async()=>row.innerText()).toContain("$9.00");
- await row.getByText("Ver historial",{exact:true}).click();await expect(row.getByText(/Original: 8.00 MXN/)).toBeVisible();await expect(row.getByText(/Corregido: 9.00 MXN/)).toBeVisible();
+ const historyDetails=row.locator("details").filter({has:row.getByText("Ver historial",{exact:true})});await historyDetails.locator("summary").click();await expect(historyDetails).toHaveAttribute("open","");await expect(historyDetails.getByText(/Original: 8.00 MXN/)).toBeVisible();await expect(historyDetails.getByText(/Corregido: 9.00 MXN/)).toBeVisible();
  await page.goto("/database/cash");await expect(page.locator("article[data-cash-session]").filter({hasText:"Comprobante de corte"}).first()).toBeVisible();
  expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
