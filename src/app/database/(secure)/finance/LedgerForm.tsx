@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { ActionState } from "@/lib/supabase/contracts";
 import { correctFinancialEntryAction, recordFinancialEntryAction } from "./actions";
 import { PageNavigation } from "./PageNavigation";
@@ -38,7 +38,7 @@ export function LedgerTable({rows,allowCorrections=false,pagination,filters={fro
   <label className="text-xs lg:col-span-2">Concepto, categoría o referencia<input name="q" defaultValue={filters.q} maxLength={80} className="mt-1 block w-full rounded border p-2"/></label>
   <button className="rounded bg-[#142B24] px-3 py-2 text-sm font-semibold text-white sm:col-span-3 lg:col-span-6">Filtrar historial en Supabase</button>
  </form>}
- <table className="w-full text-left text-sm"><thead className="bg-[#f7f8f4]"><tr>{["Fecha","Tipo","Categoría","Concepto","Método","Referencia","Comprobante","Importe","Responsable",...(allowCorrections?["Auditoría"]:[])].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.id} className="border-t"><td className="px-4 py-3">{r.occurred_on}</td><td className="px-4 py-3">{r.kind.replaceAll("_"," ")}</td><td className="px-4 py-3">{r.category}</td><td className="px-4 py-3">{r.description}</td><td className="px-4 py-3">{r.payment_method}</td><td className="px-4 py-3">{r.reference||"—"}</td><td className="px-4 py-3">{r.receipt_url?<a className="underline" href={r.receipt_url} target="_blank" rel="noreferrer">Abrir</a>:"—"}</td><td className="px-4 py-3 tabular-nums">{Number(r.amount).toLocaleString("es-MX",{style:"currency",currency:"MXN"})}</td><td className="px-4 py-3">{r.created_by_name||r.original_created_by_name||r.created_by||"—"}</td>{allowCorrections&&<td className="px-4 py-3">{r.correction_reason?<details><summary className="cursor-pointer">Ver historial</summary><div className="mt-1 max-w-72 text-xs text-gray-600">Motivo: {r.correction_reason}<br/>Responsable: {r.corrected_by_name||r.corrected_by||"—"}<br/>Fecha de corrección: {r.correction_created_at||"—"}<br/>Original: {r.original_amount===undefined?"—":Number(r.original_amount).toFixed(2)} MXN · {r.original_category} · {r.original_description} · {r.original_occurred_on}<br/>Corregido: {Number(r.amount).toFixed(2)} MXN · {r.category} · {r.description} · {r.occurred_on}</div></details>:<details><summary className="cursor-pointer">Corregir</summary><CorrectionForm row={r}/></details>}</td>}</tr>)}</tbody></table>{!rows.length&&<p className="p-5 text-sm text-gray-500">Sin movimientos para los filtros seleccionados.</p>}{pagination&&<PageNavigation {...pagination}/>}</div>
+ <table className="w-full text-left text-sm"><thead className="bg-[#f7f8f4]"><tr>{["Fecha","Tipo","Categoría","Concepto","Método","Referencia","Comprobante","Importe","Responsable",...(allowCorrections?["Auditoría"]:[])].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.id} className="border-t"><td className="px-4 py-3">{r.occurred_on}</td><td className="px-4 py-3">{r.kind.replaceAll("_"," ")}</td><td className="px-4 py-3">{r.category}</td><td className="px-4 py-3">{r.description}</td><td className="px-4 py-3">{r.payment_method}</td><td className="px-4 py-3">{r.reference||"—"}</td><td className="px-4 py-3">{r.receipt_url?<a className="underline" href={r.receipt_url} target="_blank" rel="noreferrer">Abrir</a>:"—"}</td><td className="px-4 py-3 tabular-nums">{Number(r.amount).toLocaleString("es-MX",{style:"currency",currency:"MXN"})}</td><td className="px-4 py-3">{r.created_by_name||r.original_created_by_name||r.created_by||"—"}</td>{allowCorrections&&<td className="px-4 py-3">{r.correction_reason?<CorrectionHistory row={r}/>:<details><summary className="cursor-pointer">Corregir</summary><CorrectionForm row={r}/></details>}</td>}</tr>)}</tbody></table>{!rows.length&&<p className="p-5 text-sm text-gray-500">Sin movimientos para los filtros seleccionados.</p>}{pagination&&<PageNavigation {...pagination}/>}</div>
 }
 
 type CorrectionRow={id:string;occurred_on:string;category:string;description:string;amount:number|string;correction_reason?:string|null};
@@ -54,4 +54,9 @@ function CorrectionForm({row}:{row:CorrectionRow}){
   <button disabled={pending} className="rounded bg-[#247A57] px-2 py-1 text-white disabled:opacity-50">{pending?"Guardando…":"Guardar corrección"}</button>
   {state.message&&<p role={state.status==="error"?"alert":"status"} className="rounded bg-[#f7f8f4] p-2 text-xs">{state.message}</p>}
  </form>
+}
+
+function CorrectionHistory({row}:{row:LedgerRow}){
+ const[open,setOpen]=useState(false);
+ return <div><button type="button" aria-expanded={open} onClick={()=>setOpen(value=>!value)} className="cursor-pointer underline">{open?"Ocultar historial":"Ver historial"}</button>{open&&<div className="mt-1 max-w-72 text-xs text-gray-600">Motivo: {row.correction_reason}<br/>Responsable: {row.corrected_by_name||row.corrected_by||"—"}<br/>Fecha de corrección: {row.correction_created_at||"—"}<br/>Original: {row.original_amount===undefined?"—":Number(row.original_amount).toFixed(2)} MXN · {row.original_category} · {row.original_description} · {row.original_occurred_on}<br/>Corregido: {Number(row.amount).toFixed(2)} MXN · {row.category} · {row.description} · {row.occurred_on}</div>}</div>
 }
