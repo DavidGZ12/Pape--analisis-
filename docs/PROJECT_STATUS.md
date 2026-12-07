@@ -512,3 +512,25 @@ En el primer intento del incremento, CI detectó una expresión de URL mal escap
 
 - La validación de base de datos/GoTrue/PostgREST se limita al stack local efímero de CI con información ficticia; no se probó Supabase hospedado ni se conectaron datos reales.
 - No se fusionó ni desplegó el PR. La Fase 5.3.3 permanece sin iniciar.
+
+
+## Continuidad correctiva — historial de correcciones financieras (2026-12-07)
+
+### Hallazgo y corrección
+
+- En el head inicial `7b27fcb472d1d05373ce35c863c7d6889b8fd625`, la prueba E2E de administración financiera falló al consultar `Original: 8.00 MXN`: el elemento existía dentro de un detalle contraído y Playwright lo reportaba oculto.
+- Se reprodujo el problema. La interfaz usaba un elemento nativo `<details>` que no quedaba expandido mediante las activaciones probadas en Chromium. Se sustituyó únicamente el despliegue del historial por un botón explícito con estado accesible `aria-expanded`; el botón alterna entre “Ver historial” y “Ocultar historial”.
+- La prueba ahora activa el botón, verifica `aria-expanded="true"` y conserva las aserciones de visibilidad de los importes original ($8.00 MXN) y corregido ($9.00 MXN). No se eliminaron ni debilitaron aserciones.
+
+### Evidencia de validación
+
+Head funcional probado: `fc9e246cecd4a3cbb602ac9a036d6f76a252170c`.
+
+[GitHub Actions run 47907855698](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/47907855698): los tres jobs finalizaron aprobados.
+
+- `verify`: npm ci, typecheck, ESLint, 45 pruebas Vitest en 7 archivos, build, Playwright DEMO y npm audit con 0 vulnerabilidades.
+- `database`: migraciones 001–019 y pruebas PostgreSQL aisladas aprobadas.
+- `supabase-integration`: Auth/JWT, PostgREST, RLS/RPC y concurrencia aprobados; 5 pruebas Playwright autenticadas en Supabase local, incluida la administración financiera, cierre y corrección posterior al corte.
+- La validación usó exclusivamente Supabase local efímero y datos ficticios. No se conectaron datos reales ni una instancia hospedada.
+
+El PR #1 continúa abierto y en borrador; no se fusionó ni desplegó. Fase 5.3.3 no iniciada. El dictamen de cierre sigue pendiente.
