@@ -554,3 +554,5 @@ El dashboard incluye reglas iniciales de Leon Bauer Insights para caídas de ven
 ### Consolidación de ABC
 
 La migración 024 amplía el ABC a unidades netas, ingresos netos y utilidad histórica. La gráfica ECharts usa acumulados globales y los productos de la página visible. Se amplió el escenario PostgreSQL de 1,001 ventas para comprobar los tres criterios. Evidencia pendiente para este incremento.
+
+Metas mensuales persistidas con revisiones inmutables para ventas, utilidad y margen. La planeación muestra metas y resultados reales a la fecha de consulta. Se agregaron comprobaciones SQL de revisiones, actor y permisos. CI pendiente para el head de esta entrega.

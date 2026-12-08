@@ -29,3 +29,7 @@ La vista de inventario usa productos activos y movimientos físicos de venta por
 ### ABC por contribución efectiva (024)
 
 La pantalla usa la RPC v2. Unidades netas = unidades de venta menos las unidades efectivamente revertidas. Ingreso neto = importe histórico de la partida menos reembolsos efectivos. Utilidad bruta = ingreso neto menos costo directo histórico neto. Los importes y las cantidades se agregan por fecha de evento en America/Mexico_City. La cobertura mantiene la demanda bruta física como denominador. El Pareto suma únicamente contribuciones positivas sobre todos los productos activos antes de paginar. La gráfica muestra la página visible. Empates se ordenan por UUID. Cada umbral se aplica al acumulado previo a incorporar el producto. Pérdidas y aportes cero se reportan aparte. El margen se calcula solo con ingreso neto positivo.
+
+### Metas mensuales (025)
+
+La meta vigente corresponde a la última revisión registrada del mes. El seguimiento usa ventas netas, utilidad administrativa y margen neto del resumen financiero mensual de Ciudad de México. El mes actual se corta a la fecha de consulta; los meses futuros carecen de resultado real. Cuando Supabase no informa el costo histórico, los resultados derivados permanecen no disponibles. Los escenarios conservan supuestos independientes.

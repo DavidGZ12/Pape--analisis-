@@ -1,3 +1,4 @@
+import {MonthlyGoals} from "./MonthlyGoals";
 import {financialPlan} from "@/lib/finance/planning";
 import {formatMx} from "@/lib/finance/database-report";
 import {requireDatabaseIdentity} from "@/lib/supabase/identity";
@@ -18,11 +19,15 @@ export default async function PlanningPage({searchParams}:{
   if(identity.role==="seller") return <p role="alert">Consulta reservada a administración.</p>;
   const params=await searchParams;
   const plan=financialPlan(params);
+  const month=typeof params.month==="string"&&/^(20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(params.month)
+    ?params.month:new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date()).slice(0,7);
   const currency=(amount:string|null)=>amount===null?"Información insuficiente":formatMx(amount);
   return <div className="space-y-5">
     <h1 className="font-display text-3xl font-bold">Planeación financiera</h1>
+    <MonthlyGoals identity={identity} month={month} status={typeof params.goal==="string"?params.goal:undefined}/>
     <p>Simulación mensual en MXN. Los escenarios usan 90%, 100% y 110% de las ventas base, mantienen el costo variable proporcional y los costos fijos constantes.</p>
     <form method="get" className="grid gap-4 rounded-xl border bg-white p-4 sm:grid-cols-2">
+      <input type="hidden" name="month" value={month}/>
       {inputs.map(([name,label])=><label key={name}>{label}
         <input className="mt-1 block w-full rounded border p-2" name={name} type="number" min="0" step=".01" max="999999999999.99" required defaultValue={typeof params[name]==="string"?params[name]:undefined}/>
       </label>)}

@@ -15,6 +15,12 @@ begin
  if (r->>'merchandise')::numeric+(r->>'services')::numeric<>(r->>'net_sales')::numeric then
    raise exception 'Merchandise/service split does not reconcile';
  end if;
+ perform public.rpc_save_monthly_goal(date_trunc('month',d)::date,15000,5000,20,'Meta inicial CI');
+ perform public.rpc_save_monthly_goal(date_trunc('month',d)::date,16000,5500,22,'Meta revisada CI');
+ if (select count(*) from public.monthly_goal_history where reason in ('Meta inicial CI','Meta revisada CI') and recorded_by=auth.uid())<>2
+    or (select sales_goal from public.monthly_goal_history where reason in ('Meta inicial CI','Meta revisada CI') order by id desc limit 1) is distinct from 16000::numeric then
+   raise exception 'Monthly goal history failed to retain both revisions';
+ end if;
  pid:=public.rpc_create_product('CI-ANALYTICS-1001','Analytics pencil',null,null,'pieza',0,15,0,gen_random_uuid());
  perform public.rpc_receive_purchase_packages('20000000-0000-0000-0000-000000000001',
    jsonb_build_array(jsonb_build_object('product_id',pid,'purchase_unit','Pieza','package_quantity','1100','units_per_purchase','1','package_cost','10')),
@@ -88,6 +94,14 @@ do $$ begin
  begin
   perform public.rpc_inventory_intelligence_v2(current_date,current_date);
   raise exception 'Seller obtained ABC v2';
+ exception when insufficient_privilege then null;
+ end;
+ if exists(select 1 from public.monthly_goal_history) then
+   raise exception 'Seller read goal history';
+ end if;
+ begin
+   perform public.rpc_save_monthly_goal(date '2026-12-01',100,20,10,'Denied');
+   raise exception 'Seller saved monthly goal';
  exception when insufficient_privilege then null;
  end;
 end $$;
