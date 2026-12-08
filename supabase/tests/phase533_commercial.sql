@@ -5,7 +5,7 @@ set local role authenticated;
 do $$
 declare
  d date:=(now() at time zone 'America/Mexico_City')::date;
- r jsonb; f jsonb; sid uuid; item uuid; pid uuid; n integer;
+ r jsonb; f jsonb; inventory_row jsonb; sid uuid; item uuid; pid uuid; n integer;
 begin
  r:=public.rpc_commercial_analytics(d,d);
  f:=public.rpc_financial_summary(d,d);
@@ -35,6 +35,21 @@ begin
     or (r->'top_units'->0->>'units')::numeric<>1000 then
    raise exception 'Commercial report failed 1001-sale reconciliation: %',r;
  end if;
+ r:=public.rpc_commercial_analytics_v2(d,d,'day','CI-ANALYTICS-1001','merchandise','transfer',
+    p_seller=>auth.uid(),p_product=>pid,p_status=>'cancelled');
+ if (r->>'gross_sales')::numeric is distinct from 15::numeric
+    or (r->>'net_sales')::numeric is distinct from 0::numeric then
+   raise exception 'Combined seller, product and status filters do not reconcile';
+ end if;
+ select entry into inventory_row
+ from jsonb_array_elements(public.rpc_inventory_intelligence(d,d)->'rows') as entries(entry)
+ where entry->>'id'=pid::text;
+ if (inventory_row->>'stock')::numeric is distinct from 100::numeric
+    or (inventory_row->>'units')::numeric is distinct from 1001::numeric
+    or (inventory_row->>'coverage_days')::numeric is distinct from 0.10::numeric
+    or inventory_row->>'abc' is distinct from 'A' then
+   raise exception 'Inventory analytics expected 100 in stock, 1001 gross exits, coverage 0.10 and class A: %',inventory_row;
+ end if;
  r:=public.rpc_commercial_analytics(d,d,'day','CI-NONEXISTENT');
  if (r->>'net_sales')::numeric<>0 or r->>'average_ticket' is not null or jsonb_array_length(r->'series')<>0 then
    raise exception 'Empty report must not invent sales or ticket';
@@ -52,6 +67,11 @@ do $$ begin
  begin
   perform public.rpc_commercial_analytics(current_date,current_date);
   raise exception 'Seller obtained administrative analytics';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  perform public.rpc_inventory_intelligence(current_date,current_date);
+  raise exception 'Seller obtained inventory intelligence';
  exception when insufficient_privilege then null;
  end;
 end $$;
