@@ -89,3 +89,5 @@ rpc_commercial_analytics y /database/analytics: lectura exclusiva de propietario
 `/database/reports` y `rpc_executive_inventory(date,date)` requieren propietario o administrador activo. La RPC devuelve conteos agregados de productos y no concede acceso adicional a tablas ni a costos.
 
 `/database/inventory-intelligence`, `rpc_inventory_intelligence` y `rpc_commercial_analytics_v2` requieren propietario o administrador activo. El reporte conserva el costo promedio actual solo en resultados administrativos.
+
+La RPC `rpc_inventory_intelligence_v2` requiere propietario o administrador activo, igual que la vista de inteligencia de inventario. Sus importes históricos se mantienen en el ámbito administrativo.

@@ -5,7 +5,7 @@ set local role authenticated;
 do $$
 declare
  d date:=(now() at time zone 'America/Mexico_City')::date;
- r jsonb; f jsonb; inventory_row jsonb; sid uuid; item uuid; pid uuid; n integer;
+ r jsonb; f jsonb; inventory_row jsonb; criterion text; expected numeric; sid uuid; item uuid; pid uuid; n integer;
 begin
  r:=public.rpc_commercial_analytics(d,d);
  f:=public.rpc_financial_summary(d,d);
@@ -50,6 +50,17 @@ begin
     or inventory_row->>'abc' is distinct from 'A' then
    raise exception 'Inventory analytics expected 100 in stock, 1001 gross exits, coverage 0.10 and class A: %',inventory_row;
  end if;
+ foreach criterion in array array['units','revenue','profit'] loop
+   expected:=case criterion when 'units' then 1000 when 'revenue' then 15000 else 5000 end;
+   select entry into inventory_row
+   from jsonb_array_elements(public.rpc_inventory_intelligence_v2(d,d,80,95,1,criterion)->'rows') as entries(entry)
+   where entry->>'id'=pid::text;
+   if (inventory_row->>'contribution')::numeric is distinct from expected
+      or inventory_row->>'abc' is distinct from 'A'
+      or not coalesce((inventory_row->>'pareto_pct')::numeric between 0 and 100,false) then
+     raise exception 'ABC contribution or Pareto mismatch for %: %',criterion,inventory_row;
+   end if;
+ end loop;
  r:=public.rpc_commercial_analytics(d,d,'day','CI-NONEXISTENT');
  if (r->>'net_sales')::numeric<>0 or r->>'average_ticket' is not null or jsonb_array_length(r->'series')<>0 then
    raise exception 'Empty report must not invent sales or ticket';
@@ -72,6 +83,11 @@ do $$ begin
  begin
   perform public.rpc_inventory_intelligence(current_date,current_date);
   raise exception 'Seller obtained inventory intelligence';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  perform public.rpc_inventory_intelligence_v2(current_date,current_date);
+  raise exception 'Seller obtained ABC v2';
  exception when insufficient_privilege then null;
  end;
 end $$;

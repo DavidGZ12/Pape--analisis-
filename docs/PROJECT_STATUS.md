@@ -550,3 +550,7 @@ Se incorporaron los filtros comerciales v2 (022), CSV numérico protegido y una 
 Planeación financiera disponible para administración. Calcula tres escenarios mensuales con supuestos ingresados, margen de contribución, ventas de equilibrio y ventas para llegar a la meta. Las fórmulas usan Decimal.js. La recuperación de inversión y metas persistidas siguen pendientes.
 
 El dashboard incluye reglas iniciales de Leon Bauer Insights para caídas de ventas y utilidad, alzas de gastos y costos de servicios desconocidos. El resumen financiero se descarga en CSV con importes numéricos y campos vacíos cuando falta costo. Quedan pendientes las demás reglas y exportaciones por módulo.
+
+### Consolidación de ABC
+
+La migración 024 amplía el ABC a unidades netas, ingresos netos y utilidad histórica. La gráfica ECharts usa acumulados globales y los productos de la página visible. Se amplió el escenario PostgreSQL de 1,001 ventas para comprobar los tres criterios. Evidencia pendiente para este incremento.
