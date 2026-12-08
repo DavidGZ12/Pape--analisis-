@@ -112,7 +112,12 @@ test("owner reviews database financial report, paginated history and printable i
  expect(csv).toContain('"Ventas netas"');
  const downloadPromise=page.waitForEvent("download");
  await csvLink.click();
- expect((await downloadPromise).suggestedFilename()).toBe("indicadores-comerciales.csv");
+ const download=await downloadPromise;
+ expect(download.suggestedFilename()).toBe("indicadores-comerciales.csv");
+ const stream=await download.createReadStream();
+ const chunks:Buffer[]=[];
+ for await(const chunk of stream) chunks.push(Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk));
+ expect(Buffer.concat(chunks).toString("utf8")).toBe(csv.slice(csv.indexOf(",")+1));
  await page.goto("/database/reports");
  await expect(page.getByRole("heading",{name:"Reportes financieros"})).toBeVisible();
  await expect(page.getByText("Ventas netas",{exact:true})).toBeVisible();
