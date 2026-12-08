@@ -22,9 +22,9 @@ export async function GET(request:NextRequest) {
     if(!plan)return new Response("Supuestos inválidos.",{status:400});
     const rows=plan.projected.map(row=>({
       mes:month,tipo:"Estimación",escenario:row.label,ventas_mxn:row.revenue,costos_mxn:row.cost,
-      utilidad_mxn:row.profit,avance_ventas_pct:row.goalPercent,punto_equilibrio_mxn:plan.breakEven,
+      utilidad_mxn:row.profit,avance_ventas_pct:row.goalPercent,punto_equilibrio_mxn:plan.breakEven,recuperacion_meses:plan.recoveryMonths,
     }));
-    return new Response("\uFEFF"+analyticsCsv(rows,["ventas_mxn","costos_mxn","utilidad_mxn","avance_ventas_pct","punto_equilibrio_mxn"]),{
+    return new Response("\uFEFF"+analyticsCsv(rows,["ventas_mxn","costos_mxn","utilidad_mxn","avance_ventas_pct","punto_equilibrio_mxn","recuperacion_meses"]),{
       headers:{...headers,"Content-Disposition":'attachment; filename="proyecciones-'+month+'.csv"'},
     });
   }

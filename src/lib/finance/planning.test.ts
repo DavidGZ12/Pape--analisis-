@@ -14,3 +14,14 @@ test("missing data, no sales and negative contribution never invent break even",
   expect(financialPlan(input)).toBeNull();
   expect(financialPlan({...input,sales:"50"})?.breakEven).toBeNull();
 });
+
+test("models price, variable unit cost and positive attributable cash flow",()=>{
+  const input={sales:"1000",variable:"600",fixed:"200",target:"100",goalSales:"1250",
+    price:"10",unitCost:"-10",conservative:"-20",optimistic:"25",investment:"2000",cashFlow:"300"};
+  const plan=financialPlan(input);
+  expect(plan?.projected[0].revenue).toBe("880.00");
+  expect(plan?.projected[1].profit).toBe("360.00");
+  expect(plan?.projected[2].revenue).toBe("1375.00");
+  expect(plan?.recoveryMonths).toBe("6.67");
+  expect(financialPlan({...input,cashFlow:"0"})?.recoveryMonths).toBeNull();
+});
