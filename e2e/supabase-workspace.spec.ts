@@ -104,6 +104,15 @@ test("owner reviews database financial report, paginated history and printable i
  await page.getByLabel("Correo").fill(email!);await page.getByLabel("Contraseña").fill(password!);
  await page.getByRole("button",{name:"Iniciar sesión"}).click();
  await expect(page).toHaveURL(/\/database$/);
+ await page.goto("/database/analytics?grain=day&kind=merchandise&payment=transfer");
+ const csvLink=page.getByRole("link",{name:"Descargar indicadores CSV"});
+ await expect(csvLink).toBeVisible();
+ const csv=decodeURIComponent((await csvLink.getAttribute("href"))??"");
+ expect(csv).toContain('"merchandise","transfer"');
+ expect(csv).toContain('"Ventas netas"');
+ const downloadPromise=page.waitForEvent("download");
+ await csvLink.click();
+ expect((await downloadPromise).suggestedFilename()).toBe("indicadores-comerciales.csv");
  await page.goto("/database/reports");
  await expect(page.getByRole("heading",{name:"Reportes financieros"})).toBeVisible();
  await expect(page.getByText("Ventas netas",{exact:true})).toBeVisible();
