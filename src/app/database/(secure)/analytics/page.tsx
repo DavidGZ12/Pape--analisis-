@@ -14,12 +14,20 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  const param=(key:string)=>typeof params[key]==="string"?params[key] as string:"";
  const from=param("from")||today.slice(0,7)+"-01",to=param("to")||today,grain=param("grain")||"day";
  const previous=previousPeriod(from,to);
- const filters={p_grain:grain,p_sku:param("sku")||null,p_kind:param("kind")||null,p_payment:param("payment")||null};
+ const filters={p_grain:grain,p_sku:param("sku")||null,p_kind:param("kind")||null,p_payment:param("payment")||null,
+ p_category:param("category")||null,p_supplier:param("supplier")||null,
+ p_seller:param("seller")||null,p_product:param("product")||null,p_status:param("status")||null};
  const valid=previous!==null&&to<=today;
- const result=valid?await identity.supabase.rpc("rpc_commercial_analytics",{p_from:from,p_to:to,...filters}):null;
+ const result=valid?await identity.supabase.rpc("rpc_commercial_analytics_v2",{p_from:from,p_to:to,...filters}):null;
  const parsed=commercialSchema.safeParse(result?.data);
- const prior=valid&&previous&&parsed.success?await identity.supabase.rpc("rpc_commercial_analytics",{p_from:previous.from,p_to:previous.to,...filters}):null;
+ const prior=valid&&previous&&parsed.success?await identity.supabase.rpc("rpc_commercial_analytics_v2",{p_from:previous.from,p_to:previous.to,...filters}):null;
  const priorParsed=commercialSchema.safeParse(prior?.data);
+ const options=await Promise.all([
+   identity.supabase.from("products").select("id,sku,name").order("name").order("id"),
+   identity.supabase.from("suppliers").select("id,name").order("name").order("id"),
+   identity.supabase.from("categories").select("name").order("name"),
+ ]);
+ const [products,suppliers,categories]=options.map(option=>option.data??[]);
  const inputClass="mt-1 block w-full rounded-lg border bg-white p-2";
  const choices=[["grain","Agrupación",[["hour","Hora"],["day","Día"],["week","Semana"],["month","Mes"],["year","Año"]]],["kind","Tipo",[["","Todos"],["merchandise","Mercancía"],["service","Servicios"]]],["payment","Pago",[["","Todos"],["cash","Efectivo"],["card","Tarjeta"],["transfer","Transferencia"]]]] as const;
  const money=(value:string|null)=>value===null?"No disponible":formatMx(value);
@@ -30,6 +38,11 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  <label>Hasta<input type="date" name="to" defaultValue={to} max={today} required className={inputClass}/></label>
  {choices.map(([key,label,options])=><label key={key}>{label}<select name={key} defaultValue={key==="grain"?grain:param(key)} className={inputClass}>{options.map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>)}
  <label>SKU exacto<input name="sku" defaultValue={param("sku")} maxLength={160} className={inputClass}/></label>
+ <label>Categoría exacta<input name="category" list="analytics-categories" defaultValue={param("category")} maxLength={160} className={inputClass}/><datalist id="analytics-categories">{categories.map(row=><option key={row.name} value={row.name}/>)}</datalist></label>
+ <label>Producto<input name="product" list="analytics-products" defaultValue={param("product")} placeholder="UUID o elige un producto" className={inputClass}/><datalist id="analytics-products">{products.map(row=><option key={row.id} value={row.id} label={row.sku+" · "+row.name}/>)}</datalist></label>
+ <label>Proveedor<input name="supplier" list="analytics-suppliers" defaultValue={param("supplier")} placeholder="UUID o elige un proveedor" className={inputClass}/><datalist id="analytics-suppliers">{suppliers.map(row=><option key={row.id} value={row.id} label={row.name}/>)}</datalist></label>
+ <label>ID del vendedor<input name="seller" defaultValue={param("seller")} placeholder="UUID del responsable de la venta" className={inputClass}/></label>
+ <label>Estado actual del ticket<select name="status" defaultValue={param("status")} className={inputClass}><option value="">Todos</option><option value="completed">Completado</option><option value="cancelled">Cancelado</option><option value="refunded">Devuelto</option></select></label>
  <button className="rounded-lg bg-[#247A57] px-5 py-2 font-semibold text-white">Aplicar filtros</button><Link href="/database/analytics" className="self-center underline">Limpiar filtros</Link>
  <p className="text-xs sm:col-span-3">Hora: hasta 31 días. Día: hasta 367 días. Semana, mes y año: hasta 10 años. Comparación con el intervalo anterior de igual duración.</p>
  </form>
@@ -47,6 +60,8 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
    sku_filtrado:filters.p_sku??"",
    tipo_filtrado:filters.p_kind??"",
    pago_filtrado:filters.p_payment??"",
+   categoria_filtrada:filters.p_category??"",proveedor_filtrado:filters.p_supplier??"",
+   vendedor_filtrado:filters.p_seller??"",producto_filtrado:filters.p_product??"",estado_filtrado:filters.p_status??"",
  };
  const csvLink=(rows:Record<string,unknown>[])=>"data:text/csv;charset=utf-8,"+encodeURIComponent("\uFEFF"+toCsv(rows));
  const seriesRows=r.series.map(row=>({...metadata,intervalo:row.bucket,ventas_brutas:row.gross,ventas_netas:row.net}));
@@ -67,7 +82,7 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  <details><summary>Tabla de la serie temporal</summary><table className="w-full text-sm"><thead><tr><th scope="col">Intervalo</th><th scope="col">Brutas</th><th scope="col">Netas</th></tr></thead><tbody>{r.series.map(s=><tr key={s.bucket}><td>{s.bucket}</td><td>{money(s.gross)}</td><td>{money(s.net)}</td></tr>)}</tbody></table></details></section>
  <div className="grid gap-4 lg:grid-cols-2">{rankings.map(([label,rows])=><section key={label} className="overflow-x-auto rounded-xl border bg-white p-4"><h2 className="font-bold">{label}</h2><table className="mt-2 w-full text-left text-sm"><thead><tr><th scope="col">SKU / Producto</th><th scope="col">Unidades</th><th scope="col">Ingreso</th><th scope="col">Utilidad</th></tr></thead><tbody>{rows.map(row=><tr key={row.product_id} className="border-t"><td className="py-2">{row.sku} · {row.label}</td><td>{row.units}</td><td>{money(row.revenue)}</td><td>{money(row.profit)}</td></tr>)}</tbody></table>{!rows.length&&<p>Sin mercancía con movimiento.</p>}</section>)}</div>
  <div className="grid gap-4 lg:grid-cols-2">{[["Categoría",r.categories.map(x=>({name:x.category,revenue:x.revenue}))],["Pago",r.payments.map(x=>({name:x.payment_method,revenue:x.revenue}))]].map(([label,rows])=><section key={String(label)} className="rounded-xl border bg-white p-4"><h2 className="font-bold">{String(label)}</h2><table className="w-full text-sm"><tbody>{(rows as {name:string;revenue:string}[]).map(x=><tr key={x.name} className="border-t"><th scope="row" className="py-2 text-left font-normal">{x.name}</th><td className="text-right">{money(x.revenue)}</td></tr>)}</tbody></table></section>)}</div>
- <p className="text-sm">Rankings de mercancía con eventos; no incluyen productos sin movimiento. El costo de servicios prestados no se revierte en reembolsos. La gráfica omite intervalos sin eventos. El filtro SKU no aplica a servicios.</p>
+ <p className="text-sm">Rankings de mercancía con eventos; no incluyen productos sin movimiento. El costo de servicios prestados no se revierte en reembolsos. La gráfica omite intervalos sin eventos. Los filtros de SKU, producto, categoría y proveedor aplican al catálogo actual de mercancías. El estado es el actual del ticket y las reversas conservan su fecha efectiva.</p>
  </>;
  })()}
  </div>;
