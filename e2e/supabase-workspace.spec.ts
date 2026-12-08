@@ -131,6 +131,10 @@ test("owner reviews database financial report, paginated history and printable i
  await expect(page.getByRole("heading",{name:"Inteligencia de inventario"})).toBeVisible();
  await expect(page.getByRole("columnheader",{name:"Cobertura (días)"})).toBeVisible();
  await expect(page.getByRole("columnheader",{name:"ABC",exact:true})).toBeVisible();
+ await page.getByLabel("Criterio ABC").selectOption("profit");
+ await page.getByRole("button",{name:"Aplicar",exact:true}).click();
+ await expect(page).toHaveURL(/metric=profit/);
+ await expect(page.getByRole("columnheader",{name:"Utilidad bruta",exact:true})).toBeVisible();
  await page.goto("/database/expenses?category=CI%20Bulk%20Movements&q=REMOTE-FILTER-HIT-0305");
  const bulkRow=page.locator("tr").filter({hasText:"REMOTE-FILTER-HIT-0305"});await expect(bulkRow).toBeVisible();
  await expect(page.getByRole("navigation",{name:"Paginación de historial"})).toContainText("Mostrando 1–1 de 1");
@@ -188,4 +192,24 @@ test("owner creates account and issues an audited recovery link @supabase",async
  await form.getByLabel("Nombre").fill("Colaborador E2E");await form.getByLabel("Correo").fill(userEmail);await form.getByLabel("Rol").selectOption("seller");await form.getByRole("button",{name:"Crear cuenta e invitar"}).click();await expect(form.getByRole("status")).toContainText(/Cuenta creada y auditada/);
  await page.reload();const row=page.locator("tr").filter({hasText:userEmail});await expect(row).toBeVisible();await row.getByRole("button",{name:"Restablecer acceso"}).click();await expect(page.getByRole("status").filter({hasText:/Enlace de recuperación temporal/})).toBeVisible();
  await page.getByRole("button",{name:"Desactivar"}).last().click();
+});
+
+test("owner saves successive monthly goals and sees the audit trail @supabase",async({page})=>{
+ const email=process.env.PLB_E2E_OWNER_EMAIL,password=process.env.PLB_E2E_OWNER_PASSWORD;
+ expect(email).toBeTruthy();expect(password).toBeTruthy();
+ await page.goto("/database/login");
+ await page.getByLabel("Correo").fill(email!);await page.getByLabel("Contraseña").fill(password!);
+ await page.getByRole("button",{name:"Iniciar sesión"}).click();await expect(page).toHaveURL(/\/database$/);
+ await page.goto("/database/planning?month=2099-03");
+ for (const [sales,reason] of [["1000","Meta E2E inicial"],["1200","Meta E2E revisada"]]) {
+  await page.getByLabel("Meta de ventas MXN").fill(sales);
+  await page.getByLabel("Meta de utilidad MXN").fill("100");
+  await page.getByLabel("Meta de margen %").fill("10");
+  await page.getByLabel("Motivo del cambio").fill(reason);
+  await page.getByRole("button",{name:"Guardar metas del mes"}).click();
+  await expect(page.getByRole("status").filter({hasText:"Metas guardadas."})).toBeVisible();
+  await expect(page.getByText(reason,{exact:false})).toBeVisible();
+ }
+ await expect(page.getByText("Meta E2E inicial",{exact:false})).toBeVisible();
+ await expect(page.getByRole("row").filter({hasText:"Ventas netas"})).toContainText("1,200.00");
 });
