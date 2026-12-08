@@ -534,3 +534,8 @@ Head funcional probado: `fc9e246cecd4a3cbb602ac9a036d6f76a252170c`.
 - La validación usó exclusivamente Supabase local efímero y datos ficticios. No se conectaron datos reales ni una instancia hospedada.
 
 El PR #1 continúa abierto y en borrador; no se fusionó ni desplegó. Fase 5.3.3 no iniciada. El dictamen de cierre sigue pendiente.
+
+
+## Fase 5.3.3 — primer incremento comercial (2026-12-07)
+
+Base 4d3e441227b32a47ec49c0cf7136fbce0fe528e2. Migración aditiva 020: analítica por eventos efectivos, filtros, series y rankings administrativos; ruta /database/analytics separada de DEMO. Diccionario inicial en docs/ANALYTICS_533.md. Pruebas de periodos y prueba SQL transaccional de 1001 ventas, devolución parcial seguida de cancelación, conciliación y denegación por rol. CI pendiente; no se ejecutaron pruebas locales: sin DNS GitHub, Docker ni PostgreSQL. Sin cambios de dependencias ni migraciones anteriores. Resto de 5.3.3 pendiente; no iniciar 5.3.4 ni fusionar/desplegar.

@@ -1,0 +1,52 @@
+import {requireDatabaseIdentity} from "@/lib/supabase/identity";
+import {commercialSchema,previousPeriod,changePercent} from "@/lib/finance/commercial";
+import {formatMx} from "@/lib/finance/database-report";
+import {CommercialChart} from "./CommercialChart";
+import Link from "next/link";
+export const dynamic="force-dynamic";
+type Params=Promise<Record<string,string|string[]|undefined>>;
+export default async function CommercialPage({searchParams}:{searchParams:Params}){
+ const identity=await requireDatabaseIdentity();
+ if(identity.role==="seller")return <p role="alert">No tienes permiso para consultar analítica comercial.</p>;
+ const params=await searchParams;
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
+ const param=(key:string)=>typeof params[key]==="string"?params[key] as string:"";
+ const from=param("from")||today.slice(0,7)+"-01",to=param("to")||today,grain=param("grain")||"day";
+ const previous=previousPeriod(from,to);
+ const filters={p_grain:grain,p_sku:param("sku")||null,p_kind:param("kind")||null,p_payment:param("payment")||null};
+ const valid=previous!==null&&to<=today;
+ const result=valid?await identity.supabase.rpc("rpc_commercial_analytics",{p_from:from,p_to:to,...filters}):null;
+ const parsed=commercialSchema.safeParse(result?.data);
+ const prior=valid&&previous&&parsed.success?await identity.supabase.rpc("rpc_commercial_analytics",{p_from:previous.from,p_to:previous.to,...filters}):null;
+ const priorParsed=commercialSchema.safeParse(prior?.data);
+ const inputClass="mt-1 block w-full rounded-lg border bg-white p-2";
+ const choices=[["grain","Agrupación",[["hour","Hora"],["day","Día"],["week","Semana"],["month","Mes"],["year","Año"]]],["kind","Tipo",[["","Todos"],["merchandise","Mercancía"],["service","Servicios"]]],["payment","Pago",[["","Todos"],["cash","Efectivo"],["card","Tarjeta"],["transfer","Transferencia"]]]] as const;
+ const money=(value:string|null)=>value===null?"No disponible":formatMx(value);
+ return <div className="space-y-6">
+ <header><p className="text-sm font-semibold text-[#247A57]">Supabase de pruebas · MXN · America/Mexico_City</p><h1 className="font-display text-3xl font-bold text-[#142B24]">Analítica comercial</h1><p className="mt-2 text-sm">Ventas y reversas por fecha efectiva. Nombre y categoría del producto corresponden al catálogo actual, no a snapshots históricos.</p><Link className="underline" href="/database/reports">Ver estado de resultados administrativo</Link></header>
+ <form method="get" className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-3 print:hidden">
+ <label>Desde<input type="date" name="from" defaultValue={from} max={today} required className={inputClass}/></label>
+ <label>Hasta<input type="date" name="to" defaultValue={to} max={today} required className={inputClass}/></label>
+ {choices.map(([key,label,options])=><label key={key}>{label}<select name={key} defaultValue={key==="grain"?grain:param(key)} className={inputClass}>{options.map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>)}
+ <label>SKU exacto<input name="sku" defaultValue={param("sku")} maxLength={160} className={inputClass}/></label>
+ <button className="rounded-lg bg-[#247A57] px-5 py-2 font-semibold text-white">Aplicar filtros</button><Link href="/database/analytics" className="self-center underline">Limpiar filtros</Link>
+ <p className="text-xs sm:col-span-3">Hora: hasta 31 días. Día: hasta 367 días. Semana, mes y año: hasta 10 años. Comparación con el intervalo anterior de igual duración.</p>
+ </form>
+ {!parsed.success||result?.error?<p role="alert" className="rounded-xl border p-4">No fue posible consultar la analítica. Verifica fechas y filtros. No se utilizaron datos DEMO.</p>:(()=>{
+ const r=parsed.data;
+ const change=priorParsed.success?changePercent(r.net_sales,priorParsed.data.net_sales):null;
+ const cards=[["Ventas brutas",money(r.gross_sales)],["Ventas netas",money(r.net_sales)],["Mercancía neta",money(r.merchandise)],["Servicios netos",money(r.services)],["Cancelaciones",money(r.cancellations)],["Devoluciones",money(r.refunds)],["Descuentos",money(r.discounts)],["Ventas registradas",String(r.transactions)],["Ticket promedio neto",money(r.average_ticket)],["Costo directo",money(r.cost)],["Utilidad bruta",money(r.gross_profit)],["Variación frente al periodo anterior",change===null?"No disponible":change+"%"]];
+ const rankings=[["Top 20 por ingresos",r.top_revenue],["Top 20 por unidades",r.top_units],["Top 20 por utilidad",r.top_profit],["Menores unidades netas con movimiento",r.least_units]] as const;
+ return <>
+ <p className="text-sm">Periodo: {r.from_date} a {r.to_date}{priorParsed.success?" · Comparación: "+priorParsed.data.from_date+" a "+priorParsed.data.to_date:" · Comparación no disponible"}</p>
+ <section aria-label="Indicadores comerciales" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([label,value])=><article key={label} className="rounded-xl border bg-white p-4"><h2 className="text-sm">{label}</h2><p className="text-2xl font-bold tabular-nums">{value}</p></article>)}</section>
+ {r.unknown_cost_events>0&&<p role="status">Hay eventos de servicios con costo desconocido. Costo y utilidad global no disponibles.</p>}
+ <section className="rounded-xl border bg-white p-4"><h2 className="font-bold">Evolución de ventas</h2>{r.series.length?<CommercialChart series={r.series}/>:<p>Sin operaciones en el periodo.</p>}
+ <details><summary>Tabla de la serie temporal</summary><table className="w-full text-sm"><thead><tr><th scope="col">Intervalo</th><th scope="col">Brutas</th><th scope="col">Netas</th></tr></thead><tbody>{r.series.map(s=><tr key={s.bucket}><td>{s.bucket}</td><td>{money(s.gross)}</td><td>{money(s.net)}</td></tr>)}</tbody></table></details></section>
+ <div className="grid gap-4 lg:grid-cols-2">{rankings.map(([label,rows])=><section key={label} className="overflow-x-auto rounded-xl border bg-white p-4"><h2 className="font-bold">{label}</h2><table className="mt-2 w-full text-left text-sm"><thead><tr><th scope="col">SKU / Producto</th><th scope="col">Unidades</th><th scope="col">Ingreso</th><th scope="col">Utilidad</th></tr></thead><tbody>{rows.map(row=><tr key={row.product_id} className="border-t"><td className="py-2">{row.sku} · {row.label}</td><td>{row.units}</td><td>{money(row.revenue)}</td><td>{money(row.profit)}</td></tr>)}</tbody></table>{!rows.length&&<p>Sin mercancía con movimiento.</p>}</section>)}</div>
+ <div className="grid gap-4 lg:grid-cols-2">{[["Categoría",r.categories.map(x=>({name:x.category,revenue:x.revenue}))],["Pago",r.payments.map(x=>({name:x.payment_method,revenue:x.revenue}))]].map(([label,rows])=><section key={String(label)} className="rounded-xl border bg-white p-4"><h2 className="font-bold">{String(label)}</h2><table className="w-full text-sm"><tbody>{(rows as {name:string;revenue:string}[]).map(x=><tr key={x.name} className="border-t"><th scope="row" className="py-2 text-left font-normal">{x.name}</th><td className="text-right">{money(x.revenue)}</td></tr>)}</tbody></table></section>)}</div>
+ <p className="text-sm">Rankings de mercancía con eventos; no incluyen productos sin movimiento. El costo de servicios prestados no se revierte en reembolsos. La gráfica omite intervalos sin eventos. El filtro SKU no aplica a servicios.</p>
+ </>;
+ })()}
+ </div>;
+}

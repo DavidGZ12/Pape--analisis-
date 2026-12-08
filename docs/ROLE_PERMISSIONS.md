@@ -77,3 +77,8 @@ La migración 015 añade una condición restrictiva de cuenta activa a las tabla
 ### Altas administrativas recuperables — migración 019
 
 La creación de cuentas corresponde exclusivamente al propietario. `user_admin_operations` conserva solicitud, responsable, correo, rol limitado a vendedor/administrador, usuario Auth asociado y etapa de reconciliación. Solo propietario puede consultar la tabla o ejecutar sus RPC; vendedor y administrador no pueden crear, elevar ni consultar operaciones de cuentas. La interfaz utiliza service role únicamente del lado servidor para Auth; nunca se entrega al navegador. Operaciones fallidas conservan un estado compensable para reintento y no se aceptan roles propietario desde el alta.
+
+
+## Fase 5.3.3 — analítica comercial inicial
+
+rpc_commercial_analytics y /database/analytics: lectura exclusiva de propietario y administrador activos. Vendedor, cuenta inactiva y anon no reciben costos ni agregados administrativos. Sin cambios de autorizaciones transaccionales. Validación CI pendiente.
