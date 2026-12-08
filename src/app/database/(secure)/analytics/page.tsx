@@ -3,6 +3,7 @@ import {commercialSchema,previousPeriod,changePercent} from "@/lib/finance/comme
 import {formatMx} from "@/lib/finance/database-report";
 import {CommercialChart} from "./CommercialChart";
 import Link from "next/link";
+import {toCsv} from "@/lib/demo/backup";
 export const dynamic="force-dynamic";
 type Params=Promise<Record<string,string|string[]|undefined>>;
 export default async function CommercialPage({searchParams}:{searchParams:Params}){
@@ -37,7 +38,28 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  const change=priorParsed.success?changePercent(r.net_sales,priorParsed.data.net_sales):null;
  const cards=[["Ventas brutas",money(r.gross_sales)],["Ventas netas",money(r.net_sales)],["Mercancía neta",money(r.merchandise)],["Servicios netos",money(r.services)],["Cancelaciones",money(r.cancellations)],["Devoluciones",money(r.refunds)],["Descuentos",money(r.discounts)],["Ventas registradas",String(r.transactions)],["Ticket promedio neto",money(r.average_ticket)],["Costo directo",money(r.cost)],["Utilidad bruta",money(r.gross_profit)],["Variación frente al periodo anterior",change===null?"No disponible":change+"%"]];
  const rankings=[["Top 20 por ingresos",r.top_revenue],["Top 20 por unidades",r.top_units],["Top 20 por utilidad",r.top_profit],["Menores unidades netas con movimiento",r.least_units]] as const;
+ const metadata={
+   desde:r.from_date,
+   hasta:r.to_date,
+   moneda:"MXN",
+   zona:"America/Mexico_City",
+   agrupacion:grain,
+   sku_filtrado:filters.p_sku??"",
+   tipo_filtrado:filters.p_kind??"",
+   pago_filtrado:filters.p_payment??"",
+ };
+ const csvLink=(rows:Record<string,unknown>[])=>"data:text/csv;charset=utf-8,"+encodeURIComponent("\uFEFF"+toCsv(rows));
+ const seriesRows=r.series.map(row=>({...metadata,intervalo:row.bucket,ventas_brutas:row.gross,ventas_netas:row.net}));
+ const rankingRows=rankings.flatMap(([ranking,rows])=>rows.map((row,index)=>({
+   ...metadata,ranking,posicion:index+1,sku:row.sku,producto:row.label,
+   unidades:row.units,ingreso_neto:row.revenue,utilidad:row.profit,
+ })));
  return <>
+ <div className="flex flex-wrap gap-4 print:hidden">
+ <a className="underline" href={csvLink(cards.map(([indicador,valor])=>({...metadata,indicador,valor})))} download="indicadores-comerciales.csv">Descargar indicadores CSV</a>
+ {seriesRows.length>0&&<a className="underline" href={csvLink(seriesRows)} download="serie-comercial.csv">Descargar serie CSV</a>}
+ {rankingRows.length>0&&<a className="underline" href={csvLink(rankingRows)} download="rankings-comerciales.csv">Descargar rankings CSV</a>}
+ </div>
  <p className="text-sm">Periodo: {r.from_date} a {r.to_date}{priorParsed.success?" · Comparación: "+priorParsed.data.from_date+" a "+priorParsed.data.to_date:" · Comparación no disponible"}</p>
  <section aria-label="Indicadores comerciales" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([label,value])=><article key={label} className="rounded-xl border bg-white p-4"><h2 className="text-sm">{label}</h2><p className="text-2xl font-bold tabular-nums">{value}</p></article>)}</section>
  {r.unknown_cost_events>0&&<p role="status">Hay eventos de servicios con costo desconocido. Costo y utilidad global no disponibles.</p>}
