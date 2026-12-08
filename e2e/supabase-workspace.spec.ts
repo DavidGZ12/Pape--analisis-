@@ -117,6 +117,11 @@ test("owner reviews database financial report, paginated history and printable i
  await expect(page.getByRole("heading",{name:"Reportes financieros"})).toBeVisible();
  await expect(page.getByText("Ventas netas",{exact:true})).toBeVisible();
  await expect(page.getByText(/Resultados reales del periodo consultado/)).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Ingresos netos por mercancía"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Ingresos netos por servicios"})).toBeVisible();
+ const lowStock=page.getByRole("article").filter({has:page.getByRole("heading",{name:"Stock bajo",exact:true})});
+ await expect(lowStock).toContainText(/Productos activos/);
+ await expect(lowStock).not.toContainText("No disponible");
  await page.goto("/database/expenses?category=CI%20Bulk%20Movements&q=REMOTE-FILTER-HIT-0305");
  const bulkRow=page.locator("tr").filter({hasText:"REMOTE-FILTER-HIT-0305"});await expect(bulkRow).toBeVisible();
  await expect(page.getByRole("navigation",{name:"Paginación de historial"})).toContainText("Mostrando 1–1 de 1");

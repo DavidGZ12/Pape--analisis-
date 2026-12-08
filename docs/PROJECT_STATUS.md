@@ -539,3 +539,8 @@ El PR #1 continúa abierto y en borrador; no se fusionó ni desplegó. Fase 5.3.
 ## Fase 5.3.3 — primer incremento comercial (2026-12-07)
 
 Base 4d3e441227b32a47ec49c0cf7136fbce0fe528e2. Migración aditiva 020: analítica por eventos efectivos, filtros, series y rankings administrativos; ruta /database/analytics separada de DEMO. Diccionario inicial en docs/ANALYTICS_533.md. Pruebas de periodos y prueba SQL transaccional de 1001 ventas, devolución parcial seguida de cancelación, conciliación y denegación por rol. CI pendiente; no se ejecutaron pruebas locales: sin DNS GitHub, Docker ni PostgreSQL. Sin cambios de dependencias ni migraciones anteriores. Resto de 5.3.3 pendiente; no iniciar 5.3.4 ni fusionar/desplegar.
+
+
+## Fase 5.3.3 — Dashboard ejecutivo
+
+Desde `2ceb1c6`, el dashboard financiero de Supabase incorpora ventas brutas, desglose de ingresos, ticket, stock bajo y productos sin movimiento. La migración aditiva 021 agrega conteos administrativos e índice de movimientos por producto y fecha. Stock bajo usa existencias actuales; sin movimiento cuenta productos activos con stock positivo y sin movimientos en el intervalo de Ciudad de México. La prueba Playwright existente comprueba la carga del panel y el conteo. Validación pendiente en el CI de este incremento.

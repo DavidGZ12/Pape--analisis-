@@ -82,3 +82,8 @@ La creación de cuentas corresponde exclusivamente al propietario. `user_admin_o
 ## Fase 5.3.3 — analítica comercial inicial
 
 rpc_commercial_analytics y /database/analytics: lectura exclusiva de propietario y administrador activos. Vendedor, cuenta inactiva y anon no reciben costos ni agregados administrativos. Sin cambios de autorizaciones transaccionales. Validación CI pendiente.
+
+
+### Dashboard ejecutivo
+
+`/database/reports` y `rpc_executive_inventory(date,date)` requieren propietario o administrador activo. La RPC devuelve conteos agregados de productos y no concede acceso adicional a tablas ni a costos.

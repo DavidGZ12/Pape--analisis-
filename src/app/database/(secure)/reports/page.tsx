@@ -1,5 +1,7 @@
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
-import { formatMx,formatPercent,parseFinancialSummary } from "@/lib/finance/database-report";
+import Decimal from "decimal.js";
+import Link from "next/link";
+import { parseIncomeBreakdown, formatMx,formatPercent,parseFinancialSummary } from "@/lib/finance/database-report";
 
 export const dynamic="force-dynamic";
 type SearchParams=Promise<{from?:string;to?:string}>;
@@ -9,12 +11,33 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
  const identity=await requireDatabaseIdentity();if(identity.role==="seller")return <div role="alert" className="rounded-xl border bg-white p-5">No tienes permiso para consultar reportes financieros.</div>;
  const params=await searchParams;const today=businessToday();const defaultFrom=today.slice(0,7)+"-01";
  const from=validDate(params.from,defaultFrom),to=validDate(params.to,today);
- const {data,error}=await identity.supabase.rpc("rpc_financial_summary",{p_from:from,p_to:to});
+ const range={p_from:from,p_to:to};
+ const [{data,error},income,inventory]=await Promise.all([
+   identity.supabase.rpc("rpc_financial_summary",range),
+   identity.supabase.rpc("rpc_income_breakdown",range),
+   identity.supabase.rpc("rpc_executive_inventory",range),
+ ]);
+ const breakdown=parseIncomeBreakdown(income.data);
+ const incomeTotal=(kind:"merchandise"|"service")=>income.error||!breakdown.success?"No disponible":
+   formatMx(breakdown.data.reduce((sum,row)=>row.income_type===kind?sum.plus(row.net_amount):sum,new Decimal(0)).toFixed(2));
+ const inventoryCount=(key:"low_stock"|"without_movement")=>{
+   const value=inventory.data?.[key];
+   return !inventory.error&&typeof value==="number"&&Number.isSafeInteger(value)&&value>=0
+     ?new Intl.NumberFormat("es-MX").format(value):"No disponible";
+ };
  if(error)return <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-900">No fue posible calcular el reporte en Supabase. No se mostraron datos demo.</div>;
  const parsed=parseFinancialSummary(data);
  if(!parsed.success)return <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-900">La respuesta del reporte no cumple el formato financiero esperado.</div>;
  const r=parsed.data;
  const cards=[
+  ["Ventas brutas",formatMx(r.gross_sales),"Importe registrado después de descuentos, antes de reversas"],
+  ["Ingresos netos por mercancía",incomeTotal("merchandise"),"Ventas de mercancía menos devoluciones y cancelaciones efectivas"],
+  ["Ingresos netos por servicios",incomeTotal("service"),"Ventas de servicios menos devoluciones y cancelaciones efectivas"],
+  ["Otros ingresos",formatMx(r.other_income),"Suma de otros ingresos efectivos en el libro financiero"],
+  ["Ventas registradas",new Intl.NumberFormat("es-MX").format(r.transactions),"Conteo de tickets POS registrados en el periodo"],
+  ["Ticket promedio",r.transactions===0?"No disponible":formatMx(r.average_ticket),"Ventas netas divididas entre tickets registrados"],
+  ["Stock bajo",inventoryCount("low_stock"),"Productos activos con existencia actual igual o menor al mínimo"],
+  ["Productos sin movimiento",inventoryCount("without_movement"),"Productos activos con existencia actual positiva y sin movimientos de inventario en el periodo"],
   ["Ventas netas",formatMx(r.net_sales),"Ventas POS menos cancelaciones y devoluciones efectivas"],
   ["Costo de mercancía vendida",r.cost_of_goods_sold===null?"No disponible":formatMx(r.cost_of_goods_sold),"Costo histórico congelado al cobrar; retornos de mercancía ajustan en fecha efectiva"],
   ["Utilidad bruta",r.gross_profit===null?"No disponible":formatMx(r.gross_profit),r.gross_margin_percent===null?"Margen no calculable":`Margen bruto ${formatPercent(r.gross_margin_percent)}`],
@@ -29,7 +52,8 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
   ["Utilidad potencial actual",formatMx(r.inventory_potential_profit_current),"Estimación; no es utilidad realizada"]
  ];
  return <div className="space-y-6">
-  <header><p className="text-sm font-semibold text-[#247A57]">Agregación de Supabase · zona horaria America/Mexico_City</p><h1 className="font-display text-3xl font-bold text-[#142B24]">Reportes financieros</h1><p className="mt-2 max-w-3xl text-sm text-gray-600">Resultados reales del periodo consultado. Inventario actual y venta potencial son una fotografía al momento de consulta; no representan datos históricos ni ventas realizadas.</p></header>
+  <header><p className="text-sm font-semibold text-[#247A57]">Dashboard ejecutivo · Supabase de pruebas · MXN</p><h1 className="font-display text-3xl font-bold text-[#142B24]">Reportes financieros</h1><p className="mt-2 max-w-3xl text-sm text-gray-600">Resultados reales del periodo consultado. Inventario actual y venta potencial son una fotografía al momento de consulta; no representan datos históricos ni ventas realizadas.</p></header>
+  <Link className="underline print:hidden" href={{pathname:"/database/analytics",query:{from,to}}}>Explorar ventas y rankings del periodo</Link>
   <form method="get" className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end print:hidden">
    <label className="text-sm">Desde<input aria-label="Desde" type="date" name="from" defaultValue={from} max={today} required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
    <label className="text-sm">Hasta<input aria-label="Hasta" type="date" name="to" defaultValue={to} max={today} required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
