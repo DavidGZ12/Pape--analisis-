@@ -93,3 +93,5 @@ rpc_commercial_analytics y /database/analytics: lectura exclusiva de propietario
 La RPC `rpc_inventory_intelligence_v2` requiere propietario o administrador activo, igual que la vista de inteligencia de inventario. Sus importes históricos se mantienen en el ámbito administrativo.
 
 Metas mensuales: propietario y administrador activos consultan revisiones por RLS y registran cambios mediante `rpc_save_monthly_goal`. El actor se deriva de `auth.uid()`. Vendedor e inactivos carecen de lectura y de escritura. El acceso autenticado directo a la tabla es solo lectura.
+
+Las descargas de planeación requieren propietario o administrador activo. Para metas se aplica además RLS en la tabla de revisiones.

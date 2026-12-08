@@ -82,6 +82,7 @@ test("owner, administrator and seller routes and cost isolation @supabase",async
   if(account.role==="seller"){
    await page.goto("/database/expenses");await expect(page).toHaveURL(/\/database\/sales$/);
    await page.goto("/database/catalog");await expect(page.getByText(/Costo promedio|Costo unitario/)).toHaveCount(0);
+   expect((await page.request.get("/database/planning/export?kind=goals&month=2099-03")).status()).toBe(403);
    await page.goto("/database/reports");await expect(page.getByText("No tienes permiso para consultar reportes financieros.")).toBeVisible();await expect(page.getByText("Ventas netas",{exact:true})).toHaveCount(0);
    const token=await page.evaluate(()=>{const cookies=document.cookie.split(";").map(x=>x.trim()).filter(x=>x.includes("auth-token"));if(!cookies.length)return "";const groups=new Map<string,string[]>();for(const item of cookies){const i=item.indexOf("=");const name=item.slice(0,i),value=item.slice(i+1),base=name.replace(/\.\d+$/,"");groups.set(base,[...(groups.get(base)||[]),value])}for(const chunks of groups.values()){try{const joined=chunks.join("");const decoded=joined.startsWith("base64-")?atob(joined.slice(7)):decodeURIComponent(joined);const session=JSON.parse(decoded);if(session.access_token)return session.access_token}catch{}}return ""});
    const response=await page.request.get(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/service_cost_settings?select=service_id,unit_cost",{headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,Authorization:"Bearer "+token}});
@@ -212,4 +213,11 @@ test("owner saves successive monthly goals and sees the audit trail @supabase",a
  }
  await expect(page.getByText("Meta E2E inicial",{exact:false})).toBeVisible();
  await expect(page.getByRole("row").filter({hasText:"Ventas netas"})).toContainText("1,200.00");
+ const response=await page.request.get("/database/planning/export?kind=goals&month=2099-03");
+ expect(response.status()).toBe(200);
+ expect(response.headers()["content-disposition"]).toContain("metas-2099-03.csv");
+ const csv=await response.text();
+ expect(csv).toContain("1200");
+ expect(csv).toContain("Meta E2E inicial");
+ expect(csv).toContain("Meta E2E revisada");
 });

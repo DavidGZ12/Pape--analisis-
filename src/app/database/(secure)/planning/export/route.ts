@@ -12,6 +12,8 @@ const headers={
 export async function GET(request:NextRequest) {
   const identity=await requireDatabaseIdentity();
   if(identity.role==="seller")return new Response("Consulta reservada a administración.",{status:403});
+  const active=await identity.supabase.rpc("is_active_business_account");
+  if(active.error||active.data!==true)return new Response("Cuenta no habilitada.",{status:403});
   const params=request.nextUrl.searchParams;
   const month=params.get("month")??"";
   if(!monthPattern.test(month))return new Response("Mes inválido.",{status:400});
@@ -39,7 +41,7 @@ export async function GET(request:NextRequest) {
     async pull(controller){
       try {
         if(!first) {
-          const cursor=batch.at(-1)?.id;
+          const cursor=batch[batch.length-1].id;
           const next=await identity.supabase.from("monthly_goal_history")
             .select("id,sales_goal,profit_goal,margin_goal,reason,recorded_by,recorded_at")
             .eq("month",month+"-01").lt("id",cursor).order("id",{ascending:false}).limit(500);

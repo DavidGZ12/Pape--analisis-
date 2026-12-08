@@ -556,3 +556,22 @@ El dashboard incluye reglas iniciales de Leon Bauer Insights para caídas de ven
 La migración 024 amplía el ABC a unidades netas, ingresos netos y utilidad histórica. La gráfica ECharts usa acumulados globales y los productos de la página visible. Se amplió el escenario PostgreSQL de 1,001 ventas para comprobar los tres criterios. Evidencia pendiente para este incremento.
 
 Metas mensuales persistidas con revisiones inmutables para ventas, utilidad y margen. La planeación muestra metas y resultados reales a la fecha de consulta. Se agregaron comprobaciones SQL de revisiones, actor y permisos. CI pendiente para el head de esta entrega.
+
+### Estado por sección de la autorización 5.3.3
+
+| Sección | Evidencia disponible y pendientes |
+|---|---|
+| 1. Condiciones iniciales | Cadena aditiva hasta 025. Aplicación y CI de Supabase local separados de DEMO. |
+| 2. Dashboard ejecutivo | Indicadores financieros e inventario disponibles. Falta conciliación integral por cada dimensión. |
+| 3. Filtros globales | Rango y filtros comerciales disponibles. Pendientes preajustes y alcance uniforme. |
+| 4. Análisis de ventas | Series y rankings por producto disponibles. Pendientes acumulados y ranking por vendedor. |
+| 5. Inventario | ABC de tres criterios, Pareto y cobertura disponibles. Pendientes reconstrucción verificable de rotación, historial y reposición por plazo. |
+| 6. Análisis financiero | Resumen, comparaciones iniciales y rentabilidad por SKU. Pendientes servicios, categoría, gastos y flujo por método. |
+| 7. Planeación | Metas auditadas, seguimiento y punto de equilibrio disponibles. Pendientes factores configurables, cambios de precio/costo y recuperación. |
+| 8. Insights | Reglas iniciales sobre ventas, gastos, utilidad y servicios. Pendientes reglas de inventario, caja, proveedores y metas. |
+| 9. Exportaciones | CSV comerciales, resumen financiero, metas y proyecciones. Pendientes demás módulos. |
+| 10. Diseño | Pareto ECharts y tabla. Pendiente revisión visual integral. |
+| 11. Rendimiento y seguridad | RPC administrativas y RLS para metas. Pendientes EXPLAIN y pruebas de carga y cuenta inactiva de toda la fase. |
+| 12. Pruebas | Verificaciones nuevas de 1,001 ventas, ABC, persistencia y exportación. Pendiente matriz integral, incluida concurrencia de reversas. |
+| 13. Entregables | Código y documentación de este incremento. Evidencia final pendiente hasta completar CI y el alcance restante. |
+| 14. Restricciones | PR en rama de trabajo. La fase 5.3.4 queda fuera de este incremento. |
