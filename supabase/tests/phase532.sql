@@ -40,13 +40,13 @@ begin
   if (select stock from public.products where id='30000000-0000-0000-0000-000000000001') is distinct from v_stock then raise exception 'Service refund changed merchandise inventory'; end if;
   if (select close_snapshot from public.cash_sessions where id=v_first_cash) is distinct from v_snapshot then raise exception 'Post-close service refund changed historical snapshot'; end if;
 
-  perform public.rpc_record_financial_entry_v2('capital_contribution','Aportación del propietario','Aportación ficticia',2000,'cash',current_date,'PH532-CAP','','40000000-0000-0000-0000-000000000048');
-  v_expense:=public.rpc_record_financial_entry_v2('operating_expense','Electricidad','Gasto prueba',20,'cash',current_date,'PH532-EXP','','40000000-0000-0000-0000-000000000049');
-  perform public.rpc_record_financial_entry_v2('owner_withdrawal','Retiro personal','Retiro prueba',100,'cash',current_date,'PH532-WD','','40000000-0000-0000-0000-000000000050');
-  perform public.rpc_record_financial_entry_v2('equipment_investment','Impresoras','Inversión prueba',300,'cash',current_date,'PH532-EQ','','40000000-0000-0000-0000-000000000051');
+  perform public.rpc_record_financial_entry_v2('capital_contribution','Aportación del propietario','Aportación ficticia',2000,'cash',(now() at time zone 'America/Mexico_City')::date,'PH532-CAP','','40000000-0000-0000-0000-000000000048');
+  v_expense:=public.rpc_record_financial_entry_v2('operating_expense','Electricidad','Gasto prueba',20,'cash',(now() at time zone 'America/Mexico_City')::date,'PH532-EXP','','40000000-0000-0000-0000-000000000049');
+  perform public.rpc_record_financial_entry_v2('owner_withdrawal','Retiro personal','Retiro prueba',100,'cash',(now() at time zone 'America/Mexico_City')::date,'PH532-WD','','40000000-0000-0000-0000-000000000050');
+  perform public.rpc_record_financial_entry_v2('equipment_investment','Impresoras','Inversión prueba',300,'cash',(now() at time zone 'America/Mexico_City')::date,'PH532-EQ','','40000000-0000-0000-0000-000000000051');
   if (select count(*) from public.financial_entries where kind='operating_expense' and description='Gasto prueba')<>1 then raise exception 'Financial movement duplicated'; end if;
   if (select count(*) from public.financial_entries where description in ('Aportación ficticia','Retiro prueba','Inversión prueba') and kind='operating_expense')<>0 then raise exception 'Capital or equipment incorrectly classified as operating expense'; end if;
-  v_corrected:=public.rpc_correct_financial_entry(v_expense,15,'Electricidad','Gasto corregido',current_date,'Corrección de importe','40000000-0000-0000-0000-000000000052');
+  v_corrected:=public.rpc_correct_financial_entry(v_expense,15,'Electricidad','Gasto corregido',(now() at time zone 'America/Mexico_City')::date,'Corrección de importe','40000000-0000-0000-0000-000000000052');
   if (select amount from public.financial_entries where id=v_expense)<>20 then raise exception 'Original financial entry was mutated'; end if;
   if (select amount from public.financial_entries_effective where id=v_expense)<>15 then raise exception 'Effective financial projection missed correction'; end if;
   if (select count(*) from public.financial_entry_corrections where original_entry_id=v_expense)<>1 then raise exception 'Correction audit missing'; end if;
@@ -65,7 +65,7 @@ begin
  select count(*) into v_costs from public.service_cost_settings;
  if v_costs<>0 then raise exception 'Seller can read direct service costs'; end if;
  begin
-  perform public.rpc_record_financial_entry_v2('operating_expense','Otros','No autorizado',1,'cash',current_date,'','','40000000-0000-0000-0000-000000000053');
+  perform public.rpc_record_financial_entry_v2('operating_expense','Otros','No autorizado',1,'cash',(now() at time zone 'America/Mexico_City')::date,'','','40000000-0000-0000-0000-000000000053');
  exception when others then denied:=true;
  end;
  if not denied then raise exception 'Seller registered a financial entry'; end if;
