@@ -54,6 +54,7 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
  return <div className="space-y-6">
   <header><p className="text-sm font-semibold text-[#247A57]">Dashboard ejecutivo · Supabase de pruebas · MXN</p><h1 className="font-display text-3xl font-bold text-[#142B24]">Reportes financieros</h1><p className="mt-2 max-w-3xl text-sm text-gray-600">Resultados reales del periodo consultado. Inventario actual y venta potencial son una fotografía al momento de consulta; no representan datos históricos ni ventas realizadas.</p></header>
   <Link className="underline print:hidden" href={{pathname:"/database/analytics",query:{from,to}}}>Explorar ventas y rankings del periodo</Link>
+  <p><Link className="underline print:hidden" href="/database/planning">Abrir planeación financiera</Link></p>
   <form method="get" className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end print:hidden">
    <label className="text-sm">Desde<input aria-label="Desde" type="date" name="from" defaultValue={from} max={today} required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
    <label className="text-sm">Hasta<input aria-label="Hasta" type="date" name="to" defaultValue={to} max={today} required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
