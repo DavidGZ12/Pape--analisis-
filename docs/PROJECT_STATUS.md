@@ -548,3 +548,5 @@ Desde `2ceb1c6`, el dashboard financiero de Supabase incorpora ventas brutas, de
 Se incorporaron los filtros comerciales v2 (022), CSV numérico protegido y una primera vista de inteligencia de inventario (023). Se agregaron una prueba unitaria del escape CSV y comprobaciones Playwright de descarga y carga del inventario. CI pendiente para estos cambios. Continúan pendientes los criterios de inventario restantes, análisis y planeación financiera, Insights, exportaciones restantes y validación integral.
 
 Planeación financiera disponible para administración. Calcula tres escenarios mensuales con supuestos ingresados, margen de contribución, ventas de equilibrio y ventas para llegar a la meta. Las fórmulas usan Decimal.js. La recuperación de inversión y metas persistidas siguen pendientes.
+
+El dashboard incluye reglas iniciales de Leon Bauer Insights para caídas de ventas y utilidad, alzas de gastos y costos de servicios desconocidos. El resumen financiero se descarga en CSV con importes numéricos y campos vacíos cuando falta costo. Quedan pendientes las demás reglas y exportaciones por módulo.

@@ -1,6 +1,7 @@
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 import Decimal from "decimal.js";
 import Link from "next/link";
+import {analyticsCsv} from "@/lib/finance/analytics-csv";
 import { changePercent, previousPeriod } from "@/lib/finance/commercial";
 import { parseIncomeBreakdown, formatMx,formatPercent,parseFinancialSummary } from "@/lib/finance/database-report";
 
@@ -57,6 +58,15 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
       rule:"Conteo de partidas de servicios con costo desconocido. Umbral: al menos una.", action:"Configura los costos directos de ventas futuras."},
    ]:[]),
  ];
+ const exportRows=[
+   ["Ventas brutas",r.gross_sales],["Ventas netas",r.net_sales],
+   ["Costo de ventas",r.cost_of_goods_sold],["Utilidad bruta",r.gross_profit],
+   ["Otros ingresos",r.other_income],["Gastos operativos",r.operating_expenses],
+   ["Utilidad administrativa",r.net_administrative_profit],["Flujo monetario neto",r.net_cash_flow],
+   ["Compras de mercancía",r.inventory_purchases],["Inversión en equipo",r.equipment_investment],
+   ["Aportaciones",r.capital_contributions],["Retiros",r.owner_withdrawals],
+ ].map(([indicador,importe])=>({desde:r.from_date,hasta:r.to_date,moneda:"MXN",indicador,importe}));
+ const downloadUrl="data:text/csv;charset=utf-8,"+encodeURIComponent("\uFEFF"+analyticsCsv(exportRows,["importe"]));
  const cards=[
   ["Ventas brutas",formatMx(r.gross_sales),"Importe registrado después de descuentos, antes de reversas"],
   ["Ingresos netos por mercancía",incomeTotal("merchandise"),"Ventas de mercancía menos devoluciones y cancelaciones efectivas"],
@@ -82,7 +92,10 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
  return <div className="space-y-6">
   <header><p className="text-sm font-semibold text-[#247A57]">Dashboard ejecutivo · Supabase de pruebas · MXN</p><h1 className="font-display text-3xl font-bold text-[#142B24]">Reportes financieros</h1><p className="mt-2 max-w-3xl text-sm text-gray-600">Resultados reales del periodo consultado. Inventario actual y venta potencial son una fotografía al momento de consulta; no representan datos históricos ni ventas realizadas.</p></header>
   <Link className="underline print:hidden" href={{pathname:"/database/analytics",query:{from,to}}}>Explorar ventas y rankings del periodo</Link>
-  <p><Link className="underline print:hidden" href="/database/planning">Abrir planeación financiera</Link></p>
+  <div className="flex flex-wrap gap-4 print:hidden">
+   <Link className="underline" href="/database/planning">Abrir planeación financiera</Link>
+   <a className="underline" href={downloadUrl} download="resumen-financiero.csv">Descargar resumen financiero CSV</a>
+  </div>
   <form method="get" className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end print:hidden">
    <label className="text-sm">Desde<input aria-label="Desde" type="date" name="from" defaultValue={from} max={today} required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
    <label className="text-sm">Hasta<input aria-label="Hasta" type="date" name="to" defaultValue={to} max={today} required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
