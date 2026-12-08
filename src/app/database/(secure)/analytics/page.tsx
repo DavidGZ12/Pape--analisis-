@@ -18,9 +18,9 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  p_category:param("category")||null,p_supplier:param("supplier")||null,
  p_seller:param("seller")||null,p_product:param("product")||null,p_status:param("status")||null};
  const valid=previous!==null&&to<=today;
- const result=valid?await identity.supabase.rpc("rpc_commercial_analytics_v2",{p_from:from,p_to:to,...filters}):null;
+ const result=valid?await identity.supabase.rpc("rpc_commercial_analytics_v3",{p_from:from,p_to:to,...filters}):null;
  const parsed=commercialSchema.safeParse(result?.data);
- const prior=valid&&previous&&parsed.success?await identity.supabase.rpc("rpc_commercial_analytics_v2",{p_from:previous.from,p_to:previous.to,...filters}):null;
+ const prior=valid&&previous&&parsed.success?await identity.supabase.rpc("rpc_commercial_analytics_v3",{p_from:previous.from,p_to:previous.to,...filters}):null;
  const priorParsed=commercialSchema.safeParse(prior?.data);
  const options=await Promise.all([
    identity.supabase.from("products").select("id,sku,name").order("name").order("id"),
@@ -66,7 +66,7 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
    vendedor_filtrado:filters.p_seller??"",producto_filtrado:filters.p_product??"",estado_filtrado:filters.p_status??"",
  };
  const csvLink=(rows:Record<string,string|number|null>[],numericColumns:readonly string[]=[])=>"data:text/csv;charset=utf-8,"+encodeURIComponent("\uFEFF"+analyticsCsv(rows,numericColumns));
- const seriesRows=r.series.map(row=>({...metadata,intervalo:row.bucket,ventas_brutas:row.gross,ventas_netas:row.net}));
+ const seriesRows=r.series.map(row=>({...metadata,intervalo:row.bucket,ventas_brutas:row.gross,ventas_netas:row.net,netas_acumuladas:row.cumulative??null}));
  const rankingRows=rankings.flatMap(([ranking,rows])=>rows.map((row,index)=>({
    ...metadata,ranking,posicion:index+1,sku:row.sku,producto:row.label,
    unidades:row.units,ingreso_neto:row.revenue,utilidad:row.profit,
@@ -74,16 +74,26 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  return <>
  <div className="flex flex-wrap gap-4 print:hidden">
  <a className="underline" href={csvLink(cards.map(([indicador,valor])=>({...metadata,indicador,valor})))} download="indicadores-comerciales.csv">Descargar indicadores CSV</a>
- {seriesRows.length>0&&<a className="underline" href={csvLink(seriesRows,["ventas_brutas","ventas_netas"])} download="serie-comercial.csv">Descargar serie CSV</a>}
+ {seriesRows.length>0&&<a className="underline" href={csvLink(seriesRows,["ventas_brutas","ventas_netas","netas_acumuladas"])} download="serie-comercial.csv">Descargar serie CSV</a>}
  {rankingRows.length>0&&<a className="underline" href={csvLink(rankingRows,["posicion","unidades","ingreso_neto","utilidad"])} download="rankings-comerciales.csv">Descargar rankings CSV</a>}
  </div>
  <p className="text-sm">Periodo: {r.from_date} a {r.to_date}{priorParsed.success?" · Comparación: "+priorParsed.data.from_date+" a "+priorParsed.data.to_date:" · Comparación no disponible"}</p>
  <section aria-label="Indicadores comerciales" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([label,value])=><article key={label} className="rounded-xl border bg-white p-4"><h2 className="text-sm">{label}</h2><p className="text-2xl font-bold tabular-nums">{value}</p></article>)}</section>
  {r.unknown_cost_events>0&&<p role="status">Hay eventos de servicios con costo desconocido. Costo y utilidad global no disponibles.</p>}
  <section className="rounded-xl border bg-white p-4"><h2 className="font-bold">Evolución de ventas</h2>{r.series.length?<CommercialChart series={r.series}/>:<p>Sin operaciones en el periodo.</p>}
- <details><summary>Tabla de la serie temporal</summary><table className="w-full text-sm"><thead><tr><th scope="col">Intervalo</th><th scope="col">Brutas</th><th scope="col">Netas</th></tr></thead><tbody>{r.series.map(s=><tr key={s.bucket}><td>{s.bucket}</td><td>{money(s.gross)}</td><td>{money(s.net)}</td></tr>)}</tbody></table></details></section>
+ <details><summary>Tabla de la serie temporal</summary><table className="w-full text-sm"><thead><tr><th scope="col">Intervalo</th><th scope="col">Brutas</th><th scope="col">Netas</th><th scope="col">Netas acumuladas</th></tr></thead><tbody>{r.series.map(s=><tr key={s.bucket}><td>{s.bucket}</td><td>{money(s.gross)}</td><td>{money(s.net)}</td><td>{money(s.cumulative??null)}</td></tr>)}</tbody></table></details></section>
  <div className="grid gap-4 lg:grid-cols-2">{rankings.map(([label,rows])=><section key={label} className="overflow-x-auto rounded-xl border bg-white p-4"><h2 className="font-bold">{label}</h2><table className="mt-2 w-full text-left text-sm"><thead><tr><th scope="col">SKU / Producto</th><th scope="col">Unidades</th><th scope="col">Ingreso</th><th scope="col">Utilidad</th></tr></thead><tbody>{rows.map(row=><tr key={row.product_id} className="border-t"><td className="py-2">{row.sku} · {row.label}</td><td>{row.units}</td><td>{money(row.revenue)}</td><td>{money(row.profit)}</td></tr>)}</tbody></table>{!rows.length&&<p>Sin mercancía con movimiento.</p>}</section>)}</div>
  <div className="grid gap-4 lg:grid-cols-2">{[["Categoría",r.categories.map(x=>({name:x.category,revenue:x.revenue}))],["Pago",r.payments.map(x=>({name:x.payment_method,revenue:x.revenue}))]].map(([label,rows])=><section key={String(label)} className="rounded-xl border bg-white p-4"><h2 className="font-bold">{String(label)}</h2><table className="w-full text-sm"><tbody>{(rows as {name:string;revenue:string}[]).map(x=><tr key={x.name} className="border-t"><th scope="row" className="py-2 text-left font-normal">{x.name}</th><td className="text-right">{money(x.revenue)}</td></tr>)}</tbody></table></section>)}</div>
+ <section className="overflow-x-auto rounded-xl border bg-white p-4">
+ <h2 className="font-bold">Rentabilidad bruta por categoría</h2>
+ <table className="w-full text-left text-sm"><thead><tr>{["Categoría","Ingreso neto","Utilidad bruta","Margen"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+ <tbody>{r.categories.map(row=><tr key={row.category} className="border-t"><th scope="row">{row.category}</th><td>{money(row.revenue)}</td><td>{money(row.profit??null)}</td><td>{row.margin==null?"No disponible":row.margin+"%"}</td></tr>)}</tbody></table>
+ </section>
+ <section className="overflow-x-auto rounded-xl border bg-white p-4">
+ <h2 className="font-bold">Top 20 vendedores por ingresos netos</h2><p className="text-sm">Reversas atribuidas a quien registró el ticket original.</p>
+ <table className="w-full text-left text-sm"><thead><tr><th scope="col">Vendedor</th><th scope="col">Tickets registrados</th><th scope="col">Ingresos netos</th></tr></thead>
+ <tbody>{r.sellers.map(row=><tr key={row.id} className="border-t"><th scope="row">{row.label}</th><td>{row.transactions}</td><td>{money(row.revenue)}</td></tr>)}</tbody></table>
+ </section>
  <p className="text-sm">Rankings de mercancía con eventos; no incluyen productos sin movimiento. El costo de servicios prestados no se revierte en reembolsos. La gráfica omite intervalos sin eventos. Los filtros de SKU, producto, categoría y proveedor aplican al catálogo actual de mercancías. El estado es el actual del ticket y las reversas conservan su fecha efectiva.</p>
  </>;
  })()}

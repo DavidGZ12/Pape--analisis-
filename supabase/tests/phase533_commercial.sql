@@ -56,6 +56,13 @@ begin
     or inventory_row->>'abc' is distinct from 'A' then
    raise exception 'Inventory analytics expected 100 in stock, 1001 gross exits, coverage 0.10 and class A: %',inventory_row;
  end if;
+ r:=public.rpc_commercial_analytics_v3(d,d,'day','CI-ANALYTICS-1001','merchandise','transfer');
+ if (r->'series'->0->>'cumulative')::numeric is distinct from 15000::numeric
+    or (r->'categories'->0->>'profit')::numeric is distinct from 5000::numeric
+    or (r->'sellers'->0->>'revenue')::numeric is distinct from 15000::numeric
+    or r->'sellers'->0->>'id' is distinct from auth.uid()::text then
+   raise exception 'Cumulative, category or seller totals failed reconciliation: %',r;
+ end if;
  foreach criterion in array array['units','revenue','profit'] loop
    expected:=case criterion when 'units' then 1000 when 'revenue' then 15000 else 5000 end;
    select entry into inventory_row

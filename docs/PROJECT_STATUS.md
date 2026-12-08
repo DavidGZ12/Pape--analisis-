@@ -564,9 +564,9 @@ Metas mensuales persistidas con revisiones inmutables para ventas, utilidad y ma
 | 1. Condiciones iniciales | Cadena aditiva hasta 025. Aplicación y CI de Supabase local separados de DEMO. |
 | 2. Dashboard ejecutivo | Indicadores financieros e inventario disponibles. Falta conciliación integral por cada dimensión. |
 | 3. Filtros globales | Rango y filtros comerciales disponibles. Pendientes preajustes y alcance uniforme. |
-| 4. Análisis de ventas | Series y rankings por producto disponibles. Pendientes acumulados y ranking por vendedor. |
+| 4. Análisis de ventas | Series y rankings por producto disponibles. Incluye acumulados y ranking por vendedor. |
 | 5. Inventario | ABC de tres criterios, Pareto y cobertura disponibles. Pendientes reconstrucción verificable de rotación, historial y reposición por plazo. |
-| 6. Análisis financiero | Resumen, comparaciones iniciales y rentabilidad por SKU. Pendientes servicios, categoría, gastos y flujo por método. |
+| 6. Análisis financiero | Resumen, comparaciones iniciales y rentabilidad por SKU. Incluye utilidad y margen por categoría. Pendientes detalle de servicios, gastos y flujo por método. |
 | 7. Planeación | Metas auditadas, seguimiento y punto de equilibrio disponibles. Incluye factores configurables, cambios de precio/costo y recuperación estimada con flujos manuales atribuibles. |
 | 8. Insights | Reglas iniciales sobre ventas, gastos, utilidad y servicios. Incluye alertas de inventario por página. Pendientes caja, proveedores y metas. |
 | 9. Exportaciones | CSV comerciales, resumen financiero, metas y proyecciones. Pendientes demás módulos. |

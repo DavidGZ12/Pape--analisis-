@@ -37,3 +37,7 @@ La meta vigente corresponde a la última revisión registrada del mes. El seguim
 Las descargas de metas y proyecciones salen de una ruta de servidor autenticada. Metas recorre las revisiones persistidas por identificador descendente y usa el mes seleccionado. Proyecciones exporta resultados simulados y no escribe en Supabase.
 
 La simulación aplica variaciones manuales de volumen, precio y costo unitario. Recuperación simple estimada = inversión inicial atribuible / flujo mensual atribuible positivo. Ambos importes proceden de los supuestos del usuario. Insights de inventario evalúa las filas de la página con el margen objetivo indicado, pérdidas, capital inmovilizado, cobertura mayor a 90 días y reposición al mínimo.
+
+### Totales comerciales v3 (026)
+
+Ventas acumuladas = suma de ventas netas por intervalo desde el inicio del rango. Ranking por vendedor = ingreso neto por responsable del ticket original, incluidas sus reversas. Utilidad por categoría = ingreso neto menos costo directo histórico; si cualquier evento de la categoría tiene costo desconocido, utilidad y margen permanecen vacíos. El margen requiere ingreso neto positivo. No se atribuyen gastos operativos a categorías.

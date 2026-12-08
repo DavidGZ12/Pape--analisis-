@@ -7,9 +7,10 @@ export const commercialSchema=z.object({
  timezone:z.literal("America/Mexico_City"),gross_sales:amount,cancellations:amount,refunds:amount,
  net_sales:amount,discounts:amount,transactions:z.number().int().nonnegative(),average_ticket:amount.nullable(),
  merchandise:amount,services:amount,unknown_cost_events:z.number().int().nonnegative(),cost:amount.nullable(),gross_profit:amount.nullable(),
- series:z.array(z.object({bucket:z.string(),net:amount,gross:amount})),
+ series:z.array(z.object({bucket:z.string(),net:amount,gross:amount,cumulative:amount.optional()})),
  top_revenue:z.array(rank),top_units:z.array(rank),top_profit:z.array(rank),least_units:z.array(rank),
- categories:z.array(z.object({category:z.string(),revenue:amount})),payments:z.array(z.object({payment_method:z.string(),revenue:amount}))
+ sellers:z.array(z.object({id:z.string(),label:z.string(),revenue:amount,transactions:z.number()})).default([]),
+ categories:z.array(z.object({category:z.string(),revenue:amount,profit:amount.nullable().optional(),margin:amount.nullable().optional()})),payments:z.array(z.object({payment_method:z.string(),revenue:amount}))
 });
 export function previousPeriod(from:string,to:string){
  const start=new Date(from+"T00:00:00Z"),end=new Date(to+"T00:00:00Z");
