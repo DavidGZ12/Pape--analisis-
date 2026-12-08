@@ -1,0 +1,65 @@
+import Link from "next/link";
+import { z } from "zod";
+import { formatMx } from "@/lib/finance/database-report";
+import { requireDatabaseIdentity } from "@/lib/supabase/identity";
+
+export const dynamic = "force-dynamic";
+const value = z.string().nullable();
+const resultSchema = z.object({
+  total: z.number().int().nonnegative(),
+  rows: z.array(z.object({
+    id:z.string(),sku:z.string(),name:z.string(),stock:z.string(),units:z.string(),
+    pareto_pct:value,abc:z.string(),coverage_days:value,value_at_cost:value,
+    potential_sales:value,potential_profit:value,immobilized:value,
+    low_stock:z.boolean(),replenishment:z.string(),
+  })),
+});
+
+export default async function InventoryIntelligence({searchParams}:{
+  searchParams: Promise<Record<string,string|string[]|undefined>>;
+}) {
+  const identity = await requireDatabaseIdentity();
+  if (identity.role === "seller") return <p role="alert">Consulta reservada a administración.</p>;
+  const query = await searchParams;
+  const get = (key:string,fallback:string) => typeof query[key]==="string" ? query[key] : fallback;
+  const today = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
+  const from = get("from",today.slice(0,8)+"01"), to = get("to",today);
+  const a = get("a","80"), b = get("b","95");
+  const requestedPage = Number(get("page","1"));
+  const currentPage = Number.isInteger(requestedPage)&&requestedPage>=1&&requestedPage<=100000 ? requestedPage : 1;
+  const result = await identity.supabase.rpc("rpc_inventory_intelligence",{
+    p_from:from,p_to:to,p_a:a,p_b:b,p_page:currentPage,
+  });
+  const parsed = resultSchema.safeParse(result.data);
+  const money = (amount:string|null) => amount===null ? "—" : formatMx(amount);
+  return <div className="space-y-5">
+    <h1 className="font-display text-3xl font-bold">Inteligencia de inventario</h1>
+    <form className="flex flex-wrap items-end gap-4 rounded-xl border bg-white p-4" method="get">
+      <label>Desde<input className="block rounded border p-2" type="date" name="from" defaultValue={from} max={today} required/></label>
+      <label>Hasta<input className="block rounded border p-2" type="date" name="to" defaultValue={to} max={today} required/></label>
+      <label>Umbral A (%)<input className="block w-24 rounded border p-2" type="number" name="a" defaultValue={a} min="0.01" max="99.99" step=".01" required/></label>
+      <label>Umbral B (%)<input className="block w-24 rounded border p-2" type="number" name="b" defaultValue={b} min="0.01" max="100" step=".01" required/></label>
+      <button className="rounded bg-[#247A57] px-4 py-2 font-semibold text-white">Aplicar</button>
+    </form>
+    <p className="text-sm">ABC y Pareto por unidades brutas de salida por venta. Cobertura estimada = stock actual ÷ salidas promedio diarias. Reposición al mínimo = máximo entre cero y stock mínimo menos stock actual. Capital sin movimiento usa costo promedio actual cuando existe.</p>
+    {result.error||!parsed.success ? <p role="alert">No se pudo consultar el inventario. Verifica el intervalo de hasta 367 días y que A sea menor que B.</p> : <>
+      <div className="overflow-x-auto rounded-xl border bg-white">
+        <table className="w-full text-left text-sm [&_td]:p-3 [&_th]:p-3">
+          <caption className="p-3 text-left">{parsed.data.total} productos activos · MXN · {from} a {to}</caption>
+          <thead><tr>{["Producto","Stock actual","Salidas","ABC","Pareto %","Cobertura (días)","Valor a costo","Venta potencial","Utilidad potencial","Capital sin movimiento","Riesgo por mínimo","Reposición"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+          <tbody>{parsed.data.rows.map(row=><tr key={row.id} className="border-t">
+            <th scope="row">{row.sku} · {row.name}</th><td>{row.stock}</td><td>{row.units}</td><td>{row.abc}</td>
+            <td>{row.pareto_pct??"—"}</td><td>{row.coverage_days??"—"}</td><td>{money(row.value_at_cost)}</td>
+            <td>{money(row.potential_sales)}</td><td>{money(row.potential_profit)}</td><td>{money(row.immobilized)}</td>
+            <td>{row.low_stock?"Stock bajo":"—"}</td><td>{row.replenishment}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      {parsed.data.rows.length===0&&<p>Sin productos en esta página.</p>}
+      <nav aria-label="Paginación de inventario" className="flex gap-4">
+        {currentPage>1&&<Link href={{query:{from,to,a,b,page:currentPage-1}}}>Anterior</Link>}
+        {currentPage*50<parsed.data.total&&<Link href={{query:{from,to,a,b,page:currentPage+1}}}>Siguiente</Link>}
+      </nav>
+    </>}
+  </div>;
+}

@@ -33,6 +33,7 @@ export default async function DatabaseWorkspaceLayout({
           <Link href="/database/catalog" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Catálogo e inventario</Link>
           {identity.role !== "seller" && (
             <>
+              <Link href="/database/inventory-intelligence" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Inteligencia de inventario</Link>
               <Link href="/database/suppliers" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Proveedores</Link>
               <Link href="/database/purchases" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Compras</Link>
               <Link href="/database/services" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Servicios</Link><Link href="/database/income" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Ingresos</Link><Link href="/database/expenses" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Gastos</Link><Link href="/database/investments" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Inversiones</Link><Link href="/database/capital" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Capital</Link><Link href="/database/analytics" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Analítica comercial</Link><Link href="/database/reports" className="rounded-lg px-3 py-2 hover:bg-[#f5f7f4]">Reportes financieros</Link>

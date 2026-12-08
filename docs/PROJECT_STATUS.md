@@ -544,3 +544,5 @@ Base 4d3e441227b32a47ec49c0cf7136fbce0fe528e2. Migración aditiva 020: analític
 ## Fase 5.3.3 — Dashboard ejecutivo
 
 Desde `2ceb1c6`, el dashboard financiero de Supabase incorpora ventas brutas, desglose de ingresos, ticket, stock bajo y productos sin movimiento. La migración aditiva 021 agrega conteos administrativos e índice de movimientos por producto y fecha. Stock bajo usa existencias actuales; sin movimiento cuenta productos activos con stock positivo y sin movimientos en el intervalo de Ciudad de México. La prueba Playwright existente comprueba la carga del panel y el conteo. Validación pendiente en el CI de este incremento.
+
+Se incorporaron los filtros comerciales v2 (022), CSV numérico protegido y una primera vista de inteligencia de inventario (023). Se agregaron una prueba unitaria del escape CSV y comprobaciones Playwright de descarga y carga del inventario. CI pendiente para estos cambios. Continúan pendientes los criterios de inventario restantes, análisis y planeación financiera, Insights, exportaciones restantes y validación integral.

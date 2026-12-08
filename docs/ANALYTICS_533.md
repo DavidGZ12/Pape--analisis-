@@ -18,3 +18,10 @@ Fecha efectiva: venta = sales.created_at, devolución = returns.created_at, canc
 SKU exacto, tipo, pago y fechas son filtros remotos. Categoría actual, no histórica. Servicios carecen de SKU histórico en partidas y no se incluyen en rankings de mercancía. El gráfico omite intervalos sin eventos; Number se usa para representar la gráfica, no para calcular dinero. Los reportes financieros generales permanecen separados sin filtros de SKU.
 
 Pendientes: dashboard ejecutivo integral, filtros restantes, ABC, cobertura y rotación, inventario, proyecciones, Insights, exportaciones, pruebas E2E, EXPLAIN y optimización. No se declara cierre.
+
+
+## Filtros adicionales e inteligencia de inventario
+
+La RPC comercial v2 filtra categoría exacta, producto, proveedor y vendedor por UUID, y estado actual del ticket. Se usa la categoría y el proveedor actuales del catálogo. Los CSV incluyen filtros y conservan importes decimales en las columnas de series y rankings. El texto pasa por el escape de fórmulas.
+
+La vista de inventario usa productos activos y movimientos físicos de venta por fecha efectiva. ABC se calcula por unidades brutas de salida, con Pareto acumulado y umbrales configurables (80 y 95 por defecto). Orden numérico descendente con desempate por UUID. Cobertura en días = existencia actual × días del periodo ÷ unidades brutas de salida. Sin salidas no hay estimación. Capital inmovilizado = stock actual × costo promedio actual para productos sin movimientos. Reposición sugerida en unidades = máximo de cero y mínimo menos stock. No se estima rotación financiera con existencias puntuales. ABC por ingresos/utilidad y gráfica Pareto siguen pendientes.
