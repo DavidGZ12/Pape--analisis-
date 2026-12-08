@@ -21,6 +21,10 @@ export default async function PlanningPage({searchParams}:{
   const plan=financialPlan(params);
   const month=typeof params.month==="string"&&/^(20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(params.month)
     ?params.month:new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date()).slice(0,7);
+  const exportQuery=new URLSearchParams({kind:"projection",month});
+  for(const [key] of inputs){
+    if(typeof params[key]==="string") exportQuery.set(key,params[key]);
+  }
   const currency=(amount:string|null)=>amount===null?"Información insuficiente":formatMx(amount);
   return <div className="space-y-5">
     <h1 className="font-display text-3xl font-bold">Planeación financiera</h1>
@@ -34,6 +38,7 @@ export default async function PlanningPage({searchParams}:{
       <button className="rounded bg-[#247A57] px-4 py-2 font-semibold text-white">Calcular escenarios</button>
     </form>
     {plan ? <section aria-label="Resultados estimados" className="space-y-3">
+      <a className="underline" href={`/database/planning/export?${exportQuery}`}>Descargar proyecciones CSV</a>
       <p>Margen de contribución estimado <strong>{plan.marginPercent}%</strong></p>
       <p>Punto de equilibrio mensual <strong>{currency(plan.breakEven)}</strong></p>
       <p>Ventas para lograr la meta de utilidad <strong>{currency(plan.salesNeeded)}</strong></p>

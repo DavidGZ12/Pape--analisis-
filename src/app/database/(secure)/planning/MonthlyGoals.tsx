@@ -44,6 +44,7 @@ export async function MonthlyGoals({identity,month,status}:{
       </form>
       {status==="saved"&&<p role="status">Metas guardadas.</p>}
       {(status==="error"||status==="invalid")&&<p role="alert">No se guardaron las metas. Revisa los valores e inténtalo de nuevo.</p>}
+      {Boolean(history.data?.length)&&<a className="underline" href={`/database/planning/export?kind=goals&month=${month}`}>Descargar historial de metas CSV</a>}
       <h3 className="font-semibold">Últimos 20 cambios del mes</h3>
       <ol className="space-y-2">{history.data?.map(entry=><li key={entry.id} className="border-t py-2">
         {new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",dateStyle:"short",timeStyle:"short"}).format(new Date(entry.recorded_at))}
