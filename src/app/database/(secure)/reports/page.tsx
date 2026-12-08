@@ -1,6 +1,7 @@
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 import Decimal from "decimal.js";
 import Link from "next/link";
+import { changePercent, previousPeriod } from "@/lib/finance/commercial";
 import { parseIncomeBreakdown, formatMx,formatPercent,parseFinancialSummary } from "@/lib/finance/database-report";
 
 export const dynamic="force-dynamic";
@@ -29,6 +30,33 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
  const parsed=parseFinancialSummary(data);
  if(!parsed.success)return <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-900">La respuesta del reporte no cumple el formato financiero esperado.</div>;
  const r=parsed.data;
+ const priorPeriod=previousPeriod(from,to);
+ const priorResult=priorPeriod
+   ? await identity.supabase.rpc("rpc_financial_summary",{p_from:priorPeriod.from,p_to:priorPeriod.to})
+   : null;
+ const prior=parseFinancialSummary(priorResult?.data);
+ const salesChange=prior.success?changePercent(r.net_sales,prior.data.net_sales):null;
+ const expenseChange=prior.success?changePercent(r.operating_expenses,prior.data.operating_expenses):null;
+ const profitChange=prior.success&&prior.data.net_administrative_profit!==null&&r.net_administrative_profit!==null
+   ?changePercent(r.net_administrative_profit,prior.data.net_administrative_profit):null;
+ const insights=[
+   ...(salesChange!==null&&new Decimal(salesChange).lte(-10)?[
+     {title:"Disminución de ventas netas", evidence:salesChange+"% frente a "+priorPeriod?.from+" a "+priorPeriod?.to,
+      rule:"(Ventas netas actuales − anteriores) ÷ anteriores. Umbral: caída de 10%.", action:"Revisa categorías y tickets del periodo."},
+   ]:[]),
+   ...(expenseChange!==null&&new Decimal(expenseChange).gte(10)?[
+     {title:"Aumento de gastos operativos", evidence:expenseChange+"% frente a "+priorPeriod?.from+" a "+priorPeriod?.to,
+      rule:"(Gasto actual − anterior) ÷ anterior. Umbral: aumento de 10%.", action:"Revisa el desglose de gastos por categoría."},
+   ]:[]),
+   ...(profitChange!==null&&new Decimal(profitChange).lte(-10)?[
+     {title:"Disminución de utilidad administrativa", evidence:profitChange+"% frente a "+priorPeriod?.from+" a "+priorPeriod?.to,
+      rule:"(Utilidad actual − anterior) ÷ anterior. Umbral: caída de 10%.", action:"Revisa el costo de ventas y los gastos que cambiaron."},
+   ]:[]),
+   ...(r.unknown_service_cost_lines>0?[
+     {title:"Servicios con costo desconocido", evidence:r.unknown_service_cost_lines+" partidas afectadas",
+      rule:"Conteo de partidas de servicios con costo desconocido. Umbral: al menos una.", action:"Configura los costos directos de ventas futuras."},
+   ]:[]),
+ ];
  const cards=[
   ["Ventas brutas",formatMx(r.gross_sales),"Importe registrado después de descuentos, antes de reversas"],
   ["Ingresos netos por mercancía",incomeTotal("merchandise"),"Ventas de mercancía menos devoluciones y cancelaciones efectivas"],
@@ -63,6 +91,16 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
   <p className="text-sm text-gray-600">Periodo: <strong>{r.from_date}</strong> a <strong>{r.to_date}</strong> · {r.transactions} ventas registradas · {r.returns} devoluciones.</p>
   <section aria-label="Indicadores del periodo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([title,value,note])=><article key={title} className="rounded-2xl border bg-white p-5"><h2 className="text-sm font-medium text-gray-600">{title}</h2><p className="mt-2 text-2xl font-bold tabular-nums text-[#142B24]">{value}</p><p className="mt-2 text-xs leading-5 text-gray-500">{note}</p></article>)}</section>
   {r.unknown_service_cost_lines>0&&<p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Hay {r.unknown_service_cost_lines} partidas de servicios del periodo sin costo directo definido. Costo de ventas, utilidad bruta y utilidad neta se muestran como no disponibles para evitar una rentabilidad ficticia. Configura el costo para ventas futuras; las ventas históricas no se modifican.</p>}
+  <section aria-label="Leon Bauer Insights" className="space-y-3 rounded-2xl border bg-white p-5">
+   <h2 className="font-display text-xl font-bold">Leon Bauer Insights</h2>
+   <p className="text-sm">Periodo actual {from} a {to}. Las variaciones requieren una base anterior positiva.</p>
+   {insights.length===0?<p>Sin alertas con la evidencia disponible para estas reglas.</p>:
+    <ul className="space-y-3">{insights.map(insight=><li key={insight.title} className="rounded border p-3">
+     <h3 className="font-semibold">{insight.title}</h3>
+     <p>{insight.evidence} · Prioridad de revisión media</p>
+     <p className="text-sm">{insight.rule} {insight.action}</p>
+    </li>)}</ul>}
+  </section>
   <section className="overflow-x-auto rounded-2xl border bg-white"><table className="w-full text-left text-sm"><caption className="p-4 text-left font-semibold">Definición y fuente de indicadores</caption><thead className="bg-[#F7F8F4]"><tr><th className="p-3">Indicador</th><th className="p-3">Fórmula resumida</th><th className="p-3">Fuente</th><th className="p-3">Periodo / unidad</th></tr></thead><tbody>
    <tr className="border-t"><td className="p-3">Utilidad bruta</td><td className="p-3">Ventas netas − costo de ventas</td><td className="p-3">Ventas y snapshots de partidas; cancelaciones/devoluciones por fecha efectiva</td><td className="p-3">MXN del periodo</td></tr>
    <tr className="border-t"><td className="p-3">Utilidad neta administrativa</td><td className="p-3">Utilidad bruta − gastos operativos + otros ingresos</td><td className="p-3">Libro financiero efectivo y ventas POS</td><td className="p-3">MXN del periodo, antes de impuestos y depreciación</td></tr>
