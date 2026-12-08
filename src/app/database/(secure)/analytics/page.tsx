@@ -27,7 +27,9 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
    identity.supabase.from("suppliers").select("id,name").order("name").order("id"),
    identity.supabase.from("categories").select("name").order("name"),
  ]);
- const [products,suppliers,categories]=options.map(option=>option.data??[]);
+ const products=options[0].data??[];
+ const suppliers=options[1].data??[];
+ const categories=options[2].data??[];
  const inputClass="mt-1 block w-full rounded-lg border bg-white p-2";
  const choices=[["grain","Agrupación",[["hour","Hora"],["day","Día"],["week","Semana"],["month","Mes"],["year","Año"]]],["kind","Tipo",[["","Todos"],["merchandise","Mercancía"],["service","Servicios"]]],["payment","Pago",[["","Todos"],["cash","Efectivo"],["card","Tarjeta"],["transfer","Transferencia"]]]] as const;
  const money=(value:string|null)=>value===null?"No disponible":formatMx(value);
