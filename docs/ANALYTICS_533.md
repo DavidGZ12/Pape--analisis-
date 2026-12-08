@@ -35,3 +35,5 @@ La pantalla usa la RPC v2. Unidades netas = unidades de venta menos las unidades
 La meta vigente corresponde a la última revisión registrada del mes. El seguimiento usa ventas netas, utilidad administrativa y margen neto del resumen financiero mensual de Ciudad de México. El mes actual se corta a la fecha de consulta; los meses futuros carecen de resultado real. Cuando Supabase no informa el costo histórico, los resultados derivados permanecen no disponibles. Los escenarios conservan supuestos independientes.
 
 Las descargas de metas y proyecciones salen de una ruta de servidor autenticada. Metas recorre las revisiones persistidas por identificador descendente y usa el mes seleccionado. Proyecciones exporta resultados simulados y no escribe en Supabase.
+
+La simulación aplica variaciones manuales de volumen, precio y costo unitario. Recuperación simple estimada = inversión inicial atribuible / flujo mensual atribuible positivo. Ambos importes proceden de los supuestos del usuario. Insights de inventario evalúa las filas de la página con el margen objetivo indicado, pérdidas, capital inmovilizado, cobertura mayor a 90 días y reposición al mínimo.

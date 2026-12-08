@@ -567,8 +567,8 @@ Metas mensuales persistidas con revisiones inmutables para ventas, utilidad y ma
 | 4. Análisis de ventas | Series y rankings por producto disponibles. Pendientes acumulados y ranking por vendedor. |
 | 5. Inventario | ABC de tres criterios, Pareto y cobertura disponibles. Pendientes reconstrucción verificable de rotación, historial y reposición por plazo. |
 | 6. Análisis financiero | Resumen, comparaciones iniciales y rentabilidad por SKU. Pendientes servicios, categoría, gastos y flujo por método. |
-| 7. Planeación | Metas auditadas, seguimiento y punto de equilibrio disponibles. Pendientes factores configurables, cambios de precio/costo y recuperación. |
-| 8. Insights | Reglas iniciales sobre ventas, gastos, utilidad y servicios. Pendientes reglas de inventario, caja, proveedores y metas. |
+| 7. Planeación | Metas auditadas, seguimiento y punto de equilibrio disponibles. Incluye factores configurables, cambios de precio/costo y recuperación estimada con flujos manuales atribuibles. |
+| 8. Insights | Reglas iniciales sobre ventas, gastos, utilidad y servicios. Incluye alertas de inventario por página. Pendientes caja, proveedores y metas. |
 | 9. Exportaciones | CSV comerciales, resumen financiero, metas y proyecciones. Pendientes demás módulos. |
 | 10. Diseño | Pareto ECharts y tabla. Pendiente revisión visual integral. |
 | 11. Rendimiento y seguridad | RPC administrativas y RLS para metas. Pendientes EXPLAIN y pruebas de carga y cuenta inactiva de toda la fase. |

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {inventoryInsights} from "@/lib/finance/inventory-insights";
 import { ParetoChart } from "./ParetoChart";
 import { z } from "zod";
 import { formatMx } from "@/lib/finance/database-report";
@@ -25,6 +26,8 @@ export default async function InventoryIntelligence({searchParams}:{
   const get = (key:string,fallback:string) => typeof query[key]==="string" ? query[key] : fallback;
   const today = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
   const from = get("from",today.slice(0,8)+"01"), to = get("to",today);
+  const marginInput=get("margin","15");
+  const margin=/^\d{1,3}(\.\d{1,2})?$/.test(marginInput)&&Number(marginInput)<=100?marginInput:"15";
   const metric = get("metric","units");
   const a = get("a","80"), b = get("b","95");
   const requestedPage = Number(get("page","1"));
@@ -44,6 +47,7 @@ export default async function InventoryIntelligence({searchParams}:{
       <label>Criterio ABC<select className="block rounded border p-2" name="metric" defaultValue={metric}>
         <option value="units">Unidades netas</option><option value="revenue">Ingresos netos</option><option value="profit">Utilidad bruta</option>
       </select></label>
+      <label>Margen bruto objetivo (%)<input className="block w-24 rounded border p-2" name="margin" type="number" min="0" max="100" step=".01" defaultValue={margin}/></label>
       <button className="rounded bg-[#247A57] px-4 py-2 font-semibold text-white">Aplicar</button>
     </form>
     <p className="text-sm">ABC por contribución neta de cada producto activo, antes de paginar. Las devoluciones y cancelaciones se aplican en su fecha efectiva. Los aportes negativos y cero se muestran fuera del acumulado. Cobertura estimada = stock actual ÷ salidas promedio diarias. Reposición al mínimo = máximo entre cero y stock mínimo menos stock actual. Capital sin movimiento usa costo promedio actual cuando existe.</p>
@@ -62,9 +66,20 @@ export default async function InventoryIntelligence({searchParams}:{
         </table>
       </div>
       {parsed.data.rows.length===0&&<p>Sin productos en esta página.</p>}
+      <section className="space-y-3 rounded-xl border bg-white p-4">
+        <h2 className="text-lg font-bold">Leon Bauer Insights de inventario</h2>
+        <p className="text-sm">Productos de esta página · {from} a {to} · Fuente Supabase, ventas y movimientos de inventario.</p>
+        <ul className="space-y-2">{parsed.data.rows.flatMap(row=>inventoryInsights(row,margin).map(item=>
+          <li key={row.id+item.title} className="border-t py-2">
+            <h3 className="font-semibold">{row.sku} · {item.title}</h3>
+            <p>{item.value} · Prioridad {item.priority}</p>
+            <p className="text-sm">{item.formula}. {item.action}</p>
+          </li>
+        ))}</ul>
+      </section>
       <nav aria-label="Paginación de inventario" className="flex gap-4">
-        {currentPage>1&&<Link href={{query:{from,to,a,b,metric,page:currentPage-1}}}>Anterior</Link>}
-        {currentPage*50<parsed.data.total&&<Link href={{query:{from,to,a,b,metric,page:currentPage+1}}}>Siguiente</Link>}
+        {currentPage>1&&<Link href={{query:{from,to,a,b,metric,margin,page:currentPage-1}}}>Anterior</Link>}
+        {currentPage*50<parsed.data.total&&<Link href={{query:{from,to,a,b,metric,margin,page:currentPage+1}}}>Siguiente</Link>}
       </nav>
     </>}
   </div>;
