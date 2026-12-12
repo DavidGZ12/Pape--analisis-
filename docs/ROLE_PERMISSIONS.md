@@ -101,3 +101,5 @@ La consulta comercial v3 conserva el control de dueño o administrador activo pa
 La tabla de valuación no concede acceso directo. La RPC de historial se limita a personal administrativo activo. La clave de revisión de metas se limita al actor autenticado y se rechaza su reutilización con un contenido diferente.
 
 Rentabilidad de servicios y flujo por método se consultan por RPC con el mismo control de propietario o administrador activo.
+
+El centro de exportaciones requiere una cuenta administrativa activa. Usa la sesión de Supabase del solicitante y RLS, con consultas limitadas a las columnas indicadas.

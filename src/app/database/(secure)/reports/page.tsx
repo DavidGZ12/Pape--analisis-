@@ -94,6 +94,7 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
   <header><p className="text-sm font-semibold text-[#247A57]">Dashboard ejecutivo · Supabase de pruebas · MXN</p><h1 className="font-display text-3xl font-bold text-[#142B24]">Reportes financieros</h1><p className="mt-2 max-w-3xl text-sm text-gray-600">Resultados reales del periodo consultado. Inventario actual y venta potencial son una fotografía al momento de consulta; no representan datos históricos ni ventas realizadas.</p></header>
   <Link className="underline print:hidden" href={{pathname:"/database/analytics",query:{from,to}}}>Explorar ventas y rankings del periodo</Link>
   <div className="flex flex-wrap gap-4 print:hidden">
+   <Link className="underline" href="/database/reports/downloads">Exportaciones administrativas</Link>
    <Link className="underline" href="/database/planning">Abrir planeación financiera</Link>
    <a className="underline" href={downloadUrl} download="resumen-financiero.csv">Descargar resumen financiero CSV</a>
   </div>

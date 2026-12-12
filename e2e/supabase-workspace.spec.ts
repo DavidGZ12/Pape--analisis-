@@ -83,6 +83,7 @@ test("owner, administrator and seller routes and cost isolation @supabase",async
    await page.goto("/database/expenses");await expect(page).toHaveURL(/\/database\/sales$/);
    await page.goto("/database/catalog");await expect(page.getByText(/Costo promedio|Costo unitario/)).toHaveCount(0);
    expect((await page.request.get("/database/planning/export?kind=goals&month=2099-03")).status()).toBe(403);
+   expect((await page.request.get("/database/reports/export?module=expenses")).status()).toBe(403);
    await page.goto("/database/reports");await expect(page.getByText("No tienes permiso para consultar reportes financieros.")).toBeVisible();await expect(page.getByText("Ventas netas",{exact:true})).toHaveCount(0);
    const token=await page.evaluate(()=>{const cookies=document.cookie.split(";").map(x=>x.trim()).filter(x=>x.includes("auth-token"));if(!cookies.length)return "";const groups=new Map<string,string[]>();for(const item of cookies){const i=item.indexOf("=");const name=item.slice(0,i),value=item.slice(i+1),base=name.replace(/\.\d+$/,"");groups.set(base,[...(groups.get(base)||[]),value])}for(const chunks of groups.values()){try{const joined=chunks.join("");const decoded=joined.startsWith("base64-")?atob(joined.slice(7)):decodeURIComponent(joined);const session=JSON.parse(decoded);if(session.access_token)return session.access_token}catch{}}return ""});
    const response=await page.request.get(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/service_cost_settings?select=service_id,unit_cost",{headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,Authorization:"Bearer "+token}});
@@ -138,6 +139,10 @@ test("owner reviews database financial report, paginated history and printable i
  await page.getByRole("button",{name:"Aplicar",exact:true}).click();
  await expect(page).toHaveURL(/metric=profit/);
  await expect(page.getByRole("columnheader",{name:"Utilidad bruta",exact:true})).toBeVisible();
+ const ledgerExport=await page.request.get("/database/reports/export?module=expenses&category=CI%20Bulk%20Movements&q=REMOTE-FILTER-HIT-0305");
+ expect(ledgerExport.status()).toBe(200);
+ expect(ledgerExport.headers()["content-disposition"]).toContain("expenses.csv");
+ expect(await ledgerExport.text()).toContain("REMOTE-FILTER-HIT-0305");
  await page.goto("/database/expenses?category=CI%20Bulk%20Movements&q=REMOTE-FILTER-HIT-0305");
  const bulkRow=page.locator("tr").filter({hasText:"REMOTE-FILTER-HIT-0305"});await expect(bulkRow).toBeVisible();
  await expect(page.getByRole("navigation",{name:"Paginación de historial"})).toContainText("Mostrando 1–1 de 1");
