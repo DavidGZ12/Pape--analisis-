@@ -53,3 +53,7 @@ Abastecimiento por proveedor: demanda diaria = unidades netas del SKU / días de
 Serie de flujo (033): entradas = suma de importes positivos; salidas = valor absoluto de importes negativos; saldo = entradas menos salidas. Los periodos usan fecha efectiva local. Capital aportado y retirado se separa por intervalo. El avance es resultado dividido entre meta positiva; la brecha monetaria es resultado menos meta, y el margen se expresa en puntos porcentuales.
 
 Insight de proveedor: la última compra recibida de cada combinación producto/proveedor se compara con su compra previa. Se pondera el costo unitario por unidades dentro de cada compra. Impacto de comparación = diferencia de costo por unidades de la última compra. No estima un cambio general de precios ni crea pedidos.
+
+### Medición reproducible en CI
+
+El fixture de analítica ejecuta `EXPLAIN (ANALYZE, BUFFERS)` con 1,001 ventas del mismo SKU, cierres de inventario históricos sintéticos y ventas y compras de prueba. Ejecuta como propietario para medir las mismas RPC que consume la aplicación. La salida de las RPC informa latencia y buffers agregados. Las búsquedas directas de cierre y partidas muestran el plan de cada nodo. Los resultados dependen de la distribución del fixture y del caché del runner.

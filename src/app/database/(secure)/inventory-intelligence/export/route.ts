@@ -5,7 +5,7 @@ import {previousPeriod} from "@/lib/finance/commercial";
 import {inventoryInsights} from "@/lib/finance/inventory-insights";
 import {requireDatabaseIdentity} from "@/lib/supabase/identity";
 
-const value=z.union([z.string(),z.number(),z.null()]);
+const value=z.union([z.string(),z.number(),z.boolean().transform(value=>value ? "Sí" : "No"),z.null()]);
 const rowSchema=z.record(z.string(),value);
 const inventorySchema=z.object({total:z.number(),rows:z.array(rowSchema)});
 const historySchema=z.object({days:z.array(rowSchema)});
@@ -64,7 +64,7 @@ export async function GET(request:NextRequest) {
     return {rows,next:page*500<data.data.total};
   }
   let page=1;
-  let batch;
+  let batch: Awaited<ReturnType<typeof loadPage>>;
   try{batch=await loadPage(page);}catch{return new Response("No se pudo preparar la exportación.",{status:422});}
   let header=true;
   const encoder=new TextEncoder();

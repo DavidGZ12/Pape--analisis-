@@ -177,6 +177,10 @@ do $$ begin
   raise exception 'Seller obtained ABC v2';
  exception when insufficient_privilege then null;
  end;
+ if exists(select 1 from public.export_sale_lines) or exists(select 1 from public.export_purchase_lines)
+    or exists(select 1 from public.export_refund_lines) or exists(select 1 from public.export_cancellation_totals) then
+   raise exception 'Seller read administrative export views';
+ end if;
  if exists(select 1 from public.supply_parameter_history) then
    raise exception 'Seller read supply settings';
  end if;
@@ -202,4 +206,23 @@ from public.inventory_valuation_history
 where product_id=(select id from public.products where sku='CI-ANALYTICS-1001')
   and recorded_at<clock_timestamp()
 order by recorded_at desc,id desc limit 1;
+-- Application-level latency and buffers on the controlled commercial fixture.
+set local request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}';
+set local role authenticated;
+\echo Dashboard and product/category/service profitability
+explain (analyze,buffers) select public.rpc_commercial_analytics((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date);
+\echo ABC and Pareto, all active products ranked before the first batch
+explain (analyze,buffers) select public.rpc_inventory_export_batch((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,80,95,1,'profit',500);
+\echo Stock movement detail
+explain (analyze,buffers) select public.rpc_inventory_movements(p_from=>(now() at time zone 'America/Mexico_City')::date,p_to=>(now() at time zone 'America/Mexico_City')::date,p_product=>(select id from public.products where sku='CI-ANALYTICS-1001'),p_page=>1);
+\echo Financial movement series and payment methods
+explain (analyze,buffers) select public.rpc_financial_flow_series((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,'day');
+\echo Supplier cost insights
+explain (analyze,buffers) select public.rpc_supplier_cost_insights((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,1);
+\echo Sale line export
+explain (analyze,buffers)
+select id,created_at,line_total from public.export_sale_lines
+where created_at>=current_date::timestamp and created_at<(current_date+1)::timestamp
+order by id desc limit 500;
+reset role;
 rollback;
