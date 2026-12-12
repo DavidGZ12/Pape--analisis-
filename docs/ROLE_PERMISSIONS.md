@@ -97,3 +97,5 @@ Metas mensuales: propietario y administrador activos consultan revisiones por RL
 Las descargas de planeación requieren propietario o administrador activo. Para metas se aplica además RLS en la tabla de revisiones.
 
 La consulta comercial v3 conserva el control de dueño o administrador activo para acumulados, rentabilidad y ranking de vendedores.
+
+La tabla de valuación no concede acceso directo. La RPC de historial se limita a personal administrativo activo. La clave de revisión de metas se limita al actor autenticado y se rechaza su reutilización con un contenido diferente.

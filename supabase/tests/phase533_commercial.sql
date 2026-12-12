@@ -21,6 +21,13 @@ begin
     or (select sales_goal from public.monthly_goal_history where reason in ('Meta inicial CI','Meta revisada CI') order by id desc limit 1) is distinct from 16000::numeric then
    raise exception 'Monthly goal history failed to retain both revisions';
  end if;
+ if public.rpc_save_monthly_goal_once(date_trunc('month',d)::date,17000,5500,22,'Meta idempotente','53300000-0000-4000-8000-000000000001')
+    is distinct from public.rpc_save_monthly_goal_once(date_trunc('month',d)::date,17000,5500,22,'Meta idempotente','53300000-0000-4000-8000-000000000001') then
+   raise exception 'Goal retry created a new revision';
+ end if;
+ if (select count(*) from public.monthly_goal_history where reason='Meta idempotente')<>1 then
+   raise exception 'Goal retry writes incorrect revision count';
+ end if;
  pid:=public.rpc_create_product('CI-ANALYTICS-1001','Analytics pencil',null,null,'pieza',0,15,0,gen_random_uuid());
  perform public.rpc_receive_purchase_packages('20000000-0000-0000-0000-000000000001',
    jsonb_build_array(jsonb_build_object('product_id',pid,'purchase_unit','Pieza','package_quantity','1100','units_per_purchase','1','package_cost','10')),
@@ -62,6 +69,13 @@ begin
     or (r->'sellers'->0->>'revenue')::numeric is distinct from 15000::numeric
     or r->'sellers'->0->>'id' is distinct from auth.uid()::text then
    raise exception 'Cumulative, category or seller totals failed reconciliation: %',r;
+ end if;
+ r:=public.rpc_inventory_valuation(pid,d-1,d);
+ if r->>'average_value' is not null
+    or (r->'days'->0->>'stock')::numeric is distinct from 100::numeric
+    or (r->'days'->0->>'cost')::numeric is distinct from 10::numeric
+    or r->'days'->1->>'value' is not null then
+   raise exception 'Inventory valuation lost the latest snapshot or fabricated history: %',r;
  end if;
  foreach criterion in array array['units','revenue','profit'] loop
    expected:=case criterion when 'units' then 1000 when 'revenue' then 15000 else 5000 end;

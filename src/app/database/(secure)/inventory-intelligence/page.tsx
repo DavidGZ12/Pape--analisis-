@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { reorderByDemand } from "@/lib/finance/inventory-reorder";
 import {inventoryInsights} from "@/lib/finance/inventory-insights";
 import { ParetoChart } from "./ParetoChart";
 import { z } from "zod";
@@ -26,6 +27,8 @@ export default async function InventoryIntelligence({searchParams}:{
   const get = (key:string,fallback:string) => typeof query[key]==="string" ? query[key] : fallback;
   const today = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
   const from = get("from",today.slice(0,8)+"01"), to = get("to",today);
+  const lead=get("lead",""), safety=get("safety","");
+  const days=(Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000+1;
   const marginInput=get("margin","15");
   const margin=/^\d{1,3}(\.\d{1,2})?$/.test(marginInput)&&Number(marginInput)<=100?marginInput:"15";
   const metric = get("metric","units");
@@ -48,20 +51,22 @@ export default async function InventoryIntelligence({searchParams}:{
         <option value="units">Unidades netas</option><option value="revenue">Ingresos netos</option><option value="profit">Utilidad bruta</option>
       </select></label>
       <label>Margen bruto objetivo (%)<input className="block w-24 rounded border p-2" name="margin" type="number" min="0" max="100" step=".01" defaultValue={margin}/></label>
+      <label>Plazo supuesto (días)<input className="block w-24 rounded border p-2" name="lead" type="number" min="1" max="365" step="1" defaultValue={lead}/></label>
+      <label>Stock de seguridad supuesto<input className="block w-24 rounded border p-2" name="safety" type="number" min="0" max="99999999999.999" step=".001" defaultValue={safety}/></label>
       <button className="rounded bg-[#247A57] px-4 py-2 font-semibold text-white">Aplicar</button>
     </form>
-    <p className="text-sm">ABC por contribución neta de cada producto activo, antes de paginar. Las devoluciones y cancelaciones se aplican en su fecha efectiva. Los aportes negativos y cero se muestran fuera del acumulado. Cobertura estimada = stock actual ÷ salidas promedio diarias. Reposición al mínimo = máximo entre cero y stock mínimo menos stock actual. Capital sin movimiento usa costo promedio actual cuando existe.</p>
+    <p className="text-sm">ABC por contribución neta de cada producto activo, antes de paginar. Las devoluciones y cancelaciones se aplican en su fecha efectiva. Los aportes negativos y cero se muestran fuera del acumulado. Cobertura estimada = stock actual ÷ salidas promedio diarias. Reposición al mínimo = máximo entre cero y stock mínimo menos stock actual. Capital sin movimiento usa costo promedio actual cuando existe. Reposición proyectada usa las salidas brutas promedio, el plazo y el stock de seguridad ingresados.</p>
     {result.error||!parsed.success ? <p role="alert">No se pudo consultar el inventario. Verifica el intervalo de hasta 367 días y que A sea menor que B.</p> : <>
       <ParetoChart rows={parsed.data.rows} metric={metric}/>
       <div className="overflow-x-auto rounded-xl border bg-white">
         <table className="w-full text-left text-sm [&_td]:p-3 [&_th]:p-3">
           <caption className="p-3 text-left">{parsed.data.total} productos activos · MXN · {from} a {to}</caption>
-          <thead><tr>{["Producto","Stock actual","Salidas brutas","Unidades netas","Ingreso neto","Utilidad bruta","Margen %","ABC","Pareto %","Cobertura (días)","Valor a costo","Venta potencial","Utilidad potencial","Capital sin movimiento","Riesgo por mínimo","Reposición"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+          <thead><tr>{["Producto","Stock actual","Salidas brutas","Unidades netas","Ingreso neto","Utilidad bruta","Margen %","ABC","Pareto %","Cobertura (días)","Valor a costo","Venta potencial","Utilidad potencial","Capital sin movimiento","Riesgo por mínimo","Reposición al mínimo","Reposición proyectada"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{parsed.data.rows.map(row=><tr key={row.id} className="border-t">
-            <th scope="row">{row.sku} · {row.name}</th><td>{row.stock}</td><td>{row.units}</td><td>{row.net_units}</td><td>{money(row.revenue)}</td><td>{money(row.profit)}</td><td>{row.margin_pct??"—"}</td><td>{row.abc}</td>
+            <th scope="row"><Link className="underline" href={{pathname:"/database/inventory-intelligence/history",query:{product:row.id,from,to}}}>{row.sku} · {row.name}</Link></th><td>{row.stock}</td><td>{row.units}</td><td>{row.net_units}</td><td>{money(row.revenue)}</td><td>{money(row.profit)}</td><td>{row.margin_pct??"—"}</td><td>{row.abc}</td>
             <td>{row.pareto_pct??"—"}</td><td>{row.coverage_days??"—"}</td><td>{money(row.value_at_cost)}</td>
             <td>{money(row.potential_sales)}</td><td>{money(row.potential_profit)}</td><td>{money(row.immobilized)}</td>
-            <td>{row.low_stock?"Stock bajo":"—"}</td><td>{row.replenishment}</td>
+            <td>{row.low_stock?"Stock bajo":"—"}</td><td>{row.replenishment}</td><td>{reorderByDemand(row.units,days,row.stock,lead,safety)??"—"}</td>
           </tr>)}</tbody>
         </table>
       </div>
@@ -78,8 +83,8 @@ export default async function InventoryIntelligence({searchParams}:{
         ))}</ul>
       </section>
       <nav aria-label="Paginación de inventario" className="flex gap-4">
-        {currentPage>1&&<Link href={{query:{from,to,a,b,metric,margin,page:currentPage-1}}}>Anterior</Link>}
-        {currentPage*50<parsed.data.total&&<Link href={{query:{from,to,a,b,metric,margin,page:currentPage+1}}}>Siguiente</Link>}
+        {currentPage>1&&<Link href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage-1}}}>Anterior</Link>}
+        {currentPage*50<parsed.data.total&&<Link href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage+1}}}>Siguiente</Link>}
       </nav>
     </>}
   </div>;

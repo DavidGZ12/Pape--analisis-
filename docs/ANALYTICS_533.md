@@ -41,3 +41,5 @@ La simulación aplica variaciones manuales de volumen, precio y costo unitario. 
 ### Totales comerciales v3 (026)
 
 Ventas acumuladas = suma de ventas netas por intervalo desde el inicio del rango. Ranking por vendedor = ingreso neto por responsable del ticket original, incluidas sus reversas. Utilidad por categoría = ingreso neto menos costo directo histórico; si cualquier evento de la categoría tiene costo desconocido, utilidad y margen permanecen vacíos. El margen requiere ingreso neto positivo. No se atribuyen gastos operativos a categorías.
+
+Rotación financiera por SKU = costo directo neto de mercancía del periodo / promedio del stock valorizado al cierre de cada día local. Se exige una observación al inicio del periodo y cierres con costo conocido. Las observaciones comienzan con 027. Reposición proyectada = máximo de cero y salidas brutas promedio diarias × plazo + stock de seguridad − stock actual. Plazo y stock de seguridad son supuestos ingresados para la consulta.

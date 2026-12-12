@@ -575,3 +575,7 @@ Metas mensuales persistidas con revisiones inmutables para ventas, utilidad y ma
 | 12. Pruebas | Verificaciones nuevas de 1,001 ventas, ABC, persistencia y exportación. Pendiente matriz integral, incluida concurrencia de reversas. |
 | 13. Entregables | Código y documentación de este incremento. Evidencia final pendiente hasta completar CI y el alcance restante. |
 | 14. Restricciones | PR en rama de trabajo. La fase 5.3.4 queda fuera de este incremento. |
+
+### Historial, reposición y metas (027–028)
+
+Se captura stock, costo promedio y precio junto con cada cambio y se registra una base inicial fechada durante la migración. La rotación por SKU se publica solo con cierres diarios completos y valuación promedio positiva. La reposición por plazo usa supuestos explícitos. La revisión de meta enviada desde la web usa una clave idempotente por actor.

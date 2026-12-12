@@ -73,7 +73,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify_legacy_cost.sql
       - name: Apply Phase 5 migrations
         run: |
-          for migration in supabase/migrations/20261204*.sql supabase/migrations/20261205*.sql supabase/migrations/20261206*.sql supabase/migrations/20261207*.sql; do
+          for migration in supabase/migrations/20261204*.sql supabase/migrations/20261205*.sql supabase/migrations/20261206*.sql supabase/migrations/20261207*.sql supabase/migrations/20261212*.sql; do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done

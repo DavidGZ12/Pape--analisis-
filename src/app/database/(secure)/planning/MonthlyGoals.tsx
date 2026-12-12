@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 import { formatMx,parseFinancialSummary } from "@/lib/finance/database-report";
 import { saveGoal } from "./goal-actions";
@@ -38,6 +39,7 @@ export async function MonthlyGoals({identity,month,status}:{
       </table>
       <form action={saveGoal} className="grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="month" value={month}/>
+        <input type="hidden" name="requestKey" value={randomUUID()}/>
         {([["sales","Meta de ventas MXN",current?.sales_goal],["profit","Meta de utilidad MXN",current?.profit_goal],["margin","Meta de margen %",current?.margin_goal]] as const).map(([name,label,value])=><label key={name}>{label}<input className="block w-full rounded border p-2" name={name} type="number" min="0" max={name==="margin"?100:999999999999.99} step=".01" required defaultValue={value}/></label>)}
         <label>Motivo del cambio<input className="block w-full rounded border p-2" name="reason" maxLength={200} required/></label>
         <button className="rounded bg-[#247A57] px-4 py-2 font-semibold text-white">Guardar metas del mes</button>
