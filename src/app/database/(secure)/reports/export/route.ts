@@ -4,7 +4,15 @@ import { analyticsCsv } from "@/lib/finance/analytics-csv";
 import { parseLedgerFilters,applyLedgerFilters,type QueryFilters } from "@/lib/supabase/ledger-filters";
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 
-const moduleSchema=z.enum(["inventory","purchases","sales","income","expenses","investments","capital","cash"]);
+const moduleSchema=z.enum(["inventory","purchases","sales","income","expenses","investments","capital","cash","purchase-lines","sale-lines","refund-lines","cancellations"]);
+const documentViews={
+  "purchase-lines":"export_purchase_lines",
+  "sale-lines":"export_sale_lines",
+  "refund-lines":"export_refund_lines",
+  cancellations:"export_cancellation_totals",
+} as const;
+type DocumentKind=keyof typeof documentViews;
+const isDocument=(name:string):name is DocumentKind=>Object.hasOwn(documentViews,name);
 const kinds={
   income:["other_income"],
   expenses:["operating_expense"],
@@ -23,7 +31,7 @@ type Query={
   order(column:string):Query;
   limit(count:number):PromiseLike<Batch>;
 };
-const numeric=["amount","original_amount","subtotal","total","stock","min_stock","sale_price","opening_amount","expected_amount","counted_amount"];
+const numeric=["amount","original_amount","subtotal","total","stock","min_stock","sale_price","opening_amount","expected_amount","counted_amount","quantity","unit_price","unit_cost","discount","line_total","refund_amount","original_total","prior_refunds","cancellation_amount"];
 const size=500;
 const businessOffset=new Intl.DateTimeFormat("en",{timeZone:"America/Mexico_City",timeZoneName:"longOffset"});
 function midnight(day:string) {
@@ -56,6 +64,9 @@ export async function GET(request:NextRequest) {
       dateColumn="created_at";
     } else if(moduleName==="sales"){
       query=db.from("sales").select("id,created_at,status,payment_method,total") as unknown as Query;
+      dateColumn="created_at";
+    } else if(isDocument(moduleName)){
+      query=db.from(documentViews[moduleName]).select("*") as unknown as Query;
       dateColumn="created_at";
     } else if(moduleName==="cash"){
       query=db.from("cash_sessions").select("id,opened_at,closed_at,opening_amount,expected_amount,counted_amount") as unknown as Query;

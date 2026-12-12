@@ -8,7 +8,7 @@ export default async function Downloads() {
     <h1 className="text-3xl font-bold">Exportaciones administrativas</h1>
     <form method="get" action="/database/reports/export" className="grid gap-4 rounded-xl border bg-white p-4 sm:grid-cols-2">
       <label>Módulo<select name="module" className="block w-full rounded border p-2">
-        {([["inventory","Inventario activo"],["purchases","Compras"],["sales","Ventas originales"],["income","Otros ingresos"],["expenses","Gastos"],["investments","Inversión en equipo"],["capital","Capital"],["cash","Sesiones de caja"]] as const).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+        {([["inventory","Inventario activo"],["purchases","Compras"],["sales","Ventas originales"],["income","Otros ingresos"],["expenses","Gastos"],["investments","Inversión en equipo"],["capital","Capital"],["cash","Sesiones de caja"],["purchase-lines","Partidas de compras"],["sale-lines","Partidas de ventas"],["refund-lines","Partidas de devoluciones"],["cancellations","Cancelaciones efectivas"]] as const).map(([value,label])=><option key={value} value={value}>{label}</option>)}
       </select></label>
       <label>Desde<input className="block rounded border p-2" name="from" type="date"/></label>
       <label>Hasta<input className="block rounded border p-2" name="to" type="date"/></label>
