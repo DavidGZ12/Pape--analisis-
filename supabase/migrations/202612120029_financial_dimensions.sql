@@ -138,7 +138,7 @@ $$;
 revoke all on function public.rpc_commercial_analytics_v4(date,date,text,text,text,text,text,uuid,uuid,uuid,text) from public,anon;
 grant execute on function public.rpc_commercial_analytics_v4(date,date,text,text,text,text,text,uuid,uuid,uuid,text) to authenticated;
 create function public.rpc_financial_dimensions(p_from date,p_to date)
-returns jsonb language plpgsql stable security definer set search_path=pg_catalog,public,pg_temp as $
+returns jsonb language plpgsql stable security definer set search_path=pg_catalog,public,pg_temp as $$
 declare commercial jsonb;
 begin
   commercial:=public.rpc_commercial_analytics_v3(p_from,p_to,'year');
@@ -169,7 +169,7 @@ begin
     )
   );
 end;
-$;
+$$;
 revoke all on function public.rpc_financial_dimensions(date,date) from public,anon;
 grant execute on function public.rpc_financial_dimensions(date,date) to authenticated;
 commit;
