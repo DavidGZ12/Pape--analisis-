@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:supabase": "node supabase/tests/integration.mjs",
+    "supabase:bootstrap-owner": "node scripts/bootstrap-owner.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.6.1",
