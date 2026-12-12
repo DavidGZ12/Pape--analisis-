@@ -1,7 +1,6 @@
 import {reportPeriods} from "@/lib/finance/report-periods";
 import Link from "next/link";
 import { reorderByDemand } from "@/lib/finance/inventory-reorder";
-import {inventoryInsights} from "@/lib/finance/inventory-insights";
 import { ParetoChart } from "./ParetoChart";
 import { z } from "zod";
 import { formatMx } from "@/lib/finance/database-report";
@@ -39,6 +38,17 @@ export default async function InventoryIntelligence({searchParams}:{
   const result = await identity.supabase.rpc("rpc_inventory_intelligence_v2",{
     p_from:from,p_to:to,p_a:a,p_b:b,p_page:currentPage,p_metric:metric,
   });
+  const findingPage=Number(get("findings","1"));
+  const findings=await identity.supabase.rpc("rpc_inventory_findings",{
+    p_from:from,p_to:to,p_margin:margin,
+    p_page:Number.isInteger(findingPage)&&findingPage>0&&findingPage<=100000?findingPage:1,
+  });
+  const findingSchema=z.object({total:z.number(),rows:z.array(z.object({
+    id:z.string(),sku:z.string(),supplier_id:z.string(),supplier:z.string(),rule:z.string(),
+    title:z.string(),priority:z.number(),evidence:z.string(),formula:z.string(),
+    impact_mxn:z.number().nullable(),action:z.string(),estimated:z.boolean(),
+  }))});
+  const signals=findingSchema.safeParse(findings.data);
   const parsed = resultSchema.safeParse(result.data);
   const money = (amount:string|null) => amount===null ? "—" : formatMx(amount);
   return <div className="space-y-5">
@@ -81,14 +91,21 @@ export default async function InventoryIntelligence({searchParams}:{
       {parsed.data.rows.length===0&&<p>Sin productos en esta página.</p>}
       <section className="space-y-3 rounded-xl border bg-white p-4">
         <h2 className="text-lg font-bold">Leon Bauer Insights de inventario</h2>
-        <p className="text-sm">Productos de esta página · {from} a {to} · Fuente Supabase, ventas y movimientos de inventario.</p>
-        <ul className="space-y-2">{parsed.data.rows.flatMap(row=>inventoryInsights(row,margin).map(item=>
-          <li key={row.id+item.title} className="border-t py-2">
-            <h3 className="font-semibold">{row.sku} · {item.title}</h3>
-            <p>{item.value} · Prioridad {item.priority}</p>
-            <p className="text-sm">{item.formula}. {item.action}</p>
-          </li>
-        ))}</ul>
+        <p className="text-sm">{from} a {to} · Fuente: catálogo, ventas, movimientos y abastecimiento en Supabase.</p>
+        {findings.error||!signals.success?<p role="alert">No se pudieron consultar las alertas.</p>:<>
+          <p>{signals.data.total} alertas en el universo de productos activos.</p>
+          <ul className="space-y-2">{signals.data.rows.map(item=>
+            <li key={item.id+":"+item.rule+":"+item.supplier_id} className="border-t py-2">
+              <h3 className="font-semibold">{item.sku} · {item.title}{item.supplier?" · "+item.supplier:""}</h3>
+              <p>{item.evidence} · Prioridad {item.priority===1?"alta":"media"} · {item.estimated?"Estimación":"Observado"}{item.impact_mxn===null?"":" · "+formatMx(item.impact_mxn)}</p>
+              <p className="text-sm">{item.formula}. {item.action}</p>
+            </li>
+          )}</ul>
+          <nav aria-label="Paginación de alertas" className="flex gap-4">
+            {findingPage>1&&<Link href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage,findings:findingPage-1}}}>Alertas anteriores</Link>}
+            {findingPage*50<signals.data.total&&<Link href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage,findings:findingPage+1}}}>Siguientes alertas</Link>}
+          </nav>
+        </>}
       </section>
       <nav aria-label="Paginación de inventario" className="flex gap-4">
         {currentPage>1&&<Link href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage-1}}}>Anterior</Link>}

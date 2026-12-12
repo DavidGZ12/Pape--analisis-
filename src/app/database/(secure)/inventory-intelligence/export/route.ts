@@ -2,7 +2,6 @@ import {NextRequest} from "next/server";
 import {z} from "zod";
 import {analyticsCsv} from "@/lib/finance/analytics-csv";
 import {previousPeriod} from "@/lib/finance/commercial";
-import {inventoryInsights} from "@/lib/finance/inventory-insights";
 import {requireDatabaseIdentity} from "@/lib/supabase/identity";
 
 const value=z.union([z.string(),z.number(),z.boolean().transform(value=>value ? "Sí" : "No"),z.null()]);
@@ -10,10 +9,6 @@ const rowSchema=z.record(z.string(),value);
 const inventorySchema=z.object({total:z.number(),rows:z.array(rowSchema)});
 const historySchema=z.object({days:z.array(rowSchema)});
 const movementsSchema=z.object({has_next:z.boolean(),rows:z.array(rowSchema)});
-const signalSchema=z.object({
-  sku:z.string(),profit:z.string(),margin_pct:z.string().nullable(),coverage_days:z.string().nullable(),
-  immobilized:z.string().nullable(),replenishment:z.string(),
-});
 const query=z.object({
   kind:z.enum(["abc","insights","history","movements"]),from:z.string(),to:z.string(),
   metric:z.enum(["units","revenue","profit"]).default("units"),
@@ -24,7 +19,7 @@ const query=z.object({
 });
 const numeric=["stock","units","net_units","unit_cost","cost","price","quantity","loss_value","value",
  "revenue","profit","contribution","margin_pct","pareto_pct","coverage_days","value_at_cost",
- "potential_sales","potential_profit","immobilized","replenishment"];
+ "potential_sales","potential_profit","immobilized","replenishment","impact_mxn","priority"];
 type Row=z.infer<typeof rowSchema>;
 
 export async function GET(request:NextRequest) {
@@ -51,17 +46,16 @@ export async function GET(request:NextRequest) {
       if(result.error||!data.success)throw new Error("Movimientos no disponibles.");
       return {rows:data.data.rows,next:data.data.has_next};
     }
+    if(kind==="insights"){
+      const result=await identity.supabase.rpc("rpc_inventory_findings",{...args,p_margin:margin,p_page:page,p_size:500});
+      const data=inventorySchema.safeParse(result.data);
+      if(result.error||!data.success)throw new Error("Insights no disponibles.");
+      return {rows:data.data.rows.map(row=>({...row,fuente:"Supabase · catálogo, ventas, movimientos y abastecimiento"})),next:page*500<data.data.total};
+    }
     const result=await identity.supabase.rpc("rpc_inventory_export_batch",{...args,p_a:a,p_b:b,p_metric:metric,p_page:page,p_size:500});
     const data=inventorySchema.safeParse(result.data);
     if(result.error||!data.success)throw new Error("Inventario no disponible.");
-    const rows=kind==="abc"?data.data.rows:data.data.rows.flatMap(row=>{
-      const signal=signalSchema.parse(row);
-      return inventoryInsights(signal,margin).map(item=>({
-        sku:signal.sku,titulo:item.title,evidencia:item.value,formula:item.formula,prioridad:item.priority,
-        fuente:"Movimientos y ventas Supabase",accion:item.action,
-      }));
-    });
-    return {rows,next:page*500<data.data.total};
+    return {rows:data.data.rows,next:page*500<data.data.total};
   }
   let page=1;
   let batch: Awaited<ReturnType<typeof loadPage>>;

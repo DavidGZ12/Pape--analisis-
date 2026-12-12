@@ -598,14 +598,14 @@ Se amplían las secciones 5–9 con historial verificable y reposición, desglos
 
 | Sección autorizada | Evidencia del alcance y pendientes |
 |---|---|
-| 1. Condiciones | Migraciones aditivas hasta 037 y separación DEMO/Supabase. |
+| 1. Condiciones | Migraciones aditivas hasta 038 y separación DEMO/Supabase. |
 | 2. Dashboard | Indicadores de ventas, gastos, caja e inventario. Fixture de 1,001 ventas para conciliación comercial y financiera. |
 | 3. Filtros | Fechas, SKU, categoría, proveedor, vendedor y estados en analítica comercial. Rangos de hoy, semana, mes, trimestre, año y personalizado en reportes, analítica e inteligencia de inventario. |
 | 4. Ventas | Acumulados, comparativo y rankings. Reversas por fecha efectiva. |
 | 5. Inventario | ABC, cierres verificables, movimientos, pérdidas, cobertura y abastecimiento persistido. |
 | 6. Finanzas | Identidad futura de servicio, rentabilidad por SKU/categoría/servicio, flujo y capital por intervalo. Faltan comparaciones gráficas de series entre periodos. |
 | 7. Planeación | Punto de equilibrio, objetivos auditados, escenarios, metas idempotentes, avance y brechas. |
-| 8. Insights | Ventas, gastos, utilidad, caja, metas e inventario. Incluye costos de proveedor y pérdidas o costos faltantes de servicios. Pendientes alta demanda y evaluación global de alertas de inventario. |
+| 8. Insights | Ventas, gastos, utilidad, caja, metas e inventario. Incluye costos de proveedor y pérdidas o costos faltantes de servicios. 038 agrega el universo de alertas de inventario antes de paginar, incluida alta demanda, excedente, riesgo y reposición según parámetros de suministro. La evaluación de esas alertas se prueba en PostgreSQL. |
 | 9. Exportaciones | Admin, analítica, planeación y flujo. Prueba de 1,051 filas únicas de gastos. CSV de inventario incluye ABC/Pareto completo, valuación, movimientos, pérdidas e Insights de inventario. Incluye partidas de compras y ventas, devoluciones efectivas y saldo cancelado. Analítica comercial y rentabilidad de servicios y categorías se descargan desde servidor con los filtros visibles. El servidor también entrega ingresos por origen y las alertas financieras comparativas del resumen; quedan fuera de este último CSV las alertas de caja, metas y proveedores. |
 | 10. Presentación | Gráficas interactivas y tablas. Falta revisión visual integral de temas e impresión. |
 | 11. Rendimiento y seguridad | RLS y guardas. EXPLAIN ANALYZE de cierre histórico, ABC/Pareto, detalle de inventario, rentabilidad, flujo, Insights de proveedor y exportación de partidas. Falta medir con distribución y volumen representativos y completar la matriz de roles. |

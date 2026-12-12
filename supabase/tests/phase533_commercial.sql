@@ -113,6 +113,13 @@ begin
  if (select count(*) from public.supply_parameter_history where product_id=pid and recorded_by=auth.uid() and lead_days=4 and safety_units=5)<>1 then
    raise exception 'Supply settings audit mismatch';
  end if;
+ r:=public.rpc_inventory_findings(d,d,15,1,500);
+ if not exists(select from jsonb_array_elements(r->'rows') x
+   where x->>'id'=pid::text and x->>'rule'='demand' and x->>'estimated'='false')
+ or not exists(select from jsonb_array_elements(r->'rows') x
+   where x->>'id'=pid::text and x->>'rule'='reorder' and x->>'estimated'='true') then
+   raise exception 'Complete finding universe missed demand or replenishment: %',r;
+ end if;
  r:=public.rpc_financial_flow_series(d,d,'day');
  f:=public.rpc_financial_summary(d,d);
  if (select sum((x->>'net')::numeric) from jsonb_array_elements(r->'methods') x)
