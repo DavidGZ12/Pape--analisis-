@@ -53,6 +53,7 @@ export default async function History({searchParams}:{searchParams:Promise<Recor
           <td>{day.stock??"—"}</td><td>{day.cost??"—"}</td><td>{day.price??"—"}</td><td>{money(day.value)}</td></tr>)}</tbody>
       </table>
     </div>
+    <Link className="underline" href={{pathname:"/database/inventory-intelligence/supply",query:{product,from,to}}}>Parámetros y proyección de abastecimiento</Link>
     <h2 className="text-xl font-bold">Movimientos, mermas, daños y ajustes</h2>
     <p className="text-sm">El valor de merma o daño usa el costo registrado en el movimiento. Un guion indica que el valor no está disponible o no aplica.</p>
     {movements.error||!detail.success?<p role="alert">No se pudieron consultar los movimientos.</p>:<>

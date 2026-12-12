@@ -591,3 +591,5 @@ Se amplían las secciones 5–9 con historial verificable y reposición, desglos
 ### Cierre funcional 5.3.3 (en desarrollo)
 
 030 deshabilita la RPC anterior de metas y añade historial de movimientos con pérdidas a costo registrado. 031 guarda el identificador de servicio en ventas futuras y usa ese identificador para agrupar rentabilidad. Las partidas anteriores conservan sus descripciones históricas, sin asignar identificadores por coincidencia.
+
+032 agrega parámetros persistentes de abastecimiento por producto y proveedor. La vista usa demanda neta diaria y muestra punto de reposición, compra sugerida, excedente y riesgo durante el plazo. Fixture SQL comprueba idempotencia y permisos. La validación de cierre continúa con el nuevo CI.

@@ -106,6 +106,13 @@ begin
  if jsonb_array_length(r->'rows')<>50 or r->>'has_next' is distinct from 'true' then
    raise exception 'Movement history did not page an inventory with more than 1000 events';
  end if;
+ if public.rpc_save_supply_parameters(pid,'20000000-0000-0000-0000-000000000001',4,5,'Plazo confirmado fixture','53300000-0000-4000-8000-000000000020')
+    is distinct from public.rpc_save_supply_parameters(pid,'20000000-0000-0000-0000-000000000001',4,5,'Plazo confirmado fixture','53300000-0000-4000-8000-000000000020') then
+   raise exception 'Supply retry created another revision';
+ end if;
+ if (select count(*) from public.supply_parameter_history where product_id=pid and recorded_by=auth.uid() and lead_days=4 and safety_units=5)<>1 then
+   raise exception 'Supply settings audit mismatch';
+ end if;
  foreach criterion in array array['units','revenue','profit'] loop
    expected:=case criterion when 'units' then 1000 when 'revenue' then 15000 else 5000 end;
    select entry into inventory_row
@@ -161,6 +168,9 @@ do $$ begin
   raise exception 'Seller obtained ABC v2';
  exception when insufficient_privilege then null;
  end;
+ if exists(select 1 from public.supply_parameter_history) then
+   raise exception 'Seller read supply settings';
+ end if;
  if exists(select 1 from public.monthly_goal_history) then
    raise exception 'Seller read goal history';
  end if;

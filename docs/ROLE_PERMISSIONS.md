@@ -105,3 +105,5 @@ Rentabilidad de servicios y flujo por método se consultan por RPC con el mismo 
 El centro de exportaciones requiere una cuenta administrativa activa. Usa la sesión de Supabase del solicitante y RLS, con consultas limitadas a las columnas indicadas.
 
 La escritura de metas autenticada se concentra en `rpc_save_monthly_goal_once`. La RPC antigua queda sin permiso de ejecución para roles de aplicación. `rpc_inventory_movements` exige una cuenta administrativa activa, al igual que la rentabilidad comercial v5.
+
+El historial de parámetros tiene lectura RLS para propietario/administrador activos. La escritura se hace mediante `rpc_save_supply_parameters`, con motivo y actor autenticado. El registro directo no tiene permisos de escritura.
