@@ -111,3 +111,5 @@ El historial de parámetros tiene lectura RLS para propietario/administrador act
 La RPC de series financieras y su CSV exigen cuenta administrativa activa. La vista conserva el acceso registrado en `monthly_goal_history` y la RPC validada para nuevas escrituras.
 
 Las vistas de partidas y reversas (035) se ejecutan con permisos del invocador y las políticas de las tablas de origen. El centro de exportación exige además que la cuenta administrativa esté activa.
+
+Los Insights de costos de proveedores requieren propietario o administrador activo, con denegación dentro de la RPC.

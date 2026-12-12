@@ -100,6 +100,14 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  <table className="w-full text-left text-sm"><thead><tr>{["Servicio","Ingreso neto","Costo directo","Utilidad bruta","Eventos sin costo"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
  <tbody>{r.service_profitability.map(row=><tr key={row.service_id??'legacy:'+row.description} className="border-t"><th scope="row">{row.description} {row.service_id===null&&<span className="text-xs">(histórico sin identificador)</span>}</th><td>{money(row.revenue)}</td><td>{money(row.cost)}</td><td>{money(row.profit)}</td><td>{row.unknown_events}</td></tr>)}</tbody></table>
  </section>
+ <section className="rounded-xl border bg-white p-4">
+ <h2 className="font-bold">Insights de servicios</h2>
+ <p className="text-sm">Fuente: partidas y reversas con fecha efectiva, {r.from_date} a {r.to_date}.</p>
+ {r.service_profitability.filter(row=>row.unknown_events>0||Number(row.profit)<0).length===0?<p>Sin pérdidas ni costos faltantes detectados.</p>:
+ <ul>{r.service_profitability.filter(row=>row.unknown_events>0||Number(row.profit)<0).map(row=><li key={row.service_id??"legacy:"+row.description}>
+ <strong>{row.description}</strong> · Prioridad alta · {row.unknown_events>0?`${row.unknown_events} eventos con costo desconocido. Completar el costo para futuras ventas.`:`Pérdida de ${money(row.profit)}. Utilidad = ingreso neto menos costo directo; revisar precio y costo.`}
+ </li>)}</ul>}
+ </section>
  <p className="text-sm">Rankings de mercancía con eventos; no incluyen productos sin movimiento. El costo de servicios prestados no se revierte en reembolsos. La gráfica omite intervalos sin eventos. Los filtros de SKU, producto, categoría y proveedor aplican al catálogo actual de mercancías. El estado es el actual del ticket y las reversas conservan su fecha efectiva.</p>
  </>;
  })()}

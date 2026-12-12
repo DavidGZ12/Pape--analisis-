@@ -1,5 +1,6 @@
 import { flowSeriesSchema } from "@/lib/finance/flow-series";
 import { CommercialChart } from "../analytics/CommercialChart";
+import Link from "next/link";
 import { z } from "zod";
 import { formatMx } from "@/lib/finance/database-report";
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
@@ -25,6 +26,7 @@ export async function FinancialDimensions({identity,from,to,grain}:{
     {title:"Gastos operativos por categoría",rows:parsed.data.expenses.map(row=>[row.category,row.amount])},
   ];
   return <div className="space-y-4">
+  <Link className="underline" href={{pathname:"/database/reports/supplier-insights",query:{from,to}}}>Ver Insights de costos de proveedores</Link>
   {timeline?<section className="overflow-x-auto rounded-xl border bg-white p-4">
     <h2 className="font-bold">Entradas, salidas y saldo por método</h2>
     <a className="underline print:hidden" href={`/database/reports/flow-export?from=${from}&to=${to}&grain=${grain}`}>Descargar flujo financiero CSV</a>
