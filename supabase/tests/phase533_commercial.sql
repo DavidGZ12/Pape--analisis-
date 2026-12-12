@@ -226,6 +226,8 @@ explain (analyze,buffers) select public.rpc_inventory_movements(p_from=>(now() a
 explain (analyze,buffers) select public.rpc_financial_flow_series((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,'day');
 \echo Supplier cost insights
 explain (analyze,buffers) select public.rpc_supplier_cost_insights((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,1);
+\echo Complete inventory findings
+explain (analyze,buffers) select public.rpc_inventory_findings((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,15,1,50);
 \echo Sale line export
 explain (analyze,buffers)
 select id,created_at,line_total from public.export_sale_lines

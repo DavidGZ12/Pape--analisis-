@@ -59,3 +59,15 @@ Insight de proveedor: la última compra recibida de cada combinación producto/p
 El fixture de analítica ejecuta `EXPLAIN (ANALYZE, BUFFERS)` con 1,001 ventas del mismo SKU, cierres de inventario históricos sintéticos y ventas y compras de prueba. Ejecuta como propietario para medir las mismas RPC que consume la aplicación. La salida de las RPC informa latencia y buffers agregados. Las búsquedas directas de cierre y partidas muestran el plan de cada nodo. Los resultados dependen de la distribución del fixture y del caché del runner.
 
 Las alertas de inventario (038) evalúan todos los productos activos antes de paginar. Alta demanda usa el percentil 90 de unidades netas entre SKU con demanda positiva. Para cada pareja producto/proveedor se toma la revisión vigente de plazo y seguridad. Cobertura, faltante, excedente y compra sugerida se marcan como estimaciones. El exceso se mide frente al punto de reposición y requiere demanda neta positiva. Las recomendaciones consideran existencias observadas en la consulta y excluyen mercancía en tránsito.
+
+| Consulta | Ejecución (ms) | Bloques compartidos en caché |
+|---|---:|---:|
+| Cierre histórico por SKU | 0.377 | 41 |
+| Analítica comercial y rentabilidad agrupada | 6.211 | 123 |
+| ABC/Pareto con primer lote | 5.319 | 127 |
+| Historial de movimientos por SKU | 2.372 | 2,056 |
+| Serie financiera y métodos | 3.250 | 53 |
+| Insights de proveedor | 2.183 | 64 |
+| Exportación de partidas de venta, 500 filas | 234.263 | 9,085 |
+
+Medición reproducible de referencia del [job database de CI #247](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49015944972/job/150765970129). El cierre utilizó `products_sku_key` e `inventory_valuation_product_time`; la exportación recorrió `sales` y accedió a las partidas por `plb_analytics_sale_items_sale`. El plan de partidas muestra el costo de RLS en el fixture. La distribución concentrada en un SKU limita su extrapolación a catálogos amplios. El job actual también mide las alertas globales de inventario.

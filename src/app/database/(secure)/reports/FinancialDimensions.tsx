@@ -1,3 +1,5 @@
+import Decimal from "decimal.js";
+import {previousPeriod} from "@/lib/finance/commercial";
 import { flowSeriesSchema } from "@/lib/finance/flow-series";
 import { CommercialChart } from "../analytics/CommercialChart";
 import Link from "next/link";
@@ -13,12 +15,22 @@ const paymentLabels:Record<string,string>={cash:"Efectivo",card:"Tarjeta",transf
 export async function FinancialDimensions({identity,from,to,grain}:{
   identity:Awaited<ReturnType<typeof requireDatabaseIdentity>>;from:string;to:string;grain:"day"|"month"|"year";
 }) {
-  const [result,flow]=await Promise.all([
+  const prior=previousPeriod(from,to);
+  const [result,flow,priorFlow]=await Promise.all([
     identity.supabase.rpc("rpc_financial_dimensions",{p_from:from,p_to:to}),
     identity.supabase.rpc("rpc_financial_flow_series",{p_from:from,p_to:to,p_grain:grain}),
+    prior?identity.supabase.rpc("rpc_financial_flow_series",{p_from:prior.from,p_to:prior.to,p_grain:grain}):null,
   ]);
   const detailed=flowSeriesSchema.safeParse(flow.data);
   const timeline=!flow.error&&detailed.success?detailed.data:null;
+  const priorParsed=flowSeriesSchema.safeParse(priorFlow?.data);
+  const comparison=prior&&priorParsed.success&&timeline?[
+    {bucket:prior.from+" a "+prior.to,series:priorParsed.data.series},
+    {bucket:from+" a "+to,series:timeline.series},
+  ].map(({bucket,series})=>{
+    const sum=(key:"inflow"|"outflow"|"net")=>series.reduce((total,row)=>total.plus(row[key]),new Decimal(0)).toFixed(2);
+    return {bucket,gross:sum("inflow"),net:sum("outflow"),balance:sum("net")};
+  }):[];
   const parsed=shape.safeParse(result.data);
   if(result.error||!parsed.success)return <p role="alert">Desglose financiero no disponible.</p>;
   const sections=[
@@ -36,6 +48,10 @@ export async function FinancialDimensions({identity,from,to,grain}:{
     {timeline.series.length>0&&<CommercialChart series={timeline.series.map(row=>({bucket:row.bucket,net:row.net,gross:row.inflow}))} labels={["Flujo neto","Entradas"]}/>}
     <table className="w-full text-left"><thead><tr>{["Periodo","Entradas","Salidas","Neto","Capital aportado","Capital retirado"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
     <tbody>{timeline.series.map(row=><tr key={row.bucket}><th scope="row">{row.bucket}</th>{[row.inflow,row.outflow,row.net,row.capital_in,row.capital_out].map((value,i)=><td key={i}>{formatMx(value)}</td>)}</tr>)}</tbody></table>
+    <h3 className="mt-4 font-semibold">Comparación con el periodo anterior equivalente</h3>
+    {comparison.length>0?<><CommercialChart series={comparison} labels={["Salidas","Entradas"]}/>
+      <ul>{comparison.map(period=><li key={period.bucket}>{period.bucket}: saldo {formatMx(period.balance)}</li>)}</ul>
+    </>:<p>Comparación no disponible para este rango.</p>}
     {timeline.cash_checks.deviations>=2&&<p className="mt-4 rounded border p-3"><strong>Insight · diferencias recurrentes de caja.</strong> {timeline.cash_checks.deviations} cierres con diferencia, del {from} al {to}. Impacto absoluto {formatMx(timeline.cash_checks.absolute_gap)} (suma de |conteo − esperado| de cortes cerrados). Prioridad alta. Revisar conciliaciones y comprobantes de los cierres.</p>}
   </section>:<p role="alert">Serie financiera no disponible para este rango y agrupación.</p>}
   <div className="grid gap-4 md:grid-cols-2">{sections.map(section=><section key={section.title} className="rounded-xl border bg-white p-4">
