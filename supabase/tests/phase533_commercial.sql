@@ -120,14 +120,14 @@ select p.id,v.stock,10,15,((now() at time zone 'America/Mexico_City')::date-v.da
 from public.products p cross join (values (2,10),(1,20)) v(days,stock)
 where p.sku='CI-ANALYTICS-1001';
 set local role authenticated;
-do $
+do $$
 declare d date:=(now() at time zone 'America/Mexico_City')::date; v jsonb;
 begin
  v:=public.rpc_inventory_valuation((select id from public.products where sku='CI-ANALYTICS-1001'),d-2,d-1);
  if (v->>'average_value')::numeric is distinct from 150::numeric then
    raise exception 'Historical daily average differs from the two recorded closes: %',v;
  end if;
-end $;
+end $$;
 reset role;
 set local request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000002"}';
 set local role authenticated;
