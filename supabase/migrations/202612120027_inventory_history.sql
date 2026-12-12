@@ -51,15 +51,15 @@ begin
   end if;
   return (
     with days as (
-      select p_from+n day from generate_series(0,p_to-p_from) n
+      select p_from+n as closing_date from generate_series(0,p_to-p_from) n
     ), closes as (
-      select d.day,h.stock,h.unit_cost,h.sale_price,h.recorded_at,
+      select d.closing_date,h.stock,h.unit_cost,h.sale_price,h.recorded_at,
         case when h.stock=0 then 0 else h.stock*h.unit_cost end valuation
       from days d left join lateral (
         select a.stock,a.unit_cost,a.sale_price,a.recorded_at
         from public.inventory_valuation_history a
         where a.product_id=p_product
-          and a.recorded_at<((d.day+1)::timestamp at time zone 'America/Mexico_City')
+          and a.recorded_at<((d.closing_date+1)::timestamp at time zone 'America/Mexico_City')
         order by a.recorded_at desc,a.id desc limit 1
       ) h on true
     ), coverage as (
@@ -70,8 +70,8 @@ begin
       'average_value',case when p_to<(now() at time zone 'America/Mexico_City')::date
                             and (select complete from coverage)
                             and count(valuation)=count(*) then avg(valuation)::text end,
-      'days',jsonb_agg(jsonb_build_object('day',day,'stock',stock::text,'cost',unit_cost::text,
-        'price',sale_price::text,'value',round(valuation,2)::text) order by day desc)
+      'days',jsonb_agg(jsonb_build_object('day',closing_date,'stock',stock::text,'cost',unit_cost::text,
+        'price',sale_price::text,'value',round(valuation,2)::text) order by closing_date desc)
     ) from closes
   );
 end;
