@@ -143,6 +143,13 @@ test("owner reviews database financial report, paginated history and printable i
  expect(ledgerExport.status()).toBe(200);
  expect(ledgerExport.headers()["content-disposition"]).toContain("expenses.csv");
  expect(await ledgerExport.text()).toContain("REMOTE-FILTER-HIT-0305");
+ const completeExport=await page.request.get("/database/reports/export?module=expenses&category=CI%20Bulk%20Movements");
+ expect(completeExport.status()).toBe(200);
+ const lines=(await completeExport.text()).trim().split(/\r?\n/).slice(1);
+ const ids=lines.map(line=>line.match(/^"([0-9a-f-]+)"/i)?.[1]);
+ expect(lines).toHaveLength(1051);
+ expect(ids.every(Boolean)).toBeTruthy();
+ expect(new Set(ids).size).toBe(1051);
  await page.goto("/database/expenses?category=CI%20Bulk%20Movements&q=REMOTE-FILTER-HIT-0305");
  const bulkRow=page.locator("tr").filter({hasText:"REMOTE-FILTER-HIT-0305"});await expect(bulkRow).toBeVisible();
  await expect(page.getByRole("navigation",{name:"Paginación de historial"})).toContainText("Mostrando 1–1 de 1");

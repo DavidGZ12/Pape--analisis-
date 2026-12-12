@@ -107,3 +107,5 @@ El centro de exportaciones requiere una cuenta administrativa activa. Usa la ses
 La escritura de metas autenticada se concentra en `rpc_save_monthly_goal_once`. La RPC antigua queda sin permiso de ejecución para roles de aplicación. `rpc_inventory_movements` exige una cuenta administrativa activa, al igual que la rentabilidad comercial v5.
 
 El historial de parámetros tiene lectura RLS para propietario/administrador activos. La escritura se hace mediante `rpc_save_supply_parameters`, con motivo y actor autenticado. El registro directo no tiene permisos de escritura.
+
+La RPC de series financieras y su CSV exigen cuenta administrativa activa. La vista conserva el acceso registrado en `monthly_goal_history` y la RPC validada para nuevas escrituras.

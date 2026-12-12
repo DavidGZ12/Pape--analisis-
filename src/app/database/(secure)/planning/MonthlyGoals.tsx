@@ -22,6 +22,15 @@ export async function MonthlyGoals({identity,month,status}:{
   const real=parsed.success&&!actual?.error?parsed.data:null;
   const monetary=(value:string|number|null|undefined)=>value==null?"—":formatMx(value);
   const percent=(value:string|number|null|undefined)=>value==null?"—":value+"%";
+  const advance=(actual:string|number|null|undefined,target:string|number|null|undefined)=>{
+    if(actual==null||target==null||new Decimal(target).lte(0))return "—";
+    return new Decimal(actual).div(target).mul(100).toFixed(2)+"%";
+  };
+  const delta=(actual:string|number|null|undefined,target:string|number|null|undefined,margin=false)=>{
+    if(actual==null||target==null)return "—";
+    const amount=new Decimal(actual).minus(target).toFixed(2);
+    return margin?amount+" pp":formatMx(amount);
+  };
   const checks=[
     {label:"Ventas netas",target:current?.sales_goal,actual:real?.net_sales,unit:"MXN"},
     {label:"Utilidad administrativa",target:current?.profit_goal,actual:real?.net_administrative_profit,unit:"MXN"},
@@ -41,11 +50,11 @@ export async function MonthlyGoals({identity,month,status}:{
     {history.error?<p role="alert">No se pudo consultar el historial de metas.</p>:<>
       <p>Resultados de Supabase para {month}{real?" hasta "+real.to_date:" · sin resultados disponibles"}.</p>
       <table className="w-full text-left text-sm">
-        <thead><tr><th scope="col">Indicador</th><th scope="col">Meta vigente</th><th scope="col">Resultado real</th></tr></thead>
+        <thead><tr><th scope="col">Indicador</th><th scope="col">Meta vigente</th><th scope="col">Resultado real</th><th scope="col">Avance</th><th scope="col">Resultado − meta</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Ventas netas</th><td>{monetary(current?.sales_goal)}</td><td>{monetary(real?.net_sales)}</td></tr>
-          <tr><th scope="row">Utilidad administrativa</th><td>{monetary(current?.profit_goal)}</td><td>{monetary(real?.net_administrative_profit)}</td></tr>
-          <tr><th scope="row">Margen neto</th><td>{percent(current?.margin_goal)}</td><td>{percent(real?.net_margin_percent)}</td></tr>
+          <tr><th scope="row">Ventas netas</th><td>{monetary(current?.sales_goal)}</td><td>{monetary(real?.net_sales)}</td><td>{advance(real?.net_sales,current?.sales_goal)}</td><td>{delta(real?.net_sales,current?.sales_goal)}</td></tr>
+          <tr><th scope="row">Utilidad administrativa</th><td>{monetary(current?.profit_goal)}</td><td>{monetary(real?.net_administrative_profit)}</td><td>{advance(real?.net_administrative_profit,current?.profit_goal)}</td><td>{delta(real?.net_administrative_profit,current?.profit_goal)}</td></tr>
+          <tr><th scope="row">Margen neto</th><td>{percent(current?.margin_goal)}</td><td>{percent(real?.net_margin_percent)}</td><td>{advance(real?.net_margin_percent,current?.margin_goal)}</td><td>{delta(real?.net_margin_percent,current?.margin_goal,true)}</td></tr>
         </tbody>
       </table>
       {missed.length>0&&<section className="rounded border p-3">

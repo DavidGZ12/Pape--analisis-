@@ -7,13 +7,19 @@ import { changePercent, previousPeriod } from "@/lib/finance/commercial";
 import { parseIncomeBreakdown, formatMx,formatPercent,parseFinancialSummary } from "@/lib/finance/database-report";
 
 export const dynamic="force-dynamic";
-type SearchParams=Promise<{from?:string;to?:string}>;
+type SearchParams=Promise<{from?:string;to?:string;grain?:string}>;
 function businessToday(){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date())}
 function validDate(value:string|undefined,fallback:string){if(!value||!/^\d{4}-\d{2}-\d{2}$/.test(value))return fallback;const d=new Date(value+"T00:00:00Z");return Number.isNaN(d.valueOf())||d.toISOString().slice(0,10)!==value?fallback:value}
 export default async function ReportsPage({searchParams}:{searchParams:SearchParams}){
  const identity=await requireDatabaseIdentity();if(identity.role==="seller")return <div role="alert" className="rounded-xl border bg-white p-5">No tienes permiso para consultar reportes financieros.</div>;
  const params=await searchParams;const today=businessToday();const defaultFrom=today.slice(0,7)+"-01";
  const from=validDate(params.from,defaultFrom),to=validDate(params.to,today);
+ const grain=params.grain==="day"||params.grain==="year"?params.grain:"month";
+ const week=new Date(today+"T00:00:00Z");
+ week.setUTCDate(week.getUTCDate()-((week.getUTCDay()+6)%7));
+ const quarterMonth=String(1+3*Math.floor((Number(today.slice(5,7))-1)/3)).padStart(2,"0");
+ const presets=[["Hoy",today],["Semana",week.toISOString().slice(0,10)],["Mes",defaultFrom],
+   ["Trimestre",today.slice(0,4)+"-"+quarterMonth+"-01"],["Año",today.slice(0,4)+"-01"]];
  const range={p_from:from,p_to:to};
  const [{data,error},income,inventory]=await Promise.all([
    identity.supabase.rpc("rpc_financial_summary",range),
@@ -98,15 +104,19 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
    <Link className="underline" href="/database/planning">Abrir planeación financiera</Link>
    <a className="underline" href={downloadUrl} download="resumen-financiero.csv">Descargar resumen financiero CSV</a>
   </div>
+  <nav aria-label="Rangos de reporte" className="flex flex-wrap gap-3 print:hidden">
+    {presets.map(([label,start])=><Link className="underline" key={label} href={{query:{from:start,to:today,grain}}}>{label}</Link>)}
+  </nav>
   <form method="get" className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end print:hidden">
    <label className="text-sm">Desde<input aria-label="Desde" type="date" name="from" defaultValue={from} max={today} required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
    <label className="text-sm">Hasta<input aria-label="Hasta" type="date" name="to" defaultValue={to} max={today} required className="mt-1 block w-full rounded-lg border px-3 py-2"/></label>
+   <label className="text-sm">Agrupación financiera<select name="grain" defaultValue={grain} className="block rounded border p-2"><option value="day">Día</option><option value="month">Mes</option><option value="year">Año</option></select></label>
    <button className="rounded-lg bg-[#247A57] px-5 py-2.5 font-semibold text-white">Aplicar periodo</button>
   </form>
   <p className="text-sm text-gray-600">Periodo: <strong>{r.from_date}</strong> a <strong>{r.to_date}</strong> · {r.transactions} ventas registradas · {r.returns} devoluciones.</p>
   <section aria-label="Indicadores del periodo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([title,value,note])=><article key={title} className="rounded-2xl border bg-white p-5"><h2 className="text-sm font-medium text-gray-600">{title}</h2><p className="mt-2 text-2xl font-bold tabular-nums text-[#142B24]">{value}</p><p className="mt-2 text-xs leading-5 text-gray-500">{note}</p></article>)}</section>
   {r.unknown_service_cost_lines>0&&<p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Hay {r.unknown_service_cost_lines} partidas de servicios del periodo sin costo directo definido. Costo de ventas, utilidad bruta y utilidad neta se muestran como no disponibles para evitar una rentabilidad ficticia. Configura el costo para ventas futuras; las ventas históricas no se modifican.</p>}
-  <FinancialDimensions identity={identity} from={from} to={to}/>
+  <FinancialDimensions identity={identity} from={from} to={to} grain={grain}/>
   <section aria-label="Leon Bauer Insights" className="space-y-3 rounded-2xl border bg-white p-5">
    <h2 className="font-display text-xl font-bold">Leon Bauer Insights</h2>
    <p className="text-sm">Periodo actual {from} a {to}. Las variaciones requieren una base anterior positiva.</p>

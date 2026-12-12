@@ -113,6 +113,15 @@ begin
  if (select count(*) from public.supply_parameter_history where product_id=pid and recorded_by=auth.uid() and lead_days=4 and safety_units=5)<>1 then
    raise exception 'Supply settings audit mismatch';
  end if;
+ r:=public.rpc_financial_flow_series(d,d,'day');
+ f:=public.rpc_financial_summary(d,d);
+ if (select sum((x->>'net')::numeric) from jsonb_array_elements(r->'methods') x)
+    is distinct from (f->>'net_cash_flow')::numeric
+    or (r->'series'->0->>'net')::numeric is distinct from (f->>'net_cash_flow')::numeric
+    or exists (select 1 from jsonb_array_elements(r->'methods') x
+      where (x->>'inflow')::numeric-(x->>'outflow')::numeric<>(x->>'net')::numeric) then
+   raise exception 'Financial flow did not reconcile: %',r;
+ end if;
  foreach criterion in array array['units','revenue','profit'] loop
    expected:=case criterion when 'units' then 1000 when 'revenue' then 15000 else 5000 end;
    select entry into inventory_row

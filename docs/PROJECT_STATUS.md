@@ -593,3 +593,22 @@ Se amplían las secciones 5–9 con historial verificable y reposición, desglos
 030 deshabilita la RPC anterior de metas y añade historial de movimientos con pérdidas a costo registrado. 031 guarda el identificador de servicio en ventas futuras y usa ese identificador para agrupar rentabilidad. Las partidas anteriores conservan sus descripciones históricas, sin asignar identificadores por coincidencia.
 
 032 agrega parámetros persistentes de abastecimiento por producto y proveedor. La vista usa demanda neta diaria y muestra punto de reposición, compra sugerida, excedente y riesgo durante el plazo. Fixture SQL comprueba idempotencia y permisos. La validación de cierre continúa con el nuevo CI.
+
+### Matriz vigente de aceptación 5.3.3
+
+| Sección autorizada | Evidencia del alcance y pendientes |
+|---|---|
+| 1. Condiciones | Migraciones aditivas hasta 033 y separación DEMO/Supabase. |
+| 2. Dashboard | Indicadores de ventas, gastos, caja e inventario. Fixture de 1,001 ventas para conciliación comercial y financiera. |
+| 3. Filtros | Fechas, SKU, categoría, proveedor, vendedor y estados en analítica comercial. Preajustes temporalmente disponibles en el reporte financiero; falta unificarlos en las demás pantallas. |
+| 4. Ventas | Acumulados, comparativo y rankings. Reversas por fecha efectiva. |
+| 5. Inventario | ABC, cierres verificables, movimientos, pérdidas, cobertura y abastecimiento persistido. |
+| 6. Finanzas | Identidad futura de servicio, rentabilidad por SKU/categoría/servicio, flujo y capital por intervalo. Faltan comparaciones gráficas de series entre periodos. |
+| 7. Planeación | Punto de equilibrio, objetivos auditados, escenarios, metas idempotentes, avance y brechas. |
+| 8. Insights | Ventas, gastos, utilidad, caja, metas e inventario. Pendientes proveedor, alta demanda y evaluación global de alertas de inventario. |
+| 9. Exportaciones | Admin, analítica, planeación y flujo. Prueba de 1,051 filas únicas de gastos. Pendientes partidas, reversas, ABC/Pareto, historial, rentabilidad e Insights desde servidor. |
+| 10. Presentación | Gráficas interactivas y tablas. Falta revisión visual integral de temas e impresión. |
+| 11. Rendimiento y seguridad | RLS y guardas. EXPLAIN ANALYZE de cierre histórico. Pendientes planes representativos del resto de módulos y matriz completa de roles. |
+| 12. Pruebas | SQL, pruebas API y Playwright para conciliación, reintentos y exportación. Falta cobertura integral de todos los pendientes. |
+| 13. Entrega | Código, documentación y CI asociado al head de la rama. |
+| 14. Restricciones | PR de trabajo en borrador. Se mantiene el alcance de entorno aislado. |

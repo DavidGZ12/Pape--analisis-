@@ -5,17 +5,18 @@ import {LineChart} from "echarts/charts";
 import {GridComponent,TooltipComponent,LegendComponent,AriaComponent} from "echarts/components";
 import {CanvasRenderer} from "echarts/renderers";
 echarts.use([LineChart,GridComponent,TooltipComponent,LegendComponent,AriaComponent,CanvasRenderer]);
-export function CommercialChart({series}:{series:{bucket:string;net:string;gross:string}[]}){
+const defaultLabels=["Ventas netas","Ventas brutas"] as const;
+export function CommercialChart({series,labels=defaultLabels}:{series:{bucket:string;net:string;gross:string}[];labels?:readonly [string,string]}){
  const ref=useRef<HTMLDivElement>(null);
  useEffect(()=>{
   if(!ref.current)return;
   const chart=echarts.init(ref.current);
   chart.setOption({aria:{enabled:true},color:["#247A57","#D4BD82"],tooltip:{trigger:"axis"},
-   legend:{data:["Ventas netas","Ventas brutas"]},grid:{containLabel:true,left:8,right:18,bottom:10},
+   legend:{data:[...labels]},grid:{containLabel:true,left:8,right:18,bottom:10},
    xAxis:{type:"category",data:series.map(s=>s.bucket)},yAxis:{type:"value",name:"MXN"},
-   series:[{name:"Ventas netas",type:"line",data:series.map(s=>Number(s.net))},{name:"Ventas brutas",type:"line",data:series.map(s=>Number(s.gross))}]});
+   series:[{name:labels[0],type:"line",data:series.map(s=>Number(s.net))},{name:labels[1],type:"line",data:series.map(s=>Number(s.gross))}]});
   const observer=new ResizeObserver(()=>chart.resize());observer.observe(ref.current);
   return()=>{observer.disconnect();chart.dispose()};
- },[series]);
- return <div ref={ref} className="h-80 w-full" role="img" aria-label="Serie temporal de ventas brutas y netas en MXN"/>;
+ },[series,labels]);
+ return <div ref={ref} className="h-80 w-full" role="img" aria-label={"Serie temporal en MXN: "+labels.join(", ")}/>;
 }

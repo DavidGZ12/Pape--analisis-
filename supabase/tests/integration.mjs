@@ -694,8 +694,8 @@ async function run() {
 
   // More than 300 real ledger rows; verify aggregate completeness and a row
   // selected by a remote PostgREST filter (before range/pagination).
-  for(let offset=0;offset<305;offset+=25){
-    const calls=Array.from({length:Math.min(25,305-offset)},(_,index)=>{
+  for(let offset=0;offset<1051;offset+=25){
+    const calls=Array.from({length:Math.min(25,1051-offset)},(_,index)=>{
       const n=offset+index+1;
       return owner.rpc("rpc_record_financial_entry_v2",{
         p_kind:"operating_expense",p_category:"CI Bulk Movements",
@@ -710,8 +710,14 @@ async function run() {
     .eq("kind","operating_expense").eq("category","CI Bulk Movements").ilike("description","%REMOTE-FILTER-HIT-0305%").range(0,24);
   const bulkCount=await owner.from("financial_entries_effective").select("id",{count:"exact",head:true})
     .eq("kind","operating_expense").eq("category","CI Bulk Movements");
-  assert(!bulkFiltered.error&&bulkFiltered.count===1&&bulkFiltered.data.length===1&&!bulkCount.error&&bulkCount.count===305,
-    "Las consultas filtradas/paginadas no encontraron el registro 305 o el total no fue 305.");
+  assert(!bulkFiltered.error&&bulkFiltered.count===1&&bulkFiltered.data.length===1&&!bulkCount.error&&bulkCount.count===1051,
+    "Las consultas filtradas/paginadas no encontraron el registro 305 o el total no fue 1051.");
+  const goal={p_month:"2099-05-01",p_sales:2000,p_profit:200,p_margin:10,
+    p_reason:"Concurrent replay fixture",p_request_key:randomUUID()};
+  const repeated=await Promise.all(Array.from({length:8},()=>owner.rpc("rpc_save_monthly_goal_once",goal)));
+  assert(repeated.every(result=>!result.error&&result.data===repeated[0].data),"Concurrent goal replay must reuse a single revision.");
+  const conflicting=await owner.rpc("rpc_save_monthly_goal_once",{...goal,p_sales:2001});
+  assert(conflicting.error?.code==="22023","Goal input changed with the same key.");
   const otherIncome=await owner.rpc("rpc_record_financial_entry_v2",{
     p_kind:"other_income",p_category:"Otros ingresos prueba",p_description:"Ingreso ficticio clasificado",
     p_amount:"7",p_payment_method:"transfer",p_occurred_on:reportToday,p_reference:"CI-OTHER-INCOME",
