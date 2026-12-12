@@ -128,10 +128,12 @@ test("owner reviews database financial report, paginated history and printable i
  const lowStock=page.getByRole("article").filter({has:page.getByRole("heading",{name:"Stock bajo",exact:true})});
  await expect(lowStock).toContainText(/Productos activos/);
  await expect(lowStock).not.toContainText("No disponible");
+ await expect(page.getByRole("heading",{name:"Flujo neto por método de pago"})).toBeVisible();
  await page.goto("/database/inventory-intelligence");
  await expect(page.getByRole("heading",{name:"Inteligencia de inventario"})).toBeVisible();
  await expect(page.getByRole("columnheader",{name:"Cobertura (días)"})).toBeVisible();
  await expect(page.getByRole("columnheader",{name:"ABC",exact:true})).toBeVisible();
+ await expect(page.getByRole("columnheader",{name:"Reposición proyectada"})).toBeVisible();
  await page.getByLabel("Criterio ABC").selectOption("profit");
  await page.getByRole("button",{name:"Aplicar",exact:true}).click();
  await expect(page).toHaveURL(/metric=profit/);

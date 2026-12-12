@@ -18,9 +18,9 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  p_category:param("category")||null,p_supplier:param("supplier")||null,
  p_seller:param("seller")||null,p_product:param("product")||null,p_status:param("status")||null};
  const valid=previous!==null&&to<=today;
- const result=valid?await identity.supabase.rpc("rpc_commercial_analytics_v3",{p_from:from,p_to:to,...filters}):null;
+ const result=valid?await identity.supabase.rpc("rpc_commercial_analytics_v4",{p_from:from,p_to:to,...filters}):null;
  const parsed=commercialSchema.safeParse(result?.data);
- const prior=valid&&previous&&parsed.success?await identity.supabase.rpc("rpc_commercial_analytics_v3",{p_from:previous.from,p_to:previous.to,...filters}):null;
+ const prior=valid&&previous&&parsed.success?await identity.supabase.rpc("rpc_commercial_analytics_v4",{p_from:previous.from,p_to:previous.to,...filters}):null;
  const priorParsed=commercialSchema.safeParse(prior?.data);
  const options=await Promise.all([
    identity.supabase.from("products").select("id,sku,name").order("name").order("id"),
@@ -93,6 +93,12 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  <h2 className="font-bold">Top 20 vendedores por ingresos netos</h2><p className="text-sm">Reversas atribuidas a quien registró el ticket original.</p>
  <table className="w-full text-left text-sm"><thead><tr><th scope="col">Vendedor</th><th scope="col">Tickets registrados</th><th scope="col">Ingresos netos</th></tr></thead>
  <tbody>{r.sellers.map(row=><tr key={row.id} className="border-t"><th scope="row">{row.label}</th><td>{row.transactions}</td><td>{money(row.revenue)}</td></tr>)}</tbody></table>
+ </section>
+ <section className="overflow-x-auto rounded-xl border bg-white p-4">
+ <h2 className="font-bold">Rentabilidad por servicio</h2>
+ <p className="text-sm">Agrupación por descripción histórica del ticket. Los reembolsos reducen el ingreso. La ganancia queda vacía si hubo costos desconocidos.</p>
+ <table className="w-full text-left text-sm"><thead><tr>{["Servicio","Ingreso neto","Costo directo","Utilidad bruta","Eventos sin costo"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+ <tbody>{r.service_profitability.map(row=><tr key={row.description} className="border-t"><th scope="row">{row.description}</th><td>{money(row.revenue)}</td><td>{money(row.cost)}</td><td>{money(row.profit)}</td><td>{row.unknown_events}</td></tr>)}</tbody></table>
  </section>
  <p className="text-sm">Rankings de mercancía con eventos; no incluyen productos sin movimiento. El costo de servicios prestados no se revierte en reembolsos. La gráfica omite intervalos sin eventos. Los filtros de SKU, producto, categoría y proveedor aplican al catálogo actual de mercancías. El estado es el actual del ticket y las reversas conservan su fecha efectiva.</p>
  </>;

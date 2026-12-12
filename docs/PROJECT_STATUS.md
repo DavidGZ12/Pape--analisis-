@@ -579,3 +579,5 @@ Metas mensuales persistidas con revisiones inmutables para ventas, utilidad y ma
 ### Historial, reposición y metas (027–028)
 
 Se captura stock, costo promedio y precio junto con cada cambio y se registra una base inicial fechada durante la migración. La rotación por SKU se publica solo con cierres diarios completos y valuación promedio positiva. La reposición por plazo usa supuestos explícitos. La revisión de meta enviada desde la web usa una clave idempotente por actor.
+
+La migración 029 agrega rentabilidad de servicios por descripción histórica, gastos por categoría y flujo monetario por método. PostgreSQL compara la suma por medio con el resumen financiero y ejecuta EXPLAIN ANALYZE del cierre histórico por SKU en la prueba de 1,001 ventas. La revisión de CI corresponde al nuevo head.

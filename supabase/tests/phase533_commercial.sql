@@ -77,6 +77,12 @@ begin
     or r->'days'->1->>'value' is not null then
    raise exception 'Inventory valuation lost the latest snapshot or fabricated history: %',r;
  end if;
+ r:=public.rpc_financial_dimensions(d,d);
+ f:=public.rpc_financial_summary(d,d);
+ if (select coalesce(sum((entry->>'net')::numeric),0) from jsonb_array_elements(r->'methods') entry)
+    is distinct from (f->>'net_cash_flow')::numeric then
+   raise exception 'Payment methods do not reconcile: % vs %',r,f;
+ end if;
  foreach criterion in array array['units','revenue','profit'] loop
    expected:=case criterion when 'units' then 1000 when 'revenue' then 15000 else 5000 end;
    select entry into inventory_row
@@ -132,4 +138,11 @@ do $$ begin
    raise exception 'Anonymous analytics access granted';
  end if;
 end $$;
+-- Evaluate the same bounded history lookup used by the dashboard against the populated fixture.
+explain (analyze,buffers)
+select id,stock,unit_cost
+from public.inventory_valuation_history
+where product_id=(select id from public.products where sku='CI-ANALYTICS-1001')
+  and recorded_at<clock_timestamp()
+order by recorded_at desc,id desc limit 1;
 rollback;

@@ -1,6 +1,7 @@
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 import Decimal from "decimal.js";
 import Link from "next/link";
+import { FinancialDimensions } from "./FinancialDimensions";
 import {analyticsCsv} from "@/lib/finance/analytics-csv";
 import { changePercent, previousPeriod } from "@/lib/finance/commercial";
 import { parseIncomeBreakdown, formatMx,formatPercent,parseFinancialSummary } from "@/lib/finance/database-report";
@@ -104,6 +105,7 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
   <p className="text-sm text-gray-600">Periodo: <strong>{r.from_date}</strong> a <strong>{r.to_date}</strong> · {r.transactions} ventas registradas · {r.returns} devoluciones.</p>
   <section aria-label="Indicadores del periodo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([title,value,note])=><article key={title} className="rounded-2xl border bg-white p-5"><h2 className="text-sm font-medium text-gray-600">{title}</h2><p className="mt-2 text-2xl font-bold tabular-nums text-[#142B24]">{value}</p><p className="mt-2 text-xs leading-5 text-gray-500">{note}</p></article>)}</section>
   {r.unknown_service_cost_lines>0&&<p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Hay {r.unknown_service_cost_lines} partidas de servicios del periodo sin costo directo definido. Costo de ventas, utilidad bruta y utilidad neta se muestran como no disponibles para evitar una rentabilidad ficticia. Configura el costo para ventas futuras; las ventas históricas no se modifican.</p>}
+  <FinancialDimensions identity={identity} from={from} to={to}/>
   <section aria-label="Leon Bauer Insights" className="space-y-3 rounded-2xl border bg-white p-5">
    <h2 className="font-display text-xl font-bold">Leon Bauer Insights</h2>
    <p className="text-sm">Periodo actual {from} a {to}. Las variaciones requieren una base anterior positiva.</p>
