@@ -57,6 +57,10 @@ export default async function InventoryIntelligence({searchParams}:{
     </form>
     <p className="text-sm">ABC por contribución neta de cada producto activo, antes de paginar. Las devoluciones y cancelaciones se aplican en su fecha efectiva. Los aportes negativos y cero se muestran fuera del acumulado. Cobertura estimada = stock actual ÷ salidas promedio diarias. Reposición al mínimo = máximo entre cero y stock mínimo menos stock actual. Capital sin movimiento usa costo promedio actual cuando existe. Reposición proyectada usa las salidas brutas promedio, el plazo y el stock de seguridad ingresados.</p>
     {result.error||!parsed.success ? <p role="alert">No se pudo consultar el inventario. Verifica el intervalo de hasta 367 días y que A sea menor que B.</p> : <>
+      <div className="flex flex-wrap gap-3 print:hidden">
+        <a className="underline" href={`/database/inventory-intelligence/export?${new URLSearchParams({kind:"abc",from,to,metric,a,b})}`}>Descargar ABC, Pareto y valuación CSV</a>
+        <a className="underline" href={`/database/inventory-intelligence/export?${new URLSearchParams({kind:"insights",from,to,metric,a,b,margin})}`}>Descargar Insights de inventario CSV</a>
+      </div>
       <ParetoChart rows={parsed.data.rows} metric={metric}/>
       <div className="overflow-x-auto rounded-xl border bg-white">
         <table className="w-full text-left text-sm [&_td]:p-3 [&_th]:p-3">
