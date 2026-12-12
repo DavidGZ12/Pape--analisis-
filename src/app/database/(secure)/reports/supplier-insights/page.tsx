@@ -1,12 +1,8 @@
 import Link from "next/link";
-import {z} from "zod";
+import {supplierFindingsSchema} from "@/lib/finance/supplier-findings";
 import {formatMx} from "@/lib/finance/database-report";
 import {requireDatabaseIdentity} from "@/lib/supabase/identity";
 
-const schema=z.object({total:z.number(),rows:z.array(z.object({
- id:z.string(),product_id:z.string(),sku:z.string(),supplier:z.string(),observed_at:z.string(),prior_at:z.string(),
- latest_cost:z.string(),prior_cost:z.string(),increase_pct:z.string(),impact:z.string(),
-}))});
 export const dynamic="force-dynamic";
 export default async function SupplierInsights({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
  const identity=await requireDatabaseIdentity();
@@ -18,7 +14,7 @@ export default async function SupplierInsights({searchParams}:{searchParams:Prom
  const requested=Number(q.page??1);
  const page=Number.isInteger(requested)&&requested>=1&&requested<=100000?requested:1;
  const result=await identity.supabase.rpc("rpc_supplier_cost_insights",{p_from:from,p_to:to,p_page:page});
- const parsed=schema.safeParse(result.data);
+ const parsed=supplierFindingsSchema.safeParse(result.data);
  const localDay=new Intl.DateTimeFormat("es-MX",{dateStyle:"short",timeZone:"America/Mexico_City"});
  return <section className="space-y-4">
    <h1 className="text-3xl font-bold">Insights de costos de proveedores</h1>
@@ -39,6 +35,7 @@ export default async function SupplierInsights({searchParams}:{searchParams:Prom
          <td>{row.increase_pct}%</td><td>{formatMx(row.impact)}</td>
        </tr>)}</tbody>
      </table></div>}
+     {parsed.data.total>0&&<a className="underline print:hidden" href={"/database/reports/supplier-insights/export?"+new URLSearchParams({from,to})}>Descargar Insights de proveedores CSV</a>}
      <nav className="flex gap-3" aria-label="Paginación de costos de proveedor">
        {page>1&&<Link href={{query:{from,to,page:page-1}}}>Anterior</Link>}
        {page*50<parsed.data.total&&<Link href={{query:{from,to,page:page+1}}}>Siguiente</Link>}

@@ -635,6 +635,33 @@ async function run() {
     cancelRefunds.data.reduce((sum,row)=>sum+Number(row.amount),0)===60&&!cancelRestitution.error&&
     cancelRestitution.data.reduce((sum,row)=>sum+Number(row.quantity),0)===4,
     "La cancelación con devolución parcial previa excedió el reembolso o restituyó stock duplicado.");
+  // Competing requests on one ticket must serialize without exceeding the original amount or quantity.
+  const raceSale=await owner.rpc("rpc_create_sale",{
+    p_items:[{product_id:cancelProduct.data,quantity:"4"}],p_payment_method:"cash",p_idempotency_key:randomUUID()
+  });
+  assert(!raceSale.error&&raceSale.data,"No se creó la venta para la carrera de reversas.");
+  const raceLine=await owner.from("sale_items").select("id").eq("sale_id",raceSale.data).single();
+  assert(!raceLine.error&&raceLine.data,"No se encontró la partida de la venta concurrente.");
+  const [raceReturn,raceCancellation]=await Promise.all([
+    owner.rpc("rpc_process_return",{
+      p_sale_id:raceSale.data,p_items:[{sale_item_id:raceLine.data.id,quantity:"1"}],
+      p_reason:"Devolución parcial concurrente",p_idempotency_key:randomUUID()
+    }),
+    owner.rpc("rpc_cancel_sale",{
+      p_sale_id:raceSale.data,p_reason:"Cancelación concurrente",p_idempotency_key:randomUUID()
+    }),
+  ]);
+  assert(!raceCancellation.error,"La cancelación concurrente no se consolidó.");
+  const referenceIds=raceReturn.error?[raceSale.data]:[raceSale.data,raceReturn.data];
+  const raceCash=await owner.from("cash_movements").select("amount").eq("kind","refund").in("reference_id",referenceIds);
+  const raceRestored=await owner.from("stock_movements").select("quantity").eq("kind","return").eq("reference_id",raceSale.data);
+  const raceStock=await owner.from("products").select("stock").eq("id",cancelProduct.data).single();
+  const raceView=await owner.from("export_cancellation_totals").select("original_total,prior_refunds,cancellation_amount").eq("id",raceSale.data).single();
+  assert(!raceCash.error&&raceCash.data.reduce((sum,row)=>sum+Number(row.amount),0)===60&&
+    !raceRestored.error&&raceRestored.data.reduce((sum,row)=>sum+Number(row.quantity),0)===4&&
+    !raceStock.error&&Number(raceStock.data.stock)===4&&!raceView.error&&
+    Number(raceView.data.prior_refunds)+Number(raceView.data.cancellation_amount)===Number(raceView.data.original_total),
+    "Las reversas concurrentes no conciliaron efectivo, existencias y exportación.");
   const cancelCut=await owner.rpc("rpc_close_cash",{p_session_id:cancelCash.data,p_counted_amount:"60",p_idempotency_key:randomUUID()});
   assert(!cancelCut.error,"El corte de la prueba de cancelación parcial no cerró en el saldo calculado.");
 
