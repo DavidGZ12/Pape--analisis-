@@ -1,3 +1,4 @@
+import {missedMonthlyGoals} from "@/lib/finance/goal-findings";
 import Decimal from "decimal.js";
 import { randomUUID } from "node:crypto";
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
@@ -31,16 +32,7 @@ export async function MonthlyGoals({identity,month,status}:{
     const amount=new Decimal(actual).minus(target).toFixed(2);
     return margin?amount+" pp":formatMx(amount);
   };
-  const checks=[
-    {label:"Ventas netas",target:current?.sales_goal,actual:real?.net_sales,unit:"MXN"},
-    {label:"Utilidad administrativa",target:current?.profit_goal,actual:real?.net_administrative_profit,unit:"MXN"},
-    {label:"Margen neto",target:current?.margin_goal,actual:real?.net_margin_percent,unit:"puntos porcentuales"},
-  ];
-  const missed=last<today?checks.flatMap(item=>{
-    if(item.target==null||item.actual==null)return [];
-    const difference=new Decimal(item.target).minus(item.actual);
-    return difference.gt(0)?[{...item,difference:difference.toFixed(2)}]:[];
-  }):[];
+  const missed=last<today&&current&&real?missedMonthlyGoals(current,real):[];
   return <section className="space-y-4 rounded-xl border bg-white p-5">
     <h2 className="text-xl font-bold">Metas mensuales</h2>
     <form method="get" className="flex flex-wrap items-end gap-3">
@@ -60,6 +52,7 @@ export async function MonthlyGoals({identity,month,status}:{
       {missed.length>0&&<section className="rounded border p-3">
         <h3 className="font-semibold">Leon Bauer Insights · metas del mes cerrado</h3>
         <p className="text-sm">Periodo {month}. Fuente: resumen financiero de Supabase y última revisión de metas.</p>
+        <a className="underline print:hidden" href={`/database/planning/export?kind=goal-insights&month=${month}`}>Descargar Insights de metas CSV</a>
         <ul>{missed.map(item=><li key={item.label}>
           {item.label}: brecha de {item.difference} {item.unit} (meta menos resultado real). Prioridad media. Revisar las causas antes de ajustar la meta.
         </li>)}</ul>

@@ -1,3 +1,5 @@
+import {parseFinancialSummary} from "@/lib/finance/database-report";
+import {missedMonthlyGoals} from "@/lib/finance/goal-findings";
 import { NextRequest } from "next/server";
 import { analyticsCsv } from "@/lib/finance/analytics-csv";
 import { financialPlan } from "@/lib/finance/planning";
@@ -26,6 +28,29 @@ export async function GET(request:NextRequest) {
     }));
     return new Response("\uFEFF"+analyticsCsv(rows,["ventas_mxn","costos_mxn","utilidad_mxn","avance_ventas_pct","punto_equilibrio_mxn","recuperacion_meses"]),{
       headers:{...headers,"Content-Disposition":'attachment; filename="proyecciones-'+month+'.csv"'},
+    });
+  }
+  if(params.get("kind")==="goal-insights"){
+    const from=month+"-01";
+    const to=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).toISOString().slice(0,10);
+    const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
+    if(to>=today)return new Response("El mes debe estar cerrado.",{status:400});
+    const [history,actual]=await Promise.all([
+      identity.supabase.from("monthly_goal_history").select("sales_goal,profit_goal,margin_goal")
+        .eq("month",from).order("id",{ascending:false}).limit(1),
+      identity.supabase.rpc("rpc_financial_summary",{p_from:from,p_to:to}),
+    ]);
+    const real=parseFinancialSummary(actual.data);
+    if(history.error||actual.error||!real.success)return new Response("Seguimiento no disponible.",{status:422});
+    const goal=history.data?.[0];
+    const rows=goal?missedMonthlyGoals(goal,real.data).map(item=>({
+      desde:from,hasta:to,indicador:item.label,meta:item.target,resultado:item.actual??null,
+      brecha:item.difference,unidad:item.unit,prioridad:"Media",formula:"Meta menos resultado real",
+      fuente:"Resumen financiero y última revisión de metas",accion:"Revisar las causas antes de ajustar la meta.",
+    })):[];
+    if(!rows.length)return new Response("Sin desviaciones de metas.",{status:404});
+    return new Response("\uFEFF"+analyticsCsv(rows,["meta","resultado","brecha"]),{
+      headers:{...headers,"Content-Disposition":'attachment; filename="insights-metas-'+month+'.csv"'},
     });
   }
   if(params.get("kind")!=="goals")return new Response("Exportación inválida.",{status:400});

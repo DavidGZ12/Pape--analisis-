@@ -52,7 +52,7 @@ export async function FinancialDimensions({identity,from,to,grain}:{
     {comparison.length>0?<><CommercialChart series={comparison} labels={["Salidas","Entradas"]}/>
       <ul>{comparison.map(period=><li key={period.bucket}>{period.bucket}: saldo {formatMx(period.balance)}</li>)}</ul>
     </>:<p>Comparación no disponible para este rango.</p>}
-    {timeline.cash_checks.deviations>=2&&<p className="mt-4 rounded border p-3"><strong>Insight · diferencias recurrentes de caja.</strong> {timeline.cash_checks.deviations} cierres con diferencia, del {from} al {to}. Impacto absoluto {formatMx(timeline.cash_checks.absolute_gap)} (suma de |conteo − esperado| de cortes cerrados). Prioridad alta. Revisar conciliaciones y comprobantes de los cierres.</p>}
+    {timeline.cash_checks.deviations>=2&&<p className="mt-4 rounded border p-3"><strong>Insight · diferencias recurrentes de caja.</strong> {timeline.cash_checks.deviations} cierres con diferencia, del {from} al {to}. Impacto absoluto {formatMx(timeline.cash_checks.absolute_gap)} (suma de |conteo − esperado| de cortes cerrados). Prioridad alta. Revisar conciliaciones y comprobantes de los cierres. <a className="underline print:hidden" href={"/database/reports/summary-export?"+new URLSearchParams({kind:"cash-insights",from,to})}>Descargar alerta de caja CSV</a></p>}
   </section>:<p role="alert">Serie financiera no disponible para este rango y agrupación.</p>}
   <div className="grid gap-4 md:grid-cols-2">{sections.map(section=><section key={section.title} className="rounded-xl border bg-white p-4">
     <h2 className="font-bold">{section.title}</h2>

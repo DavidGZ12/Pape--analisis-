@@ -1,3 +1,4 @@
+import {flowSeriesSchema} from "@/lib/finance/flow-series";
 import { NextRequest } from "next/server";
 import { analyticsCsv } from "@/lib/finance/analytics-csv";
 import { previousPeriod } from "@/lib/finance/commercial";
@@ -13,11 +14,22 @@ export async function GET(request:NextRequest) {
   const params=request.nextUrl.searchParams;
   const from=params.get("from")??"",to=params.get("to")??"",kind=params.get("kind");
   const previous=previousPeriod(from,to);
-  if(!previous||!(kind==="income"||kind==="summary"||kind==="insights"))return new Response("Filtros inválidos.",{status:400});
+  if(!previous||!(kind==="income"||kind==="summary"||kind==="insights"||kind==="cash-insights"))return new Response("Filtros inválidos.",{status:400});
   const range={p_from:from,p_to:to};
   let csv:string;
   let filename:string;
-  if(kind==="income"){
+  if(kind==="cash-insights"){
+    const result=await identity.supabase.rpc("rpc_financial_flow_series",{...range,p_grain:"month"});
+    const parsed=flowSeriesSchema.safeParse(result.data);
+    if(result.error||!parsed.success)return new Response("Cierres no disponibles.",{status:422});
+    const cash=parsed.data.cash_checks;
+    csv=cash.deviations>=2?analyticsCsv([{
+      desde:from,hasta:to,titulo:"Diferencias recurrentes de caja",cierres_con_diferencia:cash.deviations,
+      impacto_mxn:cash.absolute_gap,formula:"Suma de |conteo menos efectivo esperado| de cortes cerrados",
+      prioridad:"Alta",fuente:"Cortes de caja",accion:"Revisar conciliaciones y comprobantes de los cierres.",
+    }],["cierres_con_diferencia","impacto_mxn"]):"";
+    filename="insights-caja";
+  }else if(kind==="income"){
     const result=await identity.supabase.rpc("rpc_income_breakdown",range);
     const breakdown=parseIncomeBreakdown(result.data);
     if(result.error||!breakdown.success)return new Response("Ingresos no disponibles.",{status:422});
