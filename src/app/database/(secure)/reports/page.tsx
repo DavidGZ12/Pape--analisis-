@@ -2,8 +2,9 @@ import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 import Decimal from "decimal.js";
 import Link from "next/link";
 import { FinancialDimensions } from "./FinancialDimensions";
-import {analyticsCsv} from "@/lib/finance/analytics-csv";
-import { changePercent, previousPeriod } from "@/lib/finance/commercial";
+import { previousPeriod } from "@/lib/finance/commercial";
+import { financialVariationFindings } from "@/lib/finance/report-exports";
+import { reportPeriods } from "@/lib/finance/report-periods";
 import { parseIncomeBreakdown, formatMx,formatPercent,parseFinancialSummary } from "@/lib/finance/database-report";
 
 export const dynamic="force-dynamic";
@@ -15,11 +16,7 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
  const params=await searchParams;const today=businessToday();const defaultFrom=today.slice(0,7)+"-01";
  const from=validDate(params.from,defaultFrom),to=validDate(params.to,today);
  const grain=params.grain==="day"||params.grain==="year"?params.grain:"month";
- const week=new Date(today+"T00:00:00Z");
- week.setUTCDate(week.getUTCDate()-((week.getUTCDay()+6)%7));
- const quarterMonth=String(1+3*Math.floor((Number(today.slice(5,7))-1)/3)).padStart(2,"0");
- const presets=[["Hoy",today],["Semana",week.toISOString().slice(0,10)],["Mes",defaultFrom],
-   ["Trimestre",today.slice(0,4)+"-"+quarterMonth+"-01"],["Año",today.slice(0,4)+"-01"]];
+ const presets=reportPeriods(today);
  const range={p_from:from,p_to:to};
  const [{data,error},income,inventory]=await Promise.all([
    identity.supabase.rpc("rpc_financial_summary",range),
@@ -43,37 +40,8 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
    ? await identity.supabase.rpc("rpc_financial_summary",{p_from:priorPeriod.from,p_to:priorPeriod.to})
    : null;
  const prior=parseFinancialSummary(priorResult?.data);
- const salesChange=prior.success?changePercent(r.net_sales,prior.data.net_sales):null;
- const expenseChange=prior.success?changePercent(r.operating_expenses,prior.data.operating_expenses):null;
- const profitChange=prior.success&&prior.data.net_administrative_profit!==null&&r.net_administrative_profit!==null
-   ?changePercent(r.net_administrative_profit,prior.data.net_administrative_profit):null;
- const insights=[
-   ...(salesChange!==null&&new Decimal(salesChange).lte(-10)?[
-     {title:"Disminución de ventas netas", evidence:salesChange+"% frente a "+priorPeriod?.from+" a "+priorPeriod?.to,
-      rule:"(Ventas netas actuales − anteriores) ÷ anteriores. Umbral: caída de 10%.", action:"Revisa categorías y tickets del periodo."},
-   ]:[]),
-   ...(expenseChange!==null&&new Decimal(expenseChange).gte(10)?[
-     {title:"Aumento de gastos operativos", evidence:expenseChange+"% frente a "+priorPeriod?.from+" a "+priorPeriod?.to,
-      rule:"(Gasto actual − anterior) ÷ anterior. Umbral: aumento de 10%.", action:"Revisa el desglose de gastos por categoría."},
-   ]:[]),
-   ...(profitChange!==null&&new Decimal(profitChange).lte(-10)?[
-     {title:"Disminución de utilidad administrativa", evidence:profitChange+"% frente a "+priorPeriod?.from+" a "+priorPeriod?.to,
-      rule:"(Utilidad actual − anterior) ÷ anterior. Umbral: caída de 10%.", action:"Revisa el costo de ventas y los gastos que cambiaron."},
-   ]:[]),
-   ...(r.unknown_service_cost_lines>0?[
-     {title:"Servicios con costo desconocido", evidence:r.unknown_service_cost_lines+" partidas afectadas",
-      rule:"Conteo de partidas de servicios con costo desconocido. Umbral: al menos una.", action:"Configura los costos directos de ventas futuras."},
-   ]:[]),
- ];
- const exportRows=[
-   ["Ventas brutas",r.gross_sales],["Ventas netas",r.net_sales],
-   ["Costo de ventas",r.cost_of_goods_sold],["Utilidad bruta",r.gross_profit],
-   ["Otros ingresos",r.other_income],["Gastos operativos",r.operating_expenses],
-   ["Utilidad administrativa",r.net_administrative_profit],["Flujo monetario neto",r.net_cash_flow],
-   ["Compras de mercancía",r.inventory_purchases],["Inversión en equipo",r.equipment_investment],
-   ["Aportaciones",r.capital_contributions],["Retiros",r.owner_withdrawals],
- ].map(([indicador,importe])=>({desde:r.from_date,hasta:r.to_date,moneda:"MXN",indicador,importe}));
- const downloadUrl="data:text/csv;charset=utf-8,"+encodeURIComponent("\uFEFF"+analyticsCsv(exportRows,["importe"]));
+ const insights=financialVariationFindings(r,prior.success?prior.data:null);
+ const exportHref=(kind:string)=>"/database/reports/summary-export?"+new URLSearchParams({kind,from,to});
  const cards=[
   ["Ventas brutas",formatMx(r.gross_sales),"Importe registrado después de descuentos, antes de reversas"],
   ["Ingresos netos por mercancía",incomeTotal("merchandise"),"Ventas de mercancía menos devoluciones y cancelaciones efectivas"],
@@ -102,7 +70,9 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
   <div className="flex flex-wrap gap-4 print:hidden">
    <Link className="underline" href="/database/reports/downloads">Exportaciones administrativas</Link>
    <Link className="underline" href="/database/planning">Abrir planeación financiera</Link>
-   <a className="underline" href={downloadUrl} download="resumen-financiero.csv">Descargar resumen financiero CSV</a>
+   <a className="underline" href={exportHref("summary")}>Descargar resumen financiero CSV</a>
+   {breakdown.success&&breakdown.data.length>0&&<a className="underline" href={exportHref("income")}>Descargar ingresos por origen CSV</a>}
+   {insights.length>0&&<a className="underline" href={exportHref("insights")}>Descargar Insights financieros CSV</a>}
   </div>
   <nav aria-label="Rangos de reporte" className="flex flex-wrap gap-3 print:hidden">
     {presets.map(([label,start])=><Link className="underline" key={label} href={{query:{from:start,to:today,grain}}}>{label}</Link>)}
@@ -123,7 +93,8 @@ export default async function ReportsPage({searchParams}:{searchParams:SearchPar
    {insights.length===0?<p>Sin alertas con la evidencia disponible para estas reglas.</p>:
     <ul className="space-y-3">{insights.map(insight=><li key={insight.title} className="rounded border p-3">
      <h3 className="font-semibold">{insight.title}</h3>
-     <p>{insight.evidence} · Prioridad de revisión media</p>
+     <p>{insight.evidence} · Prioridad media{insight.impact===null?"":" · Variación "+formatMx(insight.impact)}</p>
+     <p className="text-sm">Fuente: resumen financiero de Supabase.</p>
      <p className="text-sm">{insight.rule} {insight.action}</p>
     </li>)}</ul>}
   </section>

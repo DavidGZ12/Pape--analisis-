@@ -1,3 +1,4 @@
+import {reportPeriods} from "@/lib/finance/report-periods";
 import {requireDatabaseIdentity} from "@/lib/supabase/identity";
 import {commercialSchema,previousPeriod,changePercent} from "@/lib/finance/commercial";
 import {formatMx} from "@/lib/finance/database-report";
@@ -34,6 +35,9 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  const money=(value:string|null)=>value===null?"No disponible":formatMx(value);
  return <div className="space-y-6">
  <header><p className="text-sm font-semibold text-[#247A57]">Supabase de pruebas · MXN · America/Mexico_City</p><h1 className="font-display text-3xl font-bold text-[#142B24]">Analítica comercial</h1><p className="mt-2 text-sm">Ventas y reversas por fecha efectiva. Nombre y categoría del producto corresponden al catálogo actual, no a snapshots históricos.</p><Link className="underline" href="/database/reports">Ver estado de resultados administrativo</Link></header>
+ <nav aria-label="Rangos de analítica" className="flex flex-wrap gap-3 print:hidden">
+ {reportPeriods(today).map(([label,start])=><Link className="underline" key={label} href={{query:{...params,from:start,to:today}}}>{label}</Link>)}
+ </nav>
  <form method="get" className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-3 print:hidden">
  <label>Desde<input type="date" name="from" defaultValue={from} max={today} required className={inputClass}/></label>
  <label>Hasta<input type="date" name="to" defaultValue={to} max={today} required className={inputClass}/></label>

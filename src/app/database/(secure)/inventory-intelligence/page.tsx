@@ -1,3 +1,4 @@
+import {reportPeriods} from "@/lib/finance/report-periods";
 import Link from "next/link";
 import { reorderByDemand } from "@/lib/finance/inventory-reorder";
 import {inventoryInsights} from "@/lib/finance/inventory-insights";
@@ -42,6 +43,9 @@ export default async function InventoryIntelligence({searchParams}:{
   const money = (amount:string|null) => amount===null ? "—" : formatMx(amount);
   return <div className="space-y-5">
     <h1 className="font-display text-3xl font-bold">Inteligencia de inventario</h1>
+    <nav aria-label="Rangos de inventario" className="flex flex-wrap gap-3 print:hidden">
+      {reportPeriods(today).map(([label,start])=><Link className="underline" key={label} href={{query:{...query,from:start,to:today,page:"1"}}}>{label}</Link>)}
+    </nav>
     <form className="flex flex-wrap items-end gap-4 rounded-xl border bg-white p-4" method="get">
       <label>Desde<input className="block rounded border p-2" type="date" name="from" defaultValue={from} max={today} required/></label>
       <label>Hasta<input className="block rounded border p-2" type="date" name="to" defaultValue={to} max={today} required/></label>
