@@ -39,7 +39,7 @@ export async function GET(request:NextRequest) {
   const params=request.nextUrl.searchParams;
   const parsed=moduleSchema.safeParse(params.get("module"));
   if(!parsed.success)return new Response("Módulo inválido.",{status:400});
-  const module=parsed.data;
+  const moduleName=parsed.data;
   const raw=Object.fromEntries(params);
   const filters=parseLedgerFilters(raw);
   if((raw.from&&!filters.from)||(raw.to&&!filters.to)||(raw.method&&!filters.method))
@@ -48,22 +48,22 @@ export async function GET(request:NextRequest) {
   const runBatch=(cursor:string|null)=>{
     let query:Query;
     let dateColumn:string|null=null;
-    if(module==="inventory"){
+    if(moduleName==="inventory"){
       query=db.from("products").select("id,sku,name,stock,min_stock,sale_price,unit").eq("is_active",true) as unknown as Query;
       if(filters.q)query=query.ilike("sku",`%${filters.q.replaceAll("_","\\_")}%`);
-    } else if(module==="purchases"){
+    } else if(moduleName==="purchases"){
       query=db.from("purchase_orders").select("id,reference,created_at,status,payment_method,subtotal") as unknown as Query;
       dateColumn="created_at";
-    } else if(module==="sales"){
+    } else if(moduleName==="sales"){
       query=db.from("sales").select("id,created_at,status,payment_method,total") as unknown as Query;
       dateColumn="created_at";
-    } else if(module==="cash"){
+    } else if(moduleName==="cash"){
       query=db.from("cash_sessions").select("id,opened_at,closed_at,opening_amount,expected_amount,counted_amount") as unknown as Query;
       dateColumn="opened_at";
     } else {
       const ledger=db.from("financial_entry_history")
         .select("id,occurred_on,kind,category,description,amount,original_amount,payment_method,reference,correction_reason")
-        .in("kind",kinds[module]);
+        .in("kind",kinds[moduleName]);
       query=applyLedgerFilters(ledger as unknown as QueryFilters,filters) as unknown as Query;
     }
     if(dateColumn){
@@ -72,7 +72,7 @@ export async function GET(request:NextRequest) {
         const tomorrow=new Date(Date.parse(filters.to+"T00:00:00Z")+86400000).toISOString().slice(0,10);
         query=query.lt(dateColumn,midnight(tomorrow));
       }
-      if(filters.method&&module!=="cash")query=query.eq("payment_method",filters.method);
+      if(filters.method&&moduleName!=="cash")query=query.eq("payment_method",filters.method);
     }
     if(cursor)query=query.gt("id",cursor);
     return query.order("id").limit(size);
@@ -103,6 +103,6 @@ export async function GET(request:NextRequest) {
     "Content-Type":"text/csv; charset=utf-8",
     "Cache-Control":"private, no-store",
     "X-Content-Type-Options":"nosniff",
-    "Content-Disposition":'attachment; filename="'+module+'.csv"',
+    "Content-Disposition":'attachment; filename="'+moduleName+'.csv"',
   }});
 }
