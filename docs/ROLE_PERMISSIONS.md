@@ -92,7 +92,7 @@ rpc_commercial_analytics y /database/analytics: lectura exclusiva de propietario
 
 La RPC `rpc_inventory_intelligence_v2` requiere propietario o administrador activo, igual que la vista de inteligencia de inventario. Sus importes históricos se mantienen en el ámbito administrativo.
 
-Metas mensuales: propietario y administrador activos consultan revisiones por RLS y registran cambios mediante `rpc_save_monthly_goal`. El actor se deriva de `auth.uid()`. Vendedor e inactivos carecen de lectura y de escritura. El acceso autenticado directo a la tabla es solo lectura.
+Metas mensuales: propietario y administrador activos consultan revisiones por RLS y registran cambios mediante `rpc_save_monthly_goal_once`. El actor se deriva de `auth.uid()`. Vendedor e inactivos carecen de lectura y de escritura. El acceso autenticado directo a la tabla es solo lectura.
 
 Las descargas de planeación requieren propietario o administrador activo. Para metas se aplica además RLS en la tabla de revisiones.
 
@@ -110,6 +110,6 @@ El historial de parámetros tiene lectura RLS para propietario/administrador act
 
 La RPC de series financieras y su CSV exigen cuenta administrativa activa. La vista conserva el acceso registrado en `monthly_goal_history` y la RPC validada para nuevas escrituras.
 
-Las vistas de partidas y reversas (035) se ejecutan con permisos del invocador y las políticas de las tablas de origen. El centro de exportación exige además que la cuenta administrativa esté activa.
+Las vistas de partidas y reversas (035) se ejecutan con permisos del invocador y las políticas de las tablas de origen. La migración 037 exige además una cuenta administrativa activa directamente en cada vista. El servidor aplica el mismo requisito a las descargas de analítica y rentabilidad.
 
 Los Insights de costos de proveedores requieren propietario o administrador activo, con denegación dentro de la RPC.
