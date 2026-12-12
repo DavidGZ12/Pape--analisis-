@@ -103,3 +103,5 @@ La tabla de valuación no concede acceso directo. La RPC de historial se limita 
 Rentabilidad de servicios y flujo por método se consultan por RPC con el mismo control de propietario o administrador activo.
 
 El centro de exportaciones requiere una cuenta administrativa activa. Usa la sesión de Supabase del solicitante y RLS, con consultas limitadas a las columnas indicadas.
+
+La escritura de metas autenticada se concentra en `rpc_save_monthly_goal_once`. La RPC antigua queda sin permiso de ejecución para roles de aplicación. `rpc_inventory_movements` exige una cuenta administrativa activa, al igual que la rentabilidad comercial v5.

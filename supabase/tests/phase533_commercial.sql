@@ -15,8 +15,8 @@ begin
  if (r->>'merchandise')::numeric+(r->>'services')::numeric<>(r->>'net_sales')::numeric then
    raise exception 'Merchandise/service split does not reconcile';
  end if;
- perform public.rpc_save_monthly_goal(date_trunc('month',d)::date,15000,5000,20,'Meta inicial CI');
- perform public.rpc_save_monthly_goal(date_trunc('month',d)::date,16000,5500,22,'Meta revisada CI');
+ perform public.rpc_save_monthly_goal_once(date_trunc('month',d)::date,15000,5000,20,'Meta inicial CI','53300000-0000-4000-8000-000000000010');
+ perform public.rpc_save_monthly_goal_once(date_trunc('month',d)::date,16000,5500,22,'Meta revisada CI','53300000-0000-4000-8000-000000000011');
  if (select count(*) from public.monthly_goal_history where reason in ('Meta inicial CI','Meta revisada CI') and recorded_by=auth.uid())<>2
     or (select sales_goal from public.monthly_goal_history where reason in ('Meta inicial CI','Meta revisada CI') order by id desc limit 1) is distinct from 16000::numeric then
    raise exception 'Monthly goal history failed to retain both revisions';
@@ -28,6 +28,16 @@ begin
  if (select count(*) from public.monthly_goal_history where reason='Meta idempotente')<>1 then
    raise exception 'Goal retry writes incorrect revision count';
  end if;
+ begin
+   perform public.rpc_save_monthly_goal(date_trunc('month',d)::date,1,1,1,'Ruta antigua');
+   raise exception 'Legacy goal writer remained callable';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+   perform public.rpc_save_monthly_goal_once(date_trunc('month',d)::date,18000,5500,22,'Meta idempotente','53300000-0000-4000-8000-000000000001');
+   raise exception 'Goal accepted a changed payload under the same key';
+ exception when invalid_parameter_value then null;
+ end;
  pid:=public.rpc_create_product('CI-ANALYTICS-1001','Analytics pencil',null,null,'pieza',0,15,0,gen_random_uuid());
  perform public.rpc_receive_purchase_packages('20000000-0000-0000-0000-000000000001',
    jsonb_build_array(jsonb_build_object('product_id',pid,'purchase_unit','Pieza','package_quantity','1100','units_per_purchase','1','package_cost','10')),
@@ -83,14 +93,18 @@ begin
     is distinct from (f->>'net_cash_flow')::numeric then
    raise exception 'Payment methods do not reconcile: % vs %',r,f;
  end if;
- r:=public.rpc_commercial_analytics_v4(d,d,'day',null,'service');
+ r:=public.rpc_commercial_analytics_v5(d,d,'day',null,'service');
  if not exists(select 1 from jsonb_array_elements(r->'service_profitability') x
-               where x->>'description'='Copia de prueba' and (x->>'revenue')::numeric=10
+               where x->>'description'='Copia de prueba' and x->>'service_id' is not null and (x->>'revenue')::numeric=10
                  and (x->>'cost')::numeric=5 and (x->>'profit')::numeric=5)
     or not exists(select 1 from jsonb_array_elements(r->'service_profitability') x
                   where x->>'description'='Servicio ficticio sin costo'
                     and x->'profit'='null'::jsonb and (x->>'unknown_events')::integer=1) then
    raise exception 'Service profit does not preserve historical cost or missing cost: %',r;
+ end if;
+ r:=public.rpc_inventory_movements(pid,d,d);
+ if jsonb_array_length(r->'rows')<>50 or r->>'has_next' is distinct from 'true' then
+   raise exception 'Movement history did not page an inventory with more than 1000 events';
  end if;
  foreach criterion in array array['units','revenue','profit'] loop
    expected:=case criterion when 'units' then 1000 when 'revenue' then 15000 else 5000 end;

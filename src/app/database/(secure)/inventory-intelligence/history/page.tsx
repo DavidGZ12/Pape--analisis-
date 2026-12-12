@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { formatMx } from "@/lib/finance/database-report";
@@ -10,6 +11,12 @@ const historySchema=z.object({
   average_value:amount,
   days:z.array(z.object({day:z.string(),stock:amount,cost:amount,price:amount,value:amount})),
 });
+const movementSchema=z.object({
+  has_next:z.boolean(),
+  rows:z.array(z.object({id:z.string(),kind:z.string(),created_at:z.string(),quantity:z.string(),
+    unit_cost:amount,loss_value:amount,note:amount,reference_id:amount,actor:amount})),
+});
+const labels:Record<string,string>={purchase:"Compra",sale:"Venta",return:"Devolución",adjustment:"Ajuste",waste:"Merma",damage:"Daño"};
 export default async function History({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
   const identity=await requireDatabaseIdentity();
   if(identity.role==="seller")return <p role="alert">Consulta reservada a administración.</p>;
@@ -17,11 +24,16 @@ export default async function History({searchParams}:{searchParams:Promise<Recor
   const input=z.object({product:z.string().uuid(),from:z.string(),to:z.string()}).safeParse(params);
   if(!input.success||!previousPeriod(input.data.from,input.data.to))return <p role="alert">Producto o periodo inválido.</p>;
   const {product,from,to}=input.data;
-  const [catalog,history,performance]=await Promise.all([
+  const requested=typeof params.moves==="string"?Number(params.moves):1;
+  const page=Number.isInteger(requested)&&requested>=1&&requested<=100000?requested:1;
+  const [catalog,history,performance,movements]=await Promise.all([
     identity.supabase.from("products").select("sku,name").eq("id",product).maybeSingle(),
     identity.supabase.rpc("rpc_inventory_valuation",{p_product:product,p_from:from,p_to:to}),
     identity.supabase.rpc("rpc_commercial_analytics_v3",{p_from:from,p_to:to,p_product:product,p_kind:"merchandise"}),
+    identity.supabase.rpc("rpc_inventory_movements",{p_product:product,p_from:from,p_to:to,p_page:page}),
   ]);
+  const detail=movementSchema.safeParse(movements.data);
+  const dateTime=new Intl.DateTimeFormat("es-MX",{dateStyle:"short",timeStyle:"short",timeZone:"America/Mexico_City"});
   const h=historySchema.safeParse(history.data);
   const commercial=commercialSchema.safeParse(performance.data);
   if(catalog.error||!catalog.data||history.error||!h.success)return <p role="alert">No se pudo consultar el historial.</p>;
@@ -41,5 +53,21 @@ export default async function History({searchParams}:{searchParams:Promise<Recor
           <td>{day.stock??"—"}</td><td>{day.cost??"—"}</td><td>{day.price??"—"}</td><td>{money(day.value)}</td></tr>)}</tbody>
       </table>
     </div>
+    <h2 className="text-xl font-bold">Movimientos, mermas, daños y ajustes</h2>
+    <p className="text-sm">El valor de merma o daño usa el costo registrado en el movimiento. Un guion indica que el valor no está disponible o no aplica.</p>
+    {movements.error||!detail.success?<p role="alert">No se pudieron consultar los movimientos.</p>:<>
+      {detail.data.rows.length===0?<p>Sin movimientos en esta página.</p>:
+      <div className="overflow-x-auto"><table className="w-full text-left text-sm [&_td]:p-2 [&_th]:p-2">
+        <thead><tr>{["Fecha","Tipo","Cantidad","Costo unitario","Pérdida (MXN)","Responsable","Referencia y notas"].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
+        <tbody>{detail.data.rows.map(row=><tr key={row.id} className="border-t">
+          <td>{dateTime.format(new Date(row.created_at))}</td><td>{labels[row.kind]??row.kind}</td><td>{row.quantity}</td>
+          <td>{row.unit_cost??"—"}</td><td>{money(row.loss_value)}</td><td>{row.actor??"—"}</td><td>{row.reference_id??"—"} {row.note}</td>
+        </tr>)}</tbody>
+      </table></div>}
+      <nav aria-label="Paginación de movimientos" className="flex gap-4">
+        {page>1&&<Link href={{query:{product,from,to,moves:page-1}}}>Movimientos anteriores</Link>}
+        {detail.data.has_next&&<Link href={{query:{product,from,to,moves:page+1}}}>Movimientos siguientes</Link>}
+      </nav>
+    </>}
   </section>;
 }
