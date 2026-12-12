@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { randomUUID } from "node:crypto";
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 import { formatMx,parseFinancialSummary } from "@/lib/finance/database-report";
@@ -21,6 +22,16 @@ export async function MonthlyGoals({identity,month,status}:{
   const real=parsed.success&&!actual?.error?parsed.data:null;
   const monetary=(value:string|number|null|undefined)=>value==null?"—":formatMx(value);
   const percent=(value:string|number|null|undefined)=>value==null?"—":value+"%";
+  const checks=[
+    {label:"Ventas netas",target:current?.sales_goal,actual:real?.net_sales,unit:"MXN"},
+    {label:"Utilidad administrativa",target:current?.profit_goal,actual:real?.net_administrative_profit,unit:"MXN"},
+    {label:"Margen neto",target:current?.margin_goal,actual:real?.net_margin_percent,unit:"puntos porcentuales"},
+  ];
+  const missed=last<today?checks.flatMap(item=>{
+    if(item.target==null||item.actual==null)return [];
+    const difference=new Decimal(item.target).minus(item.actual);
+    return difference.gt(0)?[{...item,difference:difference.toFixed(2)}]:[];
+  }):[];
   return <section className="space-y-4 rounded-xl border bg-white p-5">
     <h2 className="text-xl font-bold">Metas mensuales</h2>
     <form method="get" className="flex flex-wrap items-end gap-3">
@@ -37,6 +48,13 @@ export async function MonthlyGoals({identity,month,status}:{
           <tr><th scope="row">Margen neto</th><td>{percent(current?.margin_goal)}</td><td>{percent(real?.net_margin_percent)}</td></tr>
         </tbody>
       </table>
+      {missed.length>0&&<section className="rounded border p-3">
+        <h3 className="font-semibold">Leon Bauer Insights · metas del mes cerrado</h3>
+        <p className="text-sm">Periodo {month}. Fuente: resumen financiero de Supabase y última revisión de metas.</p>
+        <ul>{missed.map(item=><li key={item.label}>
+          {item.label}: brecha de {item.difference} {item.unit} (meta menos resultado real). Prioridad media. Revisar las causas antes de ajustar la meta.
+        </li>)}</ul>
+      </section>}
       <form action={saveGoal} className="grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="month" value={month}/>
         <input type="hidden" name="requestKey" value={randomUUID()}/>

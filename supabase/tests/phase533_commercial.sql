@@ -83,6 +83,15 @@ begin
     is distinct from (f->>'net_cash_flow')::numeric then
    raise exception 'Payment methods do not reconcile: % vs %',r,f;
  end if;
+ r:=public.rpc_commercial_analytics_v4(d,d,'day',null,'service');
+ if not exists(select 1 from jsonb_array_elements(r->'service_profitability') x
+               where x->>'description'='Copia de prueba' and (x->>'revenue')::numeric=10
+                 and (x->>'cost')::numeric=5 and (x->>'profit')::numeric=5)
+    or not exists(select 1 from jsonb_array_elements(r->'service_profitability') x
+                  where x->>'description'='Servicio ficticio sin costo'
+                    and x->'profit'='null'::jsonb and (x->>'unknown_events')::integer=1) then
+   raise exception 'Service profit does not preserve historical cost or missing cost: %',r;
+ end if;
  foreach criterion in array array['units','revenue','profit'] loop
    expected:=case criterion when 'units' then 1000 when 'revenue' then 15000 else 5000 end;
    select entry into inventory_row
@@ -104,6 +113,21 @@ begin
  exception when invalid_parameter_value then null;
  end;
 end $$;
+reset role;
+-- Controlled closes: two fully observed prior days at 100 and 200 MXN.
+insert into public.inventory_valuation_history(product_id,stock,unit_cost,sale_price,recorded_at)
+select p.id,v.stock,10,15,((now() at time zone 'America/Mexico_City')::date-v.days+time '00:00') at time zone 'America/Mexico_City'
+from public.products p cross join (values (2,10),(1,20)) v(days,stock)
+where p.sku='CI-ANALYTICS-1001';
+set local role authenticated;
+do $
+declare d date:=(now() at time zone 'America/Mexico_City')::date; v jsonb;
+begin
+ v:=public.rpc_inventory_valuation((select id from public.products where sku='CI-ANALYTICS-1001'),d-2,d-1);
+ if (v->>'average_value')::numeric is distinct from 150::numeric then
+   raise exception 'Historical daily average differs from the two recorded closes: %',v;
+ end if;
+end $;
 reset role;
 set local request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000002"}';
 set local role authenticated;

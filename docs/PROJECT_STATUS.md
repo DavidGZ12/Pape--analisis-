@@ -583,3 +583,7 @@ Se captura stock, costo promedio y precio junto con cada cambio y se registra un
 La migración 029 agrega rentabilidad de servicios por descripción histórica, gastos por categoría y flujo monetario por método. PostgreSQL compara la suma por medio con el resumen financiero y ejecuta EXPLAIN ANALYZE del cierre histórico por SKU en la prueba de 1,001 ventas. La revisión de CI corresponde al nuevo head.
 
 El centro de descargas administrativas transmite CSV por lotes de hasta 500 filas para inventario activo, compras, ventas originales, otros ingresos, gastos, inversión en equipo, capital y sesiones de caja. Se mantienen los CSV de analítica comercial. Pendiente exportar las dimensiones de rentabilidad, ABC y el detalle de Insights desde el servidor.
+
+### Continuidad de las 14 secciones
+
+Se amplían las secciones 5–9 con historial verificable y reposición, desglose financiero, idempotencia, alertas de metas de meses cerrados y exportación administrativa por servidor. La validación 11–12 agrega conciliación del flujo, escenarios de costo de servicios y EXPLAIN ANALYZE de la búsqueda del cierre. Quedan abiertos historial de mermas/daños/ajustes en la vista, reposición con parámetros persistidos por proveedor, Insights de proveedores y diferencias de caja, refinamiento de filtros/presentación, descargas completas de ABC/rentabilidad/Insights y la matriz de pruebas restante. Los cambios se conservan en PR borrador.
