@@ -65,6 +65,7 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  {r.series.length>0&&<a className="underline" href={exportHref("series")} download="serie-comercial.csv">Descargar serie CSV</a>}
  {rankings.some(([,rows])=>rows.length>0)&&<a className="underline" href={exportHref("rankings")} download="rankings-comerciales.csv">Descargar rankings CSV</a>}
  {r.service_profitability.length>0&&<a className="underline" href={exportHref("services")}>Descargar rentabilidad de servicios CSV</a>}
+ {r.top_revenue.length>0&&<a className="underline" href={exportHref("products")}>Descargar rentabilidad de todos los productos CSV</a>}
  {r.categories.length>0&&<a className="underline" href={exportHref("categories")}>Descargar rentabilidad por categoría CSV</a>}
  </div>
  <p className="text-sm">Periodo: {r.from_date} a {r.to_date}{priorParsed.success?" · Comparación: "+priorParsed.data.from_date+" a "+priorParsed.data.to_date:" · Comparación no disponible"}</p>

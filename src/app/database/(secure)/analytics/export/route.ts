@@ -1,13 +1,14 @@
+import {exportRowsSchema,snapshotCsv} from "@/lib/finance/export-snapshot";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { analyticsCsv } from "@/lib/finance/analytics-csv";
 import { changePercent, commercialSchema, previousPeriod } from "@/lib/finance/commercial";
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 
-const moduleSchema=z.enum(["indicators","series","rankings","services","categories"]);
+const moduleSchema=z.enum(["indicators","series","rankings","services","categories","products"]);
 const filenames={
   indicators:"indicadores-comerciales",series:"serie-comercial",rankings:"rankings-comerciales",
-  services:"rentabilidad-servicios",categories:"rentabilidad-categorias",
+  services:"rentabilidad-servicios",categories:"rentabilidad-categorias",products:"rentabilidad-productos",
 };
 const numeric=["valor","ventas_brutas","ventas_netas","netas_acumuladas","posicion","unidades",
   "ingreso_neto","costo_directo","utilidad","margen_pct","eventos_sin_costo"];
@@ -27,6 +28,21 @@ export async function GET(request:NextRequest) {
     p_payment:params.get("payment")||null,p_category:params.get("category")||null,p_supplier:params.get("supplier")||null,
     p_seller:params.get("seller")||null,p_product:params.get("product")||null,p_status:params.get("status")||null,
   };
+  if(kind.data==="products"){
+    const result=await identity.supabase.rpc("rpc_product_profit_export",{p_from:from,p_to:to,...filters});
+    const parsed=exportRowsSchema.safeParse(result.data);
+    if(result.error||!parsed.success)return new Response("Rentabilidad no disponible para los filtros.",{status:422});
+    const metadata={
+      desde:from,hasta:to,moneda:"MXN",zona:"America/Mexico_City",agrupacion:filters.p_grain,
+      sku_filtrado:filters.p_sku,tipo_filtrado:filters.p_kind,pago_filtrado:filters.p_payment,
+      categoria_filtrada:filters.p_category,proveedor_filtrado:filters.p_supplier,
+      vendedor_filtrado:filters.p_seller,producto_filtrado:filters.p_product,estado_filtrado:filters.p_status,
+    };
+    return snapshotCsv(parsed.data.map(row=>({...metadata,
+      producto_id:row.product_id,sku:row.sku,producto:row.label,categoria:row.category,unidades:row.units,
+      ingreso_neto:row.revenue,costo_directo:row.cost,utilidad:row.profit,margen_pct:row.margin,
+    })),numeric,filenames.products);
+  }
   const result=await identity.supabase.rpc("rpc_commercial_analytics_v5",{p_from:from,p_to:to,...filters});
   const parsed=commercialSchema.safeParse(result.data);
   if(result.error||!parsed.success)return new Response("Analítica no disponible para los filtros.",{status:422});

@@ -234,4 +234,58 @@ select id,created_at,line_total from public.export_sale_lines
 where created_at>=current_date::timestamp and created_at<(current_date+1)::timestamp
 order by id desc limit 500;
 reset role;
+-- Add a varied catalog and commercial activity after the legacy fixture assertions.
+insert into public.categories(id,name) values ('53300000-0000-4000-8000-000000000031','CI segunda categoría');
+insert into public.suppliers(id,name) values ('53300000-0000-4000-8000-000000000032','CI segundo proveedor');
+insert into public.products(sku,name,category_id,supplier_id,unit,sale_price,stock,min_stock)
+select 'CI-EXPORT-'||lpad(n::text,4,'0'),'Artículo ficticio '||n,
+ case when n%2=0 then '53300000-0000-4000-8000-000000000031'::uuid else '10000000-0000-4000-8000-000000000001'::uuid end,
+ case when n%2=0 then '53300000-0000-4000-8000-000000000032'::uuid else '20000000-0000-4000-8000-000000000001'::uuid end,
+ 'pieza',15,2,3 from generate_series(1,1051) n;
+insert into public.product_costs(product_id,average_cost)
+select id,10 from public.products where sku like 'CI-EXPORT-%';
+set local role authenticated;
+do $
+declare d date:=(now() at time zone 'America/Mexico_City')::date; r jsonb; item record; pid uuid;
+begin
+ if not exists(select 1 from public.cash_sessions where opened_by=auth.uid() and closed_at is null) then
+   perform public.rpc_open_cash(0,gen_random_uuid());
+ end if;
+ for item in select id from public.products where sku like 'CI-EXPORT-%' order by sku limit 26 loop
+   perform public.rpc_create_sale(jsonb_build_array(jsonb_build_object('product_id',item.id,'quantity','1')),'transfer',gen_random_uuid());
+ end loop;
+ r:=public.rpc_product_profit_export(d,d,p_kind=>'merchandise',p_payment=>'transfer',p_seller=>auth.uid(),p_status=>'completed');
+ if (select count(*) from jsonb_array_elements(r) entry where entry->>'sku' like 'CI-EXPORT-%')<>26
+ or (select sum((entry->>'profit')::numeric) from jsonb_array_elements(r) entry where entry->>'sku' like 'CI-EXPORT-%')<>130 then
+   raise exception 'Full profitability did not reconcile beyond Top 20';
+ end if;
+ r:=public.rpc_inventory_export_batch(d,d,80,95,1,'profit',0)->'rows';
+ if (select count(distinct entry->>'id') from jsonb_array_elements(r) entry where entry->>'sku' like 'CI-EXPORT-%')<>1051 then
+   raise exception 'ABC snapshot lost catalog records';
+ end if;
+ r:=public.rpc_inventory_findings(d,d,15,1,0)->'rows';
+ if (select count(distinct entry->>'id') from jsonb_array_elements(r) entry
+      where entry->>'sku' like 'CI-EXPORT-%' and entry->>'rule'='minimum')<>1051 then
+   raise exception 'Inventory insights snapshot lost catalog records';
+ end if;
+ select id into pid from public.products where sku='CI-ANALYTICS-1001';
+ r:=public.rpc_inventory_movements(pid,d,d,0)->'rows';
+ if jsonb_array_length(r)<1001 or jsonb_array_length(r)<>(select count(distinct entry->>'id') from jsonb_array_elements(r) entry) then
+   raise exception 'Inventory movement snapshot lost or duplicated records';
+ end if;
+ r:=public.rpc_report_export('sale-lines',d,d,'transfer');
+ if (select count(distinct entry->>'id') from jsonb_array_elements(r) entry where entry->>'product_id'=pid::text)<>1001
+ or (select sum((entry->>'line_total')::numeric) from jsonb_array_elements(r) entry where entry->>'product_id'=pid::text)<>15015 then
+   raise exception 'Part sales snapshot did not reconcile';
+ end if;
+end $;
+\echo Full sale line snapshot on distributed catalog
+explain (analyze,buffers) select public.rpc_report_export('sale-lines',(now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,'transfer');
+\echo Full ABC snapshot on 1051 additional products
+explain (analyze,buffers) select public.rpc_inventory_export_batch((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,80,95,1,'profit',0);
+\echo Full product profitability snapshot on distributed catalog
+explain (analyze,buffers) select public.rpc_product_profit_export((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date);
+\echo Full findings snapshot on 1051 additional products
+explain (analyze,buffers) select public.rpc_inventory_findings((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,15,1,0);
+reset role;
 rollback;
