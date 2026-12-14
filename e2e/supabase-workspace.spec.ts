@@ -26,6 +26,11 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   }, { message: "Supabase cash must return a success or a visible error" }).not.toBe("");
   await expect(cashSuccess).toBeVisible();
 
+  await page.goto("/database/catalog");
+  const purchaseSku=page.getByText(/^TEST-PURCHASE · pieza · \d+(?:\.\d+)? disponibles$/);
+  const stockBefore=Number((await purchaseSku.innerText()).split(" · ").at(-1)?.split(" ")[0]);
+  expect(Number.isFinite(stockBefore)).toBe(true);
+
   await page.goto("/database/purchases");
   await page.getByLabel("Proveedor").selectOption({ label: "Proveedor ficticio CI" });
   await page.getByLabel("Producto").selectOption({ label: "Cuaderno ficticio CI · TEST-PURCHASE" });
@@ -66,7 +71,7 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await expect(serviceCard.getByText(/Devolución parcial de servicio registrada sin movimiento de stock/)).toBeVisible();
 
   await page.goto("/database/catalog");
-  await expect(page.getByText(/TEST-PURCHASE.*\b2 disponibles/)).toBeVisible();
+  await expect(purchaseSku).toHaveText("TEST-PURCHASE · pieza · "+(stockBefore+2)+" disponibles");
 });
 
 function phase533ExportRoutes(){
