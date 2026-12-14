@@ -427,12 +427,12 @@ test("analytical CSV families preserve filters, amounts and controlled errors @s
   const cells=row.split(",");
   expect(Number(cells[2])-Number(cells[3])).toBeCloseTo(Number(cells[4]),2);
  }
- for(const module of ["indicators","series","rankings","services","categories","products"]){
-  const out=await csv("/analytics/export?module="+module+"&"+dates);
+ for(const exportModule of ["indicators","series","rankings","services","categories","products"]){
+  const out=await csv("/analytics/export?module="+exportModule+"&"+dates);
   expect(out.data).toContain(day);
  }
- for(const module of ["purchases","sales","income","expenses","investments","capital","cash","purchase-lines","sale-lines","refund-lines","cancellations"]){
-  const out=await csv("/reports/export?module="+module+"&"+dates);
+ for(const exportModule of ["purchases","sales","income","expenses","investments","capital","cash","purchase-lines","sale-lines","refund-lines","cancellations"]){
+  const out=await csv("/reports/export?module="+exportModule+"&"+dates);
   expect(out.header).toContain('"id"');
  }
  const totals=await csv("/reports/summary-export?kind=summary&"+dates);
