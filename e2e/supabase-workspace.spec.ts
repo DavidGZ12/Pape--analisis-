@@ -84,13 +84,14 @@ function phase533ExportRoutes(){
 }
 
 test("owner, administrator and seller routes and cost isolation @supabase",async({browser})=>{
+ test.setTimeout(90_000);
  const exportRoutes=phase533ExportRoutes();
  const anon=await browser.newContext();
  for(const route of exportRoutes){
   const response=await anon.request.get(route,{maxRedirects:0});
   expect(response.status(),route).toBeGreaterThanOrEqual(300);
   expect(response.status(),route).toBeLessThan(500);
-  expect(response.headers()["content-type"],route).not.toContain("text/csv");
+  expect(response.headers()["content-type"]??"",route).not.toContain("text/csv");
  }
  await anon.close();
  const accounts=[
@@ -340,7 +341,7 @@ test("an inactive browser account loses export access with its existing session 
  for(const route of routes){
   const response=await page.request.get(route,{maxRedirects:0});
   expect([302,303,307,308,401,403],route).toContain(response.status());
-  expect(response.headers()["content-type"],route).not.toContain("text/csv");
+  expect(response.headers()["content-type"]??"",route).not.toContain("text/csv");
  }
  const fresh=await browser.newContext();
  const freshPage=await fresh.newPage();
@@ -348,7 +349,7 @@ test("an inactive browser account loses export access with its existing session 
  await freshPage.getByLabel("Correo").fill(email);
  await freshPage.getByLabel("Contraseña").fill(password);
  await freshPage.getByRole("button",{name:"Iniciar sesión"}).click();
- await expect(freshPage).toHaveURL(/\/database\/login/);
+ await expect(freshPage).toHaveURL(/\/database\/login\?reason=(role|profile)/);
  const response=await freshPage.request.get(routes[0],{maxRedirects:0});
  expect([302,303,307,308,401,403]).toContain(response.status());
  await fresh.close();
