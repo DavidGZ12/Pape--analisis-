@@ -616,3 +616,24 @@ Se amplían las secciones 5–9 con historial verificable y reposición, desglos
 ### Validación de cierre 5.3.3
 
 039–040 materializan la exportación en una lectura PostgreSQL y evalúan la autorización de vistas por sentencia. Rentabilidad completa aplica los filtros comerciales a todas las partidas. Las pruebas agregan un catálogo de 1,051 productos ficticios, concurrencia de escritura, matriz Auth y artefactos PNG/PDF. El cierre técnico se contrasta con la evidencia del CI vigente.
+
+### Matriz de verificación de cierre
+
+La evidencia de ejecución y resultados por commit queda en el PR #1. La suite anterior se conserva.
+
+| Sección y requisito | Estado | Archivo o módulo | Prueba y evidencia | Límite |
+|---|---|---|---|---|
+| 1. Condiciones y separación de entornos | Verificación automatizada | Migraciones, workflow CI | PostgreSQL aislado, Supabase local, DEMO y comparación de migraciones | Alcance de pruebas |
+| 2. Dashboard y exposición de métricas | Verificación automatizada | Reportes y diccionario | Conciliación comercial/financiera SQL; captura dashboard en seis configuraciones | Los costos desconocidos se muestran explícitamente |
+| 3. Rangos y filtros consistentes | Verificación automatizada | Analítica y rutas CSV | SQL de filtros combinados y Playwright de filtros en exportación | Cada módulo acepta los filtros de su dominio |
+| 4. Ventas, descuentos, rankings y reversas | Verificación automatizada | Analítica e integración | 1,001 partidas por SKU; devoluciones y cancelación parcial y concurrente | Ranking visual mantiene Top 20 |
+| 5. Inventario, ABC, Pareto, histórico y reposición | Verificación automatizada | Inventario y SQL | ABC y alertas sobre 1,051 nuevos SKU, movimientos únicos, cierres históricos y pantallas | Estimación excluye tránsito y requiere datos observados |
+| 6. Finanzas y rentabilidad completa | Verificación automatizada | Analítica, flujo, exportación | 26 SKU con importe conciliado, servicios con y sin costo, flujo y cierre | Operaciones históricas sin ID de servicio siguen legadas |
+| 7. Planeación, metas y escenarios | Verificación automatizada | Planeación, RPC y Vitest | Reintentos concurrentes, auditoría, escenarios, capturas y PDF | Escenarios dependen de supuestos manuales |
+| 8. Insights y evidencia de regla | Verificación automatizada | Inventario, finanzas, proveedores y metas | SQL de universo y fórmulas; Playwright de pantallas | Los hallazgos requieren información suficiente |
+| 9. Exportaciones estables, numéricas y protegidas | Verificación automatizada | 039–040, rutas CSV | Prueba de bloques, integración ante escrituras y SQL de volumen | Materialización en memoria; duración y tamaño limitados por el entorno |
+| 10. Diseño, claridad e impresión | Verificación automatizada | Workspace y Playwright | Anchos de 1440, 820 y 390 px; claro/oscuro y PDF | Inspección manual de todas las capturas y otros motores queda por registrar |
+| 11. Seguridad y rendimiento | Verificación automatizada | RLS, 039–040 y SQL | Matriz de perfiles/JWT y EXPLAIN ANALYZE | Fixture ficticio con concentración en un SKU; auditoría avanzada en 5.3.4 |
+| 12. Pruebas de aceptación | Inicia en CI | Vitest, PostgreSQL, integración y Playwright | Resultado de los tres jobs en el PR | Cobertura de gran volumen de todas las familias queda por contrastar |
+| 13. Evidencia y entregables | Vinculado en el PR | Estado, permisos y diccionario | Commit, CI y artefactos asociados | El dictamen se emite con los resultados verificados |
+| 14. Restricciones | Aplicado | Rama de trabajo y CI local | PR en borrador, entorno efímero | Fase 5.3.4 reservada para dictamen posterior |

@@ -261,7 +261,7 @@ select id,null,'Servicio CI con costo',1,2,1,2,true from historical
 union all
 select id,null,'Servicio CI sin costo',1,2,0,2,false from historical;
 set local role authenticated;
-do $
+do $$
 declare d date:=(now() at time zone 'America/Mexico_City')::date; r jsonb; item record; pid uuid;
 begin
  if not exists(select 1 from public.cash_sessions where opened_by=auth.uid() and closed_at is null) then
@@ -294,7 +294,7 @@ begin
  or (select sum((entry->>'line_total')::numeric) from jsonb_array_elements(r) entry where entry->>'product_id'=pid::text)<>15015 then
    raise exception 'Part sales snapshot did not reconcile';
  end if;
-end $;
+end $$;
 \echo Full sale line snapshot on distributed catalog
 explain (analyze,buffers) select public.rpc_report_export('sale-lines',(now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,'transfer');
 \echo Full ABC snapshot on 1051 additional products
