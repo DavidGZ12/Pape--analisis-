@@ -812,7 +812,7 @@ async function run() {
     ...["rpc_financial_summary","rpc_financial_dimensions","rpc_income_breakdown","rpc_executive_inventory",
       "rpc_commercial_analytics","rpc_commercial_analytics_v2","rpc_commercial_analytics_v3","rpc_commercial_analytics_v5",
       "rpc_inventory_intelligence","rpc_inventory_intelligence_v2","rpc_inventory_export_batch","rpc_inventory_findings",
-      "rpc_supplier_cost_insights","rpc_financial_flow_series","rpc_product_profit_export"].map(name=>[name,dateRange]),
+      "rpc_supplier_cost_insights","rpc_financial_flow_series","rpc_product_profit_export","rpc_commercial_export_comparison","rpc_financial_export_comparison"].map(name=>[name,dateRange]),
     ["rpc_inventory_movements",{...dateRange,p_product:pencilId,p_page:0}],
     ["rpc_inventory_valuation",{...dateRange,p_product:pencilId}],
     ["rpc_report_export",{p_module:"expenses",...dateRange,p_category:"CI Bulk Movements"}],

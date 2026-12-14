@@ -43,8 +43,11 @@ export async function GET(request:NextRequest) {
       ingreso_neto:row.revenue,costo_directo:row.cost,utilidad:row.profit,margen_pct:row.margin,
     })),numeric,filenames.products);
   }
-  const result=await identity.supabase.rpc("rpc_commercial_analytics_v5",{p_from:from,p_to:to,...filters});
-  const parsed=commercialSchema.safeParse(result.data);
+  const isComparison=kind.data==="indicators";
+  const result=await identity.supabase.rpc(isComparison?"rpc_commercial_export_comparison":"rpc_commercial_analytics_v5",
+    {p_from:from,p_to:to,...filters});
+  const comparison=z.object({current:z.unknown(),prior:z.unknown()}).safeParse(result.data);
+  const parsed=commercialSchema.safeParse(isComparison&&comparison.success?comparison.data.current:result.data);
   if(result.error||!parsed.success)return new Response("Analítica no disponible para los filtros.",{status:422});
   const data=parsed.data;
   const metadata={
@@ -73,8 +76,7 @@ export async function GET(request:NextRequest) {
       rows=data.categories.map(x=>({...metadata,categoria:x.category,ingreso_neto:x.revenue,utilidad:x.profit??null,margen_pct:x.margin??null}));
       break;
     case "indicators": {
-      const prior=await identity.supabase.rpc("rpc_commercial_analytics_v5",{p_from:previous.from,p_to:previous.to,...filters});
-      const priorData=commercialSchema.safeParse(prior.data);
+      const priorData=commercialSchema.safeParse(comparison.success?comparison.data.prior:null);
       const change=priorData.success?changePercent(data.net_sales,priorData.data.net_sales):null;
       const indicators=[
         ["Ventas brutas",data.gross_sales],["Ventas netas",data.net_sales],["Mercancía neta",data.merchandise],

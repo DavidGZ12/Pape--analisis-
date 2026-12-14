@@ -1,3 +1,4 @@
+import {z} from "zod";
 import {flowSeriesSchema} from "@/lib/finance/flow-series";
 import { NextRequest } from "next/server";
 import { analyticsCsv } from "@/lib/finance/analytics-csv";
@@ -38,15 +39,16 @@ export async function GET(request:NextRequest) {
       ["bruto","cancelaciones","devoluciones","neto"]);
     filename="ingresos-por-origen";
   }else{
-    const result=await identity.supabase.rpc("rpc_financial_summary",range);
-    const summary=parseFinancialSummary(result.data);
+    const isComparison=kind==="insights";
+    const result=await identity.supabase.rpc(isComparison?"rpc_financial_export_comparison":"rpc_financial_summary",range);
+    const comparison=z.object({current:z.unknown(),prior:z.unknown()}).safeParse(result.data);
+    const summary=parseFinancialSummary(isComparison&&comparison.success?comparison.data.current:result.data);
     if(result.error||!summary.success)return new Response("Resumen no disponible.",{status:422});
     if(kind==="summary"){
       csv=analyticsCsv(financialSummaryRows(summary.data),["importe"]);
       filename="resumen-financiero";
     }else{
-      const prior=await identity.supabase.rpc("rpc_financial_summary",{p_from:previous.from,p_to:previous.to});
-      const baseline=parseFinancialSummary(prior.data);
+      const baseline=parseFinancialSummary(comparison.success?comparison.data.prior:null);
       csv=analyticsCsv(financialVariationFindings(summary.data,baseline.success?baseline.data:null).map(x=>({
         desde:from,hasta:to,titulo:x.title,evidencia:x.evidence,formula:x.rule,
         fuente:"Resumen financiero Supabase",prioridad:"Media",impacto_mxn:x.impact,accion:x.action,

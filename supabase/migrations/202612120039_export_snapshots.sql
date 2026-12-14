@@ -404,7 +404,7 @@ declare
  v_result jsonb;
  v_start timestamptz:=p_from::timestamp at time zone 'America/Mexico_City';
  v_end timestamptz:=(p_to+1)::timestamp at time zone 'America/Mexico_City';
- v_kind text;
+ v_kind public.financial_entry_kind;
 begin
  if not coalesce(public.is_active_business_account(),false) or not coalesce(public.is_owner_or_admin(),false) then
    raise exception 'Administrative export only' using errcode='42501';
@@ -430,8 +430,8 @@ begin
    if p_module<>'cash' then v_filter:=v_filter||' and ($5 is null or payment_method=$5)'; end if;
  elsif p_module in ('income','expenses','investments','capital') then
    v_spec:=array['financial_entry_history','id,occurred_on,kind,category,description,amount,original_amount,payment_method,reference,correction_reason'];
-   v_kind:=case p_module when 'income' then 'other_income' when 'expenses' then 'operating_expense'
-       when 'investments' then 'equipment_investment' end;
+   v_kind:=(case p_module when 'income' then 'other_income' when 'expenses' then 'operating_expense'
+       when 'investments' then 'equipment_investment' end)::public.financial_entry_kind;
    v_filter:='(($8 is not null and kind=$8) or ($8 is null and kind in (''capital_contribution'',''owner_withdrawal'')))
       and ($3 is null or occurred_on >= $3) and ($4 is null or occurred_on <= $4)
       and ($5 is null or payment_method = $5) and ($7 is null or category = $7)
@@ -473,4 +473,25 @@ end;
 $$;
 revoke all on function public.rpc_goal_export(date,boolean) from public,anon;
 grant execute on function public.rpc_goal_export(date,boolean) to authenticated;
+-- Current and comparison periods share the statement snapshot.
+create function public.rpc_financial_export_comparison(p_from date,p_to date)
+returns jsonb language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $
+ select jsonb_build_object('current',public.rpc_financial_summary(p_from,p_to),
+   'prior',public.rpc_financial_summary(p_from-(p_to-p_from+1),p_from-1));
+$;
+revoke all on function public.rpc_financial_export_comparison(date,date) from public,anon;
+grant execute on function public.rpc_financial_export_comparison(date,date) to authenticated;
+
+create function public.rpc_commercial_export_comparison(
+ p_from date,p_to date,p_grain text default 'day',p_sku text default null,
+ p_kind text default null,p_payment text default null,p_category text default null,p_supplier uuid default null,
+ p_seller uuid default null,p_product uuid default null,p_status text default null)
+returns jsonb language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $
+ select jsonb_build_object(
+  'current',public.rpc_commercial_analytics_v5(p_from,p_to,p_grain,p_sku,p_kind,p_payment,p_category,p_supplier,p_seller,p_product,p_status),
+  'prior',public.rpc_commercial_analytics_v5(p_from-(p_to-p_from+1),p_from-1,p_grain,p_sku,p_kind,p_payment,p_category,p_supplier,p_seller,p_product,p_status)
+ );
+$;
+revoke all on function public.rpc_commercial_export_comparison(date,date,text,text,text,text,text,uuid,uuid,uuid,text) from public,anon;
+grant execute on function public.rpc_commercial_export_comparison(date,date,text,text,text,text,text,uuid,uuid,uuid,text) to authenticated;
 commit;
