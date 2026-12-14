@@ -259,6 +259,27 @@ with purchases as (
 insert into public.purchase_items(purchase_id,product_id,quantity,unit_cost,line_total)
 select purchases.id,p.id,1,right(purchases.reference,1)::numeric,right(purchases.reference,1)::numeric
 from purchases join public.products p using(supplier_id) where p.sku like 'CI-EXPORT-%';
+-- One partially refunded and then cancelled ticket per synthetic SKU on the prior business day.
+with generated as materialized (
+  select id product_id,name,gen_random_uuid() sale_id
+  from public.products where sku like 'CI-EXPORT-%'
+), reversed_sales as (
+  insert into public.sales(id,cashier_id,status,subtotal,total,payment_method,created_at,cancelled_at)
+  select sale_id,'00000000-0000-0000-0000-000000000001','cancelled',15,15,'card',
+      ((((now() at time zone 'America/Mexico_City')::date-1)+time '09:00') at time zone 'America/Mexico_City'),
+      ((((now() at time zone 'America/Mexico_City')::date-1)+time '10:00') at time zone 'America/Mexico_City')
+  from generated returning id,created_at
+), reversed_lines as (
+  insert into public.sale_items(sale_id,product_id,description,quantity,unit_price,unit_cost,line_total)
+  select s.id,g.product_id,g.name,1,15,10,15
+  from reversed_sales s join generated g on g.sale_id=s.id returning id,sale_id
+), partial_refunds as (
+  insert into public.returns(sale_id,processed_by,reason,amount,idempotency_key,created_at)
+  select id,'00000000-0000-0000-0000-000000000001','Fixture masivo de devolución parcial',7.5,gen_random_uuid(),
+    created_at+interval '30 minutes' from reversed_sales returning id,sale_id,created_at
+)
+insert into public.return_items(return_id,sale_item_id,quantity,refund_amount,created_at)
+select r.id,i.id,0.5,7.5,r.created_at from partial_refunds r join reversed_lines i on i.sale_id=r.sale_id;
 -- Imported fictitious historical fixtures have known, unknown and physical direct costs.
 with historical as (
  insert into public.sales(cashier_id,subtotal,total,payment_method,created_at)
@@ -313,6 +334,16 @@ begin
  or (select sum((entry->>'line_total')::numeric) from jsonb_array_elements(r) entry
      where entry->>'reference' like 'CI-SNAPSHOT-%')<>3153 then
    raise exception 'Purchase line snapshot did not reconcile';
+ end if;
+ r:=public.rpc_report_export('refund-lines',d-1,d-1,'card');
+ if jsonb_array_length(r)<1051 or jsonb_array_length(r)<>(select count(distinct entry->>'id') from jsonb_array_elements(r) entry)
+ or (select sum((entry->>'refund_amount')::numeric) from jsonb_array_elements(r) entry)<>7882.50 then
+   raise exception 'Bulk refund rows did not reconcile';
+ end if;
+ r:=public.rpc_report_export('cancellations',d-1,d-1,'card');
+ if jsonb_array_length(r)<1051 or jsonb_array_length(r)<>(select count(distinct entry->>'id') from jsonb_array_elements(r) entry)
+ or (select sum((entry->>'cancellation_amount')::numeric) from jsonb_array_elements(r) entry)<>7882.50 then
+   raise exception 'Bulk cancellations did not reconcile after prior refund';
  end if;
  r:=public.rpc_report_export('sale-lines',d,d,'transfer');
  if (select count(distinct entry->>'id') from jsonb_array_elements(r) entry where entry->>'product_id'=pid::text)<>1001

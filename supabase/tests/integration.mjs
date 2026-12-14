@@ -765,7 +765,7 @@ async function run() {
   });
   const original=await writeExpense("PLB-SNAPSHOT-ORIGINAL",1);
   assert(!original.error,"No se pudo crear el gasto de concurrencia.");
-  const loadExpenses=()=>owner.rpc("rpc_report_export",{p_module:"expenses",p_category:csvCategory});
+  const loadExpenses=()=>owner.rpc("rpc_report_export",{p_module:"expenses",p_from:reportToday,p_to:reportToday,p_method:"transfer"});
   const [observed,inserted,corrected]=await Promise.all([
     loadExpenses(),writeExpense("PLB-SNAPSHOT-INSERT",2),
     owner.rpc("rpc_correct_financial_entry",{
@@ -774,15 +774,20 @@ async function run() {
     })
   ]);
   assert(!observed.error&&!inserted.error&&!corrected.error,"Escrituras concurrentes de gastos fallaron: "+[observed,inserted,corrected].map(result=>sanitizedError(result.error)).join(" "));
-  const expenseRows=observed.data;
+  const bulkSnapshot=observed.data.filter(row=>row.category==="CI Bulk Movements");
+  assert(bulkSnapshot.length===1051&&new Set(bulkSnapshot.map(row=>row.id)).size===1051&&
+    bulkSnapshot.reduce((sum,row)=>sum+Number(row.amount),0)===1051,
+    "El mismo corte concurrente omitió, duplicó o cambió importes del lote de 1051 gastos.");
+  const expenseRows=observed.data.filter(row=>row.category===csvCategory);
   const originalRow=expenseRows.find(row=>row.id===original.data);
   assert(new Set(expenseRows.map(row=>row.id)).size===expenseRows.length&&expenseRows.length<=2&&
     [1,3].includes(Number(originalRow?.amount))&&Number(originalRow.original_amount)===1&&
     expenseRows.every(row=>row.id===original.data||(row.id===inserted.data&&Number(row.amount)===2)),
     "La exportación no refleja un corte consistente ante inserción y corrección.");
   const finalExpenses=await loadExpenses();
-  assert(!finalExpenses.error&&finalExpenses.data.length===2&&
-    finalExpenses.data.reduce((sum,row)=>sum+Number(row.amount),0)===5,"No se conciliaron los gastos después de las escrituras.");
+  const updatedRows=finalExpenses.data?.filter(row=>row.category===csvCategory)??[];
+  assert(!finalExpenses.error&&updatedRows.length===2&&
+    updatedRows.reduce((sum,row)=>sum+Number(row.amount),0)===5,"No se conciliaron los gastos después de las escrituras.");
   const raceCashOpen=await owner.rpc("rpc_open_cash",{p_opening_amount:"0",p_idempotency_key:randomUUID()});
   assert(!raceCashOpen.error,"No se abrió caja para la cancelación durante exportación.");
   const raceExportSale=await owner.rpc("rpc_create_sale",{
@@ -804,7 +809,7 @@ async function run() {
     "La descarga posterior no vio la cancelación.");
   const raceCashClose=await owner.rpc("rpc_close_cash",{p_session_id:raceCashOpen.data,p_counted_amount:"0",p_idempotency_key:randomUUID()});
   assert(!raceCashClose.error,"No se cerró la caja de la prueba de descarga.");
-  process.stdout.write("Exportaciones concurrentes: inserción, corrección y cancelación conciliadas.\n");
+  process.stdout.write("Exportaciones concurrentes: inserción, corrección y cancelación conciliadas; 1051 gastos estables en el mismo corte.\n");
 
   // All calls use normal Auth bearer tokens and the public API of the isolated stack.
   const dateRange={p_from:reportToday,p_to:reportToday};
