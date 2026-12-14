@@ -66,7 +66,7 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await expect(serviceCard.getByText(/Devolución parcial de servicio registrada sin movimiento de stock/)).toBeVisible();
 
   await page.goto("/database/catalog");
-  await expect(page.getByText(/2 disponibles/)).toBeVisible();
+  await expect(page.getByText(/TEST-PURCHASE.*\b2 disponibles/)).toBeVisible();
 });
 
 function phase533ExportRoutes(){
