@@ -37,7 +37,8 @@ button, input { font: inherit; }
 .database-content :where(section,article,details) { min-width: 0; }
 .database-content :where(section,article,details):has(> table) { overflow-x: auto; }
 .database-content :where(td,th) { overflow-wrap: anywhere; }
-:root[data-theme="dark"] .database-content .text-gray-600 { color: #B7C1BA !important; }
+:root[data-theme="dark"] .database-workspace .text-gray-600 { color: #B7C1BA !important; }
+:root[data-theme="dark"] .database-workspace [class~="text-[#247A57]"] { color: #8DD3AA !important; }
 :root[data-theme="dark"] .database-content th { background: #28332E; color: #F7F8F4; }
 :root[data-theme="dark"] .database-content [class~="bg-[#F7F8F4]"] { background: #28332E !important; }
 @media print {

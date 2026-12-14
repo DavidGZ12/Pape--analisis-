@@ -293,6 +293,7 @@ test("analytics viewport, theme and print evidence @supabase",async({page},testI
   await page.setViewportSize({width,height});
   for(const [path,heading] of panels) {
    await page.goto("/database/"+path);
+   await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
    await expect(page.getByRole("heading",{name:heading,exact:true})).toBeVisible();
    for(const mode of ["light","dark"]){
     await page.evaluate(theme=>document.documentElement.dataset.theme=theme,mode);
@@ -306,6 +307,7 @@ test("analytics viewport, theme and print evidence @supabase",async({page},testI
  await page.emulateMedia({media:"print"});
  for(const [path,heading] of panels) {
   await page.goto("/database/"+path);
+  await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
   await expect(page.getByRole("heading",{name:heading,exact:true})).toBeVisible();
   await expect(page.locator(".database-workspace > header")).toBeHidden();
   await page.pdf({path:testInfo.outputPath(path.replaceAll("/","-")+"-print.pdf"),format:"A4",landscape:true});

@@ -1,4 +1,5 @@
 "use client";
+import { watchChartInk } from "@/lib/finance/chart-appearance";
 import { useEffect,useRef } from "react";
 import * as echarts from "echarts/core";
 import { BarChart,LineChart } from "echarts/charts";
@@ -25,9 +26,14 @@ export function ParetoChart({rows,metric}:{rows:Row[];metric:string}) {
         {name:"Acumulado global",type:"line",yAxisIndex:1,data:positive.map(row=>Number(row.pareto_pct))},
       ],
     });
-    const observer=new ResizeObserver(()=>chart.resize());
+    const stopInk=watchChartInk((ink,accent)=>chart.setOption({
+    color:[accent,"#B69049"],legend:{textStyle:{color:ink}},
+    xAxis:{axisLabel:{color:ink}},
+    yAxis:[0,1].map(()=>({axisLabel:{color:ink},nameTextStyle:{color:ink}})),
+  }));
+  const observer=new ResizeObserver(()=>chart.resize());
     observer.observe(ref.current);
-    return()=>{observer.disconnect();chart.dispose()};
+    return()=>{stopInk();observer.disconnect();chart.dispose()};
   },[rows,metric]);
   return hasData?<section className="rounded-xl border bg-white p-4">
     <h2 className="font-bold">Pareto de inventario</h2>

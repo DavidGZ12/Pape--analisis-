@@ -1,4 +1,5 @@
 "use client";
+import { watchChartInk } from "@/lib/finance/chart-appearance";
 import {useEffect,useRef} from "react";
 import * as echarts from "echarts/core";
 import {LineChart} from "echarts/charts";
@@ -15,8 +16,13 @@ export function CommercialChart({series,labels=defaultLabels}:{series:{bucket:st
    legend:{data:[...labels]},grid:{containLabel:true,left:8,right:18,bottom:10},
    xAxis:{type:"category",data:series.map(s=>s.bucket)},yAxis:{type:"value",name:"MXN"},
    series:[{name:labels[0],type:"line",data:series.map(s=>Number(s.net))},{name:labels[1],type:"line",data:series.map(s=>Number(s.gross))}]});
+  const stopInk=watchChartInk((ink,accent)=>chart.setOption({
+    color:[accent,"#B69049"],legend:{textStyle:{color:ink}},
+    xAxis:{axisLabel:{color:ink}},
+    yAxis:{axisLabel:{color:ink},nameTextStyle:{color:ink}},
+  }));
   const observer=new ResizeObserver(()=>chart.resize());observer.observe(ref.current);
-  return()=>{observer.disconnect();chart.dispose()};
+  return()=>{stopInk();observer.disconnect();chart.dispose()};
  },[series,labels]);
  return <div ref={ref} className="h-80 w-full" role="img" aria-label={"Serie temporal en MXN: "+labels.join(", ")}/>;
 }

@@ -41,7 +41,8 @@ export async function MonthlyGoals({identity,month,status}:{
     </form>
     {history.error?<p role="alert">No se pudo consultar el historial de metas.</p>:<>
       <p>Resultados de Supabase para {month}{real?" hasta "+real.to_date:" · sin resultados disponibles"}.</p>
-      <table className="w-full text-left text-sm">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[34rem] text-left text-sm print:min-w-0 [&_td]:p-2 [&_th]:p-2">
         <thead><tr><th scope="col">Indicador</th><th scope="col">Meta vigente</th><th scope="col">Resultado real</th><th scope="col">Avance</th><th scope="col">Resultado − meta</th></tr></thead>
         <tbody>
           <tr><th scope="row">Ventas netas</th><td>{monetary(current?.sales_goal)}</td><td>{monetary(real?.net_sales)}</td><td>{advance(real?.net_sales,current?.sales_goal)}</td><td>{delta(real?.net_sales,current?.sales_goal)}</td></tr>
@@ -49,6 +50,7 @@ export async function MonthlyGoals({identity,month,status}:{
           <tr><th scope="row">Margen neto</th><td>{percent(current?.margin_goal)}</td><td>{percent(real?.net_margin_percent)}</td><td>{advance(real?.net_margin_percent,current?.margin_goal)}</td><td>{delta(real?.net_margin_percent,current?.margin_goal,true)}</td></tr>
         </tbody>
       </table>
+      </div>
       {missed.length>0&&<section className="rounded border p-3">
         <h3 className="font-semibold">Leon Bauer Insights · metas del mes cerrado</h3>
         <p className="text-sm">Periodo {month}. Fuente: resumen financiero de Supabase y última revisión de metas.</p>
