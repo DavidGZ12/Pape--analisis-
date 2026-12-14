@@ -75,3 +75,22 @@ Medición reproducible de referencia del [job database de CI #247](https://githu
 ### Consistencia de descargas (039–040)
 
 Cada conjunto extenso se obtiene desde una sola sentencia PostgreSQL MVCC. Next.js transmite ese resultado fijo en bloques de hasta 500 filas con protección CSV. Los límites dependen de memoria, tamaño de respuesta de PostgREST y tiempo de consulta. Rentabilidad completa por producto utiliza venta original, devolución y cancelación efectiva, con orden SKU/ID e importes numéricos.
+
+### Planes de exportación con el fixture ampliado
+
+[Corrida de referencia #261, job database](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49188491845/job/151317789420). El conjunto agrega 1,051 SKU en dos categorías y dos proveedores, 2,102 partidas de compra, ocho días históricos con servicios con y sin costo, y 26 SKU adicionales con ventas en el día de la prueba. La venta de gran volumen incluye devolución parcial y cancelación efectiva. La integración también cubre cortes y movimientos financieros ficticios.
+
+| Consulta | Planificación ms | Ejecución ms | Bloques compartidos en caché |
+|---|---:|---:|---:|
+| Cierre histórico por SKU | 0.067 | 0.331 | 41 |
+| Historial de movimientos | 0.046 | 1.767 | 2,056 |
+| Flujo financiero | 0.009 | 2.382 | 53 |
+| Partidas, consulta de referencia con 500 filas | 0.148 | 137.324 | 9,085 |
+| Partidas, snapshot completo | 0.012 | 144.552 | 9,270 |
+| ABC y Pareto, snapshot completo | 0.022 | 22.298 | 155 |
+| Rentabilidad completa por producto | 0.029 | 4.403 | 212 |
+| Resumen ejecutivo en nueve días | 0.011 | 3.338 | 201 |
+| Insights de proveedores, snapshot completo | 0.010 | 206.031 | 5,317 |
+| Insights de inventario, snapshot completo | 0.031 | 33.350 | 157 |
+
+El plan directo de partidas usa el índice `plb_analytics_sale_items_sale` para las búsquedas por venta. El cierre utiliza `products_sku_key` e `inventory_valuation_product_time`. El plan de las RPC muestra costos agregados. El lote anterior de 162.018 ms y el snapshot completo se midieron sobre conjuntos y corridas diferentes. Estas mediciones describen PostgreSQL aislado con datos ficticios y caché caliente.

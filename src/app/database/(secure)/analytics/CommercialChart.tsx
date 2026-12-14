@@ -12,8 +12,8 @@ export function CommercialChart({series,labels=defaultLabels}:{series:{bucket:st
  useEffect(()=>{
   if(!ref.current)return;
   const chart=echarts.init(ref.current);
-  chart.setOption({aria:{enabled:true},color:["#247A57","#D4BD82"],tooltip:{trigger:"axis"},
-   legend:{data:[...labels]},grid:{containLabel:true,left:8,right:18,bottom:10},
+  chart.setOption({animation:false,aria:{enabled:true},color:["#247A57","#D4BD82"],tooltip:{trigger:"axis"},
+   legend:{data:[...labels],top:0},grid:{containLabel:true,left:8,right:18,top:52,bottom:24},
    xAxis:{type:"category",data:series.map(s=>s.bucket)},yAxis:{type:"value",name:"MXN"},
    series:[{name:labels[0],type:"line",data:series.map(s=>Number(s.net))},{name:labels[1],type:"line",data:series.map(s=>Number(s.gross))}]});
   const stopInk=watchChartInk((ink,accent)=>chart.setOption({
