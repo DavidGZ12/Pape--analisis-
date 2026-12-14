@@ -237,14 +237,29 @@ reset role;
 -- Add a varied catalog and commercial activity after the legacy fixture assertions.
 insert into public.categories(id,name) values ('53300000-0000-4000-8000-000000000031','CI segunda categoría'),
        ('53300000-0000-4000-8000-000000000033','CI primera categoría');
-insert into public.suppliers(id,name) values ('53300000-0000-4000-8000-000000000032','CI segundo proveedor');
+insert into public.suppliers(id,name) values ('53300000-0000-4000-8000-000000000032','CI segundo proveedor'),
+       ('53300000-0000-4000-8000-000000000034','CI primer proveedor');
 insert into public.products(sku,name,category_id,supplier_id,unit,sale_price,stock,min_stock)
 select 'CI-EXPORT-'||lpad(n::text,4,'0'),'Artículo ficticio '||n,
  case when n%2=0 then '53300000-0000-4000-8000-000000000031'::uuid else '53300000-0000-4000-8000-000000000033'::uuid end,
- case when n%2=0 then '53300000-0000-4000-8000-000000000032'::uuid else '20000000-0000-4000-8000-000000000001'::uuid end,
+ case when n%2=0 then '53300000-0000-4000-8000-000000000032'::uuid else '53300000-0000-4000-8000-000000000034'::uuid end,
  'pieza',15,2,3 from generate_series(1,1051) n;
 insert into public.product_costs(product_id,average_cost)
 select id,10 from public.products where sku like 'CI-EXPORT-%';
+-- Imported fictitious historical fixtures have known, unknown and physical direct costs.
+with historical as (
+ insert into public.sales(cashier_id,subtotal,total,payment_method,created_at)
+ select '00000000-0000-0000-0000-000000000001'::uuid,19,19,'transfer',
+      ((((now() at time zone 'America/Mexico_City')::date-n)+time '12:00') at time zone 'America/Mexico_City')
+ from generate_series(1,8) n returning id,created_at
+)
+insert into public.sale_items(sale_id,product_id,description,quantity,unit_price,unit_cost,line_total,service_cost_known)
+select s.id,p.id,p.name,1,15,10,15,false
+  from historical s join public.products p on p.sku='CI-EXPORT-'||lpad(extract(day from s.created_at)::integer::text,4,'0')
+union all
+select id,null,'Servicio CI con costo',1,2,1,2,true from historical
+union all
+select id,null,'Servicio CI sin costo',1,2,0,2,false from historical;
 set local role authenticated;
 do $
 declare d date:=(now() at time zone 'America/Mexico_City')::date; r jsonb; item record; pid uuid;
@@ -285,7 +300,9 @@ explain (analyze,buffers) select public.rpc_report_export('sale-lines',(now() at
 \echo Full ABC snapshot on 1051 additional products
 explain (analyze,buffers) select public.rpc_inventory_export_batch((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,80,95,1,'profit',0);
 \echo Full product profitability snapshot on distributed catalog
-explain (analyze,buffers) select public.rpc_product_profit_export((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date);
+explain (analyze,buffers) select public.rpc_product_profit_export((now() at time zone 'America/Mexico_City')::date-8,(now() at time zone 'America/Mexico_City')::date);
+\echo Executive financial summary over historical and current sales
+explain (analyze,buffers) select public.rpc_financial_summary((now() at time zone 'America/Mexico_City')::date-8,(now() at time zone 'America/Mexico_City')::date);
 \echo Full findings snapshot on 1051 additional products
 explain (analyze,buffers) select public.rpc_inventory_findings((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,15,1,0);
 reset role;
