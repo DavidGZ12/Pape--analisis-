@@ -475,10 +475,10 @@ revoke all on function public.rpc_goal_export(date,boolean) from public,anon;
 grant execute on function public.rpc_goal_export(date,boolean) to authenticated;
 -- Current and comparison periods share the statement snapshot.
 create function public.rpc_financial_export_comparison(p_from date,p_to date)
-returns jsonb language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $
+returns jsonb language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $$
  select jsonb_build_object('current',public.rpc_financial_summary(p_from,p_to),
    'prior',public.rpc_financial_summary(p_from-(p_to-p_from+1),p_from-1));
-$;
+$$;
 revoke all on function public.rpc_financial_export_comparison(date,date) from public,anon;
 grant execute on function public.rpc_financial_export_comparison(date,date) to authenticated;
 
@@ -486,12 +486,12 @@ create function public.rpc_commercial_export_comparison(
  p_from date,p_to date,p_grain text default 'day',p_sku text default null,
  p_kind text default null,p_payment text default null,p_category text default null,p_supplier uuid default null,
  p_seller uuid default null,p_product uuid default null,p_status text default null)
-returns jsonb language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $
+returns jsonb language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $$
  select jsonb_build_object(
   'current',public.rpc_commercial_analytics_v5(p_from,p_to,p_grain,p_sku,p_kind,p_payment,p_category,p_supplier,p_seller,p_product,p_status),
   'prior',public.rpc_commercial_analytics_v5(p_from-(p_to-p_from+1),p_from-1,p_grain,p_sku,p_kind,p_payment,p_category,p_supplier,p_seller,p_product,p_status)
  );
-$;
+$$;
 revoke all on function public.rpc_commercial_export_comparison(date,date,text,text,text,text,text,uuid,uuid,uuid,text) from public,anon;
 grant execute on function public.rpc_commercial_export_comparison(date,date,text,text,text,text,text,uuid,uuid,uuid,text) to authenticated;
 commit;

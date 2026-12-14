@@ -773,7 +773,7 @@ async function run() {
       p_occurred_on:reportToday,p_reason:"Corrección simultánea de prueba",p_idempotency_key:randomUUID()
     })
   ]);
-  assert(!observed.error&&!inserted.error&&!corrected.error,"Escrituras concurrentes de gastos fallaron.");
+  assert(!observed.error&&!inserted.error&&!corrected.error,"Escrituras concurrentes de gastos fallaron: "+[observed,inserted,corrected].map(result=>sanitizedError(result.error)).join(" "));
   const expenseRows=observed.data;
   const originalRow=expenseRows.find(row=>row.id===original.data);
   assert(new Set(expenseRows.map(row=>row.id)).size===expenseRows.length&&expenseRows.length<=2&&
@@ -789,7 +789,7 @@ async function run() {
     p_items:[{product_id:scenarioProduct.data,quantity:"1"},{product_id:cancelProduct.data,quantity:"1"}],
     p_payment_method:"transfer",p_idempotency_key:randomUUID()
   });
-  assert(!raceExportSale.error,"No se creó la venta de dos partidas.");
+  assert(!raceExportSale.error,"No se creó la venta de dos partidas: "+sanitizedError(raceExportSale.error));
   const loadLines=()=>owner.rpc("rpc_report_export",{p_module:"sale-lines",p_from:reportToday,p_to:reportToday});
   const [observedLines,cancelledWhileExporting]=await Promise.all([
     loadLines(),owner.rpc("rpc_cancel_sale",{p_sale_id:raceExportSale.data,p_reason:"Cancelación durante CSV",p_idempotency_key:randomUUID()})
