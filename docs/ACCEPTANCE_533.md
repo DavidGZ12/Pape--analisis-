@@ -1,5 +1,15 @@
 # Validación definitiva de aceptación 5.3.3
 
+## Dictamen oficial de cierre
+
+**Dictamen de Dirección General del 14 de diciembre de 2026.** La Fase 5.3.3 queda **aprobada y cerrada** en el entorno aislado de desarrollo y pruebas. Se aceptan las 14 secciones de analítica comercial, inteligencia de inventarios, planeación financiera, reportes, Insights y exportaciones, con las limitaciones operativas documentadas.
+
+La referencia técnica de cierre es [`329e970f626916cd142d282dcd0427656fb5fd4d`](https://github.com/DavidGZ12/Pape--analisis-/commit/329e970f626916cd142d282dcd0427656fb5fd4d) en la rama `phase4/cash-reports-insights`. [CI #270](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49366382828) aprobó `verify`, `database` y `supabase-integration`. La línea base conserva las migraciones 001–040, 58 pruebas unitarias, un flujo Playwright DEMO y nueve flujos Playwright Supabase. También conserva las funcionalidades, los controles financieros, RLS, permisos, auditoría, idempotencia y evidencia de las fases anteriores.
+
+El PR #1 permanece abierto en borrador. El alcance autorizado se limita al entorno aislado con datos ficticios, al repositorio indicado y a la preparación documental. La implementación de 5.3.4 requiere su orden específica. Siguen vigentes las restricciones de fusión, despliegue en producción, conexión de datos reales y contratación de servicios de pago.
+
+La preparación técnica de 5.3.4 queda registrada en [PROJECT_STATUS.md](PROJECT_STATUS.md#preparación-de-la-fase-534).
+
 ## Inspección de la evidencia aprobada
 
 [Artefacto original de CI #265](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49189301045/artifacts/16708320011). Se revisaron las 36 capturas y las 15 páginas de los seis PDF. Las capturas documentan el estado visible en Chromium. Los flujos Playwright aportan evidencia de navegación y permisos.
@@ -69,8 +79,8 @@ La asociación entre el head, el resultado ejecutado y los artefactos se publica
 | 10 | Visual e impresión | 36 PNG y seis PDF inspeccionados individualmente y prueba de regresión | Chromium y tres anchos |
 | 11 | Seguridad y rendimiento | Matriz JWT/RLS y EXPLAIN ANALYZE de referencia #265 | Mediciones del entorno de CI |
 | 12 | Pruebas de aceptación | Suites preservadas y recorrido adicional de exportación | Se exceden 1,000 filas donde el fixture representa volumen operativo |
-| 13 | Evidencia | Historial, matriz, permisos, diccionario y PR actualizados | Dictamen a cargo de Dirección |
-| 14 | Restricciones | PR abierto en borrador y ejecución efímera | Fase 5.3.4 reservada |
+| 13 | Evidencia | Historial, matriz, permisos, diccionario y PR actualizados | Dictamen emitido por Dirección General el 14 de diciembre de 2026 |
+| 14 | Restricciones | PR abierto en borrador y ejecución efímera | Fase 5.3.4 habilitada para preparación |
 
 ## Mejoras opcionales reservadas
 

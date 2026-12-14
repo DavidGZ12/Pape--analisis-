@@ -638,6 +638,22 @@ La evidencia de ejecución y resultados por commit queda en el PR #1. La suite a
 | 13. Evidencia y entregables | Vinculado en el PR | Estado, permisos y diccionario | Commit, CI y artefactos asociados | El dictamen se emite con los resultados verificados |
 | 14. Restricciones | Aplicado | Rama de trabajo y CI local | PR en borrador, entorno efímero | Fase 5.3.4 reservada para dictamen posterior |
 
-### Aceptación definitiva de 5.3.3
+### Evidencia de aceptación de 5.3.3
 
 El [registro de aceptación](ACCEPTANCE_533.md) documenta las 42 evidencias originales, los dos defectos verificados, sus regresiones y la matriz de las 14 secciones. La descripción del PR #1 enlaza los resultados del head de entrega. Se conservan las migraciones 001–040.
+
+### Dictamen definitivo de la Fase 5.3.3
+
+**Dictamen de Dirección General del 14 de diciembre de 2026.** La Fase 5.3.3 queda **aprobada y cerrada** en el entorno aislado de desarrollo y pruebas. Se aceptan las 14 secciones de analítica comercial, inteligencia de inventarios, planeación financiera, reportes, Insights y exportaciones, con las limitaciones operativas documentadas.
+
+La referencia técnica de cierre es [`329e970f626916cd142d282dcd0427656fb5fd4d`](https://github.com/DavidGZ12/Pape--analisis-/commit/329e970f626916cd142d282dcd0427656fb5fd4d) en la rama `phase4/cash-reports-insights`. [CI #270](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49366382828) aprobó `verify`, `database` y `supabase-integration`. La línea base conserva las migraciones 001–040, 58 pruebas unitarias, un flujo Playwright DEMO y nueve flujos Playwright Supabase. También conserva las funcionalidades, los controles financieros, RLS, permisos, auditoría, idempotencia y evidencia de las fases anteriores.
+
+El PR #1 permanece abierto en borrador. El alcance autorizado se limita al entorno aislado con datos ficticios, al repositorio indicado y a la preparación documental. La implementación de 5.3.4 requiere su orden específica. Siguen vigentes las restricciones de fusión, despliegue en producción, conexión de datos reales y contratación de servicios de pago.
+
+### Preparación de la Fase 5.3.4
+
+La Fase 5.3.4, Optimización, rendimiento y accesibilidad, queda habilitada para preparación. Su punto de partida es la referencia técnica de cierre anterior. La orden específica de trabajo debe definir los casos y criterios de aceptación antes de iniciar la implementación.
+
+- Usar los planes `EXPLAIN ANALYZE` y el fixture de volumen de [CI #265](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49189301045/job/151320410312) como referencia para comparar tiempos y buffers con datos ficticios.
+- Tomar las 36 capturas y seis PDF de [CI #270](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49366382828/artifacts/16795464749) como referencia visual. Los escenarios de teclado, foco, contraste avanzado y compatibilidad de navegador se reservan para la futura orden.
+- Incluir en la futura orden los límites operativos documentados de memoria, tamaño de respuesta y tiempo de las exportaciones. Preservar el corte consistente de las descargas, los controles aprobados y sus pruebas de regresión.
