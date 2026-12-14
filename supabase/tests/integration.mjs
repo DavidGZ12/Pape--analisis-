@@ -823,6 +823,12 @@ async function run() {
     });
     assert(!purchase.error,"Falló la compra ficticia para Insights.");
   }
+  const previousMonth=new Date(Date.parse(reportToday.slice(0,7)+"-01T00:00:00Z")-86400000).toISOString().slice(0,7);
+  const pastGoal=await owner.rpc("rpc_save_monthly_goal_once",{
+    p_month:previousMonth+"-01",p_sales:2000,p_profit:200,p_margin:10,
+    p_reason:"Fixture de aceptación de meta cerrada",p_request_key:randomUUID()
+  });
+  assert(!pastGoal.error,"No se pudo registrar la meta ficticia del mes cerrado.");
   // All calls use normal Auth bearer tokens and the public API of the isolated stack.
   const dateRange={p_from:reportToday,p_to:reportToday};
   const analyticRpcs=[

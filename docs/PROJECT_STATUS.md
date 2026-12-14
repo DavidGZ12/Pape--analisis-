@@ -637,3 +637,7 @@ La evidencia de ejecución y resultados por commit queda en el PR #1. La suite a
 | 12. Pruebas de aceptación | Inicia en CI | Vitest, PostgreSQL, integración y Playwright | Resultado de los tres jobs en el PR | Cobertura de gran volumen de todas las familias queda por contrastar |
 | 13. Evidencia y entregables | Vinculado en el PR | Estado, permisos y diccionario | Commit, CI y artefactos asociados | El dictamen se emite con los resultados verificados |
 | 14. Restricciones | Aplicado | Rama de trabajo y CI local | PR en borrador, entorno efímero | Fase 5.3.4 reservada para dictamen posterior |
+
+### Aceptación definitiva de 5.3.3
+
+El [registro de aceptación](ACCEPTANCE_533.md) documenta las 42 evidencias originales, los dos defectos verificados, sus regresiones y la matriz de las 14 secciones. La descripción del PR #1 enlaza los resultados del head de entrega. Se conservan las migraciones 001–040.

@@ -94,3 +94,9 @@ Cada conjunto extenso se obtiene desde una sola sentencia PostgreSQL MVCC. Next.
 | Insights de inventario, snapshot completo | 0.031 | 33.350 | 157 |
 
 El plan directo de partidas usa el índice `plb_analytics_sale_items_sale` para las búsquedas por venta. El cierre utiliza `products_sku_key` e `inventory_valuation_product_time`. El plan de las RPC muestra costos agregados. El lote anterior de 162.018 ms y el snapshot completo se midieron sobre conjuntos y corridas diferentes. Estas mediciones describen PostgreSQL aislado con datos ficticios y caché caliente.
+
+### Capacidad operativa de exportación
+
+PostgreSQL materializa un conjunto MVCC y PostgREST devuelve un JSON escalar. Next.js conserva ese resultado y emite fragmentos CSV de 500 filas. El tamaño del lote controla la codificación del CSV. El pico de memoria incluye el resultado PostgreSQL, su representación JSON y las filas validadas en Next.js. Capacidad y tiempo dependen del ancho de fila, concurrencia, límites de respuesta y timeout de la instalación. Filtrar por fecha, SKU o categoría reduce el conjunto. No existe un máximo universal de filas comprobado para un entorno hospedado.
+
+La prueba de 1,051 gastos registra los bytes del CSV y exige menos de 1 MiB con ese fixture. Esa aserción detecta un crecimiento accidental en el formato. Los conjuntos de compras, ventas, devoluciones, cancelaciones e inventario cuentan con pruebas de volumen en PostgreSQL. Planeación, comparativos y alertas agregadas se prueban con el volumen natural de sus resultados, incluidas tres proyecciones y una revisión de meta. Se comprueban errores 400 de filtros y 404 cuando la selección queda vacía. La optimización profunda queda en 5.3.4.

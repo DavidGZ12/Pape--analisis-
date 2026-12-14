@@ -363,8 +363,11 @@ test("an inactive browser account loses export access with its existing session 
  await freshPage.getByLabel("Contraseña").fill(password);
  await freshPage.getByRole("button",{name:"Iniciar sesión"}).click();
  await expect(freshPage).toHaveURL(/\/database\/login\?reason=(role|profile)/);
- const response=await freshPage.request.get(routes[0],{maxRedirects:0});
- expect([302,303,307,308,401,403]).toContain(response.status());
+ for(const route of routes){
+  const response=await freshPage.request.get(route,{maxRedirects:0});
+  expect([302,303,307,308,401,403],route).toContain(response.status());
+  expect(response.headers()["content-type"]??"",route).not.toContain("text/csv");
+ }
  await fresh.close();
  await context.close();
 });
@@ -377,6 +380,7 @@ test("analytical CSV families preserve filters, amounts and controlled errors @s
  await page.getByRole("button",{name:"Iniciar sesión"}).click();
  await expect(page).toHaveURL(/\/database$/);
  const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
+ const previousMonth=new Date(Date.parse(day.slice(0,7)+"-01T00:00:00Z")-86400000).toISOString().slice(0,7);
  const dates="from="+day+"&to="+day;
  const base="/database";
  async function csv(path:string){
@@ -397,6 +401,12 @@ test("analytical CSV families preserve filters, amounts and controlled errors @s
  expect(id).toBeTruthy();
  const history=await csv("/inventory-intelligence/export?kind=movements&product="+id+"&"+dates);
  expect(history.records).toHaveLength(2);
+ const valuation=await csv("/inventory-intelligence/export?kind=history&product="+id+"&"+dates);
+ expect(valuation.records).toHaveLength(1);
+ expect(valuation.header).toContain('"value"');
+ const inventoryFindings=await page.request.get(base+"/inventory-intelligence/export?kind=insights&"+dates);
+ expect([200,404]).toContain(inventoryFindings.status());
+ if(inventoryFindings.ok())expect(await inventoryFindings.text()).toContain('"fuente"');
  const abc=await csv("/inventory-intelligence/export?kind=abc&metric=profit&"+dates);
  expect(abc.header).toContain('"pareto_pct"');
  expect(abc.records.some(row=>row.includes("CI-ACCEPT-EXPORT"))).toBe(true);
@@ -410,6 +420,8 @@ test("analytical CSV families preserve filters, amounts and controlled errors @s
  const goals=await csv("/planning/export?kind=goals&month=2099-05");
  expect(goals.records).toHaveLength(1);
  expect(goals.records[0]).toContain(",2000,");
+ const goalInsights=await csv("/planning/export?kind=goal-insights&month="+previousMonth);
+ expect(goalInsights.data).toContain("Ventas netas");
  const flow=await csv("/reports/flow-export?grain=day&"+dates);
  for(const row of flow.records){
   const cells=row.split(",");
@@ -427,6 +439,16 @@ test("analytical CSV families preserve filters, amounts and controlled errors @s
  const incomes=await csv("/reports/summary-export?kind=income&"+dates);
  expect(totals.data).toContain("Ventas netas");
  expect(incomes.header).toContain("neto");
+ for(const kind of ["insights","cash-insights"]){
+  const response=await page.request.get(base+"/reports/summary-export?kind="+kind+"&"+dates);
+  expect([200,404],kind).toContain(response.status());
+  if(response.ok())expect(await response.text()).toContain('"impacto_mxn"');
+ }
+ const bulk=await page.request.get(base+"/reports/export?module=expenses&category=CI%20Bulk%20Movements");
+ expect(bulk.status()).toBe(200);
+ const bulkBytes=(await bulk.body()).byteLength;
+ expect(bulkBytes).toBeLessThan(1024*1024);
+ console.log("Fixture CSV de 1051 gastos: "+bulkBytes+" bytes (regresión del fixture, no tope en producción).");
  for(const [path,status] of [
   ["/analytics/export?module=unknown&"+dates,400],
   ["/reports/export?module=expenses&from=1900-01-01&to=1900-01-01",404],

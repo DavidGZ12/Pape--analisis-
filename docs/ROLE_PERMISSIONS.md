@@ -117,3 +117,7 @@ Los Insights de costos de proveedores requieren propietario o administrador acti
 ### Exportaciones consistentes (039–040)
 
 Propietario y administrador activos pueden ejecutar `rpc_report_export`, `rpc_goal_export` y `rpc_product_profit_export`. Las dos primeras se ejecutan con permisos del invocador. La última valida cuenta y rol en el núcleo analítico privado. Las vistas de partidas y reversas ejecutan RLS del invocador y evalúan la guarda explícita una vez por sentencia.
+
+### Matriz de aceptación analítica
+
+`supabase/tests/integration.mjs` incluye las variantes comerciales v1 (sin sufijo), v2, v3, v4 y v5; RPC de inventario, movimientos, valuación, reportes, comparativos, metas, abastecimiento y exportación. Repite la matriz con propietario, administrador, vendedor, anónimo, cuenta inactiva y JWT previo a la baja. Comprueba autorización para propietario y administrador activos, denegación para los cuatro contextos restantes y visibilidad restringida de las vistas y tablas sensibles. Playwright comprueba las siete rutas de descarga con cuentas activas, anónimas e inactivas y una sesión preexistente antes de su desactivación. Las políticas de acceso y RLS se conservan.
