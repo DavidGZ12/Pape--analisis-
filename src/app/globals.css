@@ -54,4 +54,12 @@ button, input { font: inherit; }
   .database-content tr { break-inside: avoid; }
   .database-content table:has(thead tr > :nth-child(12)) th:first-child { width: 16%; }
   .database-content table:has(thead tr > :nth-child(12)) :where(th,td) { padding: 2pt !important; }
+  .database-content table:has(thead tr > :nth-child(17)) thead th:is(
+    :nth-child(5),:nth-child(6),:nth-child(11),:nth-child(12),:nth-child(13),:nth-child(14)
+  ) { width: 6.3%; }
+  .database-content table:has(thead tr > :nth-child(17)) tbody td:not(:nth-child(8),:nth-child(15)) {
+    white-space: nowrap;
+    font-size: 7pt;
+    font-variant-numeric: tabular-nums;
+  }
 }
