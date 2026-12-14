@@ -235,11 +235,12 @@ where created_at>=current_date::timestamp and created_at<(current_date+1)::times
 order by id desc limit 500;
 reset role;
 -- Add a varied catalog and commercial activity after the legacy fixture assertions.
-insert into public.categories(id,name) values ('53300000-0000-4000-8000-000000000031','CI segunda categoría');
+insert into public.categories(id,name) values ('53300000-0000-4000-8000-000000000031','CI segunda categoría'),
+       ('53300000-0000-4000-8000-000000000033','CI primera categoría');
 insert into public.suppliers(id,name) values ('53300000-0000-4000-8000-000000000032','CI segundo proveedor');
 insert into public.products(sku,name,category_id,supplier_id,unit,sale_price,stock,min_stock)
 select 'CI-EXPORT-'||lpad(n::text,4,'0'),'Artículo ficticio '||n,
- case when n%2=0 then '53300000-0000-4000-8000-000000000031'::uuid else '10000000-0000-4000-8000-000000000001'::uuid end,
+ case when n%2=0 then '53300000-0000-4000-8000-000000000031'::uuid else '53300000-0000-4000-8000-000000000033'::uuid end,
  case when n%2=0 then '53300000-0000-4000-8000-000000000032'::uuid else '20000000-0000-4000-8000-000000000001'::uuid end,
  'pieza',15,2,3 from generate_series(1,1051) n;
 insert into public.product_costs(product_id,average_cost)

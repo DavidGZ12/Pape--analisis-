@@ -9,8 +9,8 @@ export default async function DatabaseWorkspaceLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const identity = await requireDatabaseIdentity();
   return (
-    <div className="min-h-screen bg-[#F7F8F4] text-[#202824]">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dfe6df] bg-white px-4 py-4 md:px-8">
+    <div className="database-workspace min-h-screen bg-[#F7F8F4] text-[#202824]">
+      <header className="print:hidden flex flex-wrap items-center justify-between gap-3 border-b border-[#dfe6df] bg-white px-4 py-4 md:px-8">
         <div>
           <Link
             href="/mode"
@@ -47,7 +47,7 @@ export default async function DatabaseWorkspaceLayout({
           </button>
         </form>
       </header>
-      <main className="mx-auto max-w-7xl p-4 md:p-8">{children}</main>
+      <main className="database-content mx-auto min-w-0 max-w-7xl p-4 md:p-8">{children}</main>
     </div>
   );
 }

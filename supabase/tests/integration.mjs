@@ -756,6 +756,99 @@ async function run() {
     incomeBreakdown.data.some((row)=>row.income_type==="other_income"&&row.category==="Otros ingresos · Otros ingresos prueba"&&Number(row.net_amount)===7),
     "El desglose no separó mercancía, servicios y otros ingresos por categoría.");
 
+
+  // Overlap snapshot requests with independent commits and validate the possible serial cuts.
+  const csvCategory="CI Snapshot Concurrency";
+  const writeExpense=(ref,amount)=>owner.rpc("rpc_record_financial_entry_v2",{
+    p_kind:"operating_expense",p_category:csvCategory,p_description:ref,p_amount:String(amount),
+    p_payment_method:"transfer",p_occurred_on:reportToday,p_reference:ref,p_receipt_url:"",p_idempotency_key:randomUUID()
+  });
+  const original=await writeExpense("PLB-SNAPSHOT-ORIGINAL",1);
+  assert(!original.error,"No se pudo crear el gasto de concurrencia.");
+  const loadExpenses=()=>owner.rpc("rpc_report_export",{p_module:"expenses",p_category:csvCategory});
+  const [observed,inserted,corrected]=await Promise.all([
+    loadExpenses(),writeExpense("PLB-SNAPSHOT-INSERT",2),
+    owner.rpc("rpc_correct_financial_entry",{
+      p_entry_id:original.data,p_amount:"3",p_category:csvCategory,p_description:"PLB-SNAPSHOT-CORRECTED",
+      p_occurred_on:reportToday,p_reason:"Corrección simultánea de prueba",p_idempotency_key:randomUUID()
+    })
+  ]);
+  assert(!observed.error&&!inserted.error&&!corrected.error,"Escrituras concurrentes de gastos fallaron.");
+  const expenseRows=observed.data;
+  const originalRow=expenseRows.find(row=>row.id===original.data);
+  assert(new Set(expenseRows.map(row=>row.id)).size===expenseRows.length&&expenseRows.length<=2&&
+    [1,3].includes(Number(originalRow?.amount))&&Number(originalRow.original_amount)===1&&
+    expenseRows.every(row=>row.id===original.data||(row.id===inserted.data&&Number(row.amount)===2)),
+    "La exportación no refleja un corte consistente ante inserción y corrección.");
+  const finalExpenses=await loadExpenses();
+  assert(!finalExpenses.error&&finalExpenses.data.length===2&&
+    finalExpenses.data.reduce((sum,row)=>sum+Number(row.amount),0)===5,"No se conciliaron los gastos después de las escrituras.");
+  const raceCashOpen=await owner.rpc("rpc_open_cash",{p_opening_amount:"0",p_idempotency_key:randomUUID()});
+  assert(!raceCashOpen.error,"No se abrió caja para la cancelación durante exportación.");
+  const raceExportSale=await owner.rpc("rpc_create_sale",{
+    p_items:[{product_id:scenarioProduct.data,quantity:"1"},{product_id:cancelProduct.data,quantity:"1"}],
+    p_payment_method:"transfer",p_idempotency_key:randomUUID()
+  });
+  assert(!raceExportSale.error,"No se creó la venta de dos partidas.");
+  const loadLines=()=>owner.rpc("rpc_report_export",{p_module:"sale-lines",p_from:reportToday,p_to:reportToday});
+  const [observedLines,cancelledWhileExporting]=await Promise.all([
+    loadLines(),owner.rpc("rpc_cancel_sale",{p_sale_id:raceExportSale.data,p_reason:"Cancelación durante CSV",p_idempotency_key:randomUUID()})
+  ]);
+  const linesForSale=report=>report.data?.filter(row=>row.sale_id===raceExportSale.data)??[];
+  const lines=linesForSale(observedLines);
+  assert(!observedLines.error&&!cancelledWhileExporting.error&&lines.length===2&&new Set(lines.map(row=>row.id)).size===2&&
+    new Set(lines.map(row=>row.status)).size===1&&lines.reduce((sum,row)=>sum+Number(row.line_total),0)===30,
+    "La exportación mezcló estados, omitió partidas o cambió el importe de la venta.");
+  const newReport=await loadLines();
+  assert(!newReport.error&&linesForSale(newReport).length===2&&linesForSale(newReport).every(row=>row.status==="cancelled"),
+    "La descarga posterior no vio la cancelación.");
+  const raceCashClose=await owner.rpc("rpc_close_cash",{p_session_id:raceCashOpen.data,p_counted_amount:"0",p_idempotency_key:randomUUID()});
+  assert(!raceCashClose.error,"No se cerró la caja de la prueba de descarga.");
+  process.stdout.write("Exportaciones concurrentes: inserción, corrección y cancelación conciliadas.\n");
+
+  // All calls use normal Auth bearer tokens and the public API of the isolated stack.
+  const dateRange={p_from:reportToday,p_to:reportToday};
+  const analyticRpcs=[
+    ...["rpc_financial_summary","rpc_financial_dimensions","rpc_income_breakdown","rpc_executive_inventory",
+      "rpc_commercial_analytics","rpc_commercial_analytics_v2","rpc_commercial_analytics_v3","rpc_commercial_analytics_v5",
+      "rpc_inventory_intelligence","rpc_inventory_intelligence_v2","rpc_inventory_export_batch","rpc_inventory_findings",
+      "rpc_supplier_cost_insights","rpc_financial_flow_series","rpc_product_profit_export"].map(name=>[name,dateRange]),
+    ["rpc_inventory_movements",{...dateRange,p_product:pencilId,p_page:0}],
+    ["rpc_inventory_valuation",{...dateRange,p_product:pencilId}],
+    ["rpc_report_export",{p_module:"expenses",...dateRange,p_category:"CI Bulk Movements"}],
+    ["rpc_goal_export",{p_month:"2099-05-01",p_findings:false}],
+  ];
+  const analyticalViews=["export_sale_lines","export_purchase_lines","export_refund_lines","export_cancellation_totals",
+    "monthly_goal_history","supply_parameter_history","financial_entry_history","product_costs"];
+  async function assertAnalyticsMatrix(account,label,allowed) {
+    for(const [name,args] of analyticRpcs) {
+      const result=await account.rpc(name,args);
+      if(allowed)assert(!result.error,label+" denied "+name+": "+sanitizedError(result.error));
+      else assertExpectedFailure(result.error,label+" obtained "+name,{codes:["42501"],statuses:[401,403]});
+    }
+    for(const name of analyticalViews) {
+      const result=await account.from(name).select("*").limit(1);
+      if(allowed)assert(!result.error,label+" denied "+name+": "+sanitizedError(result.error));
+      else assertNoRowsOrPermissionDenied(result,label+" obtained "+name);
+    }
+    process.stdout.write("Matriz analítica: "+label+" comprobado.\n");
+  }
+  await assertAnalyticsMatrix(owner,"propietario",true);
+  await assertAnalyticsMatrix(admin,"administrador",true);
+  await assertAnalyticsMatrix(sellerA,"vendedor",false);
+  await assertAnalyticsMatrix(client(anonKey),"anónimo",false);
+  const adminToken=(await admin.auth.getSession()).data.session?.access_token;
+  assert(adminToken,"No hay JWT anterior a la desactivación.");
+  const blockedAdmin=await owner.rpc("rpc_set_profile_active",{
+    p_profile_id:adminUser.id,p_is_active:false,p_idempotency_key:randomUUID()
+  });
+  assert(!blockedAdmin.error,"No se pudo desactivar administrador de validación.");
+  const staleAdmin=createClient(url,anonKey,{
+    auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+adminToken}}
+  });
+  await assertAnalyticsMatrix(staleAdmin,"administrador desactivado con JWT anterior",false);
+  await assertAnalyticsMatrix(await signIn(adminUser),"cuenta inactiva con JWT nuevo",false);
+
 }
 
 run()

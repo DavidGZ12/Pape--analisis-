@@ -147,6 +147,15 @@ jobs:
           export PLB_E2E_OWNER_EMAIL="$PLB_E2E_OWNER_EMAIL"
           export PLB_E2E_OWNER_PASSWORD="$PLB_E2E_OWNER_PASSWORD"
           npx playwright test --grep @supabase
+      - name: Preserve isolated visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase533-visual-evidence
+          path: |
+            test-results/**/*.png
+            test-results/**/*.pdf
+          if-no-files-found: warn
       - name: Stop isolated Supabase stack
         if: always()
         run: supabase stop --no-backup

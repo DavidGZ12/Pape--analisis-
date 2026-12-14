@@ -113,3 +113,7 @@ La RPC de series financieras y su CSV exigen cuenta administrativa activa. La vi
 Las vistas de partidas y reversas (035) se ejecutan con permisos del invocador y las políticas de las tablas de origen. La migración 037 exige además una cuenta administrativa activa directamente en cada vista. El servidor aplica el mismo requisito a las descargas de analítica y rentabilidad.
 
 Los Insights de costos de proveedores requieren propietario o administrador activo, con denegación dentro de la RPC.
+
+### Exportaciones consistentes (039–040)
+
+Propietario y administrador activos pueden ejecutar `rpc_report_export`, `rpc_goal_export` y `rpc_product_profit_export`. Las dos primeras se ejecutan con permisos del invocador. La última valida cuenta y rol en el núcleo analítico privado. Las vistas de partidas y reversas ejecutan RLS del invocador y evalúan la guarda explícita una vez por sentencia.

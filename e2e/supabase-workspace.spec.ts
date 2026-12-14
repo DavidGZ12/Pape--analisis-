@@ -69,6 +69,25 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
 });
 
 test("owner, administrator and seller routes and cost isolation @supabase",async({browser})=>{
+ const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
+ const dates="from="+day+"&to="+day;
+ const exportRoutes=[
+  "/database/analytics/export?module=indicators&"+dates,
+  "/database/inventory-intelligence/export?kind=abc&"+dates,
+  "/database/planning/export?kind=goals&month=2099-05",
+  "/database/reports/export?module=expenses&category=CI%20Bulk%20Movements",
+  "/database/reports/flow-export?grain=day&"+dates,
+  "/database/reports/summary-export?kind=summary&"+dates,
+  "/database/reports/supplier-insights/export?"+dates,
+ ];
+ const anon=await browser.newContext();
+ for(const route of exportRoutes){
+  const response=await anon.request.get(route,{maxRedirects:0});
+  expect(response.status(),route).toBeGreaterThanOrEqual(300);
+  expect(response.status(),route).toBeLessThan(500);
+  expect(response.headers()["content-type"],route).not.toContain("text/csv");
+ }
+ await anon.close();
  const accounts=[
   {role:"owner",email:process.env.PLB_E2E_OWNER_EMAIL,password:process.env.PLB_E2E_OWNER_PASSWORD},
   {role:"admin",email:process.env.PLB_E2E_ADMIN_EMAIL,password:process.env.PLB_E2E_ADMIN_PASSWORD},
@@ -79,6 +98,12 @@ test("owner, administrator and seller routes and cost isolation @supabase",async
   const context=await browser.newContext();const page=await context.newPage();
   await page.goto("/database/login");await page.getByLabel("Correo").fill(account.email!);await page.getByLabel("Contraseña").fill(account.password!);await page.getByRole("button",{name:"Iniciar sesión"}).click();
   await expect(page).toHaveURL(/\/database$/);
+  for(const route of exportRoutes){
+   const response=await page.request.get(route);
+   if(account.role==="seller")expect(response.status(),route).toBe(403);
+   else if(route.includes("supplier-insights"))expect([200,404],route).toContain(response.status());
+   else expect(response.status(),route).toBe(200);
+  }
   if(account.role==="seller"){
    await page.goto("/database/expenses");await expect(page).toHaveURL(/\/database\/sales$/);
    await page.goto("/database/catalog");await expect(page.getByText(/Costo promedio|Costo unitario/)).toHaveCount(0);
@@ -243,4 +268,40 @@ test("owner saves successive monthly goals and sees the audit trail @supabase",a
  expect(csv).toContain("1200");
  expect(csv).toContain("Meta E2E inicial");
  expect(csv).toContain("Meta E2E revisada");
+});
+
+test("analytics viewport, theme and print evidence @supabase",async({page},testInfo)=>{
+ test.setTimeout(180_000);
+ await page.goto("/database/login");
+ await page.getByLabel("Correo").fill(process.env.PLB_E2E_OWNER_EMAIL!);
+ await page.getByLabel("Contraseña").fill(process.env.PLB_E2E_OWNER_PASSWORD!);
+ await page.getByRole("button",{name:"Iniciar sesión"}).click();
+ await expect(page).toHaveURL(/\/database$/);
+ const panels=[
+  ["reports","Reportes financieros"],["analytics","Analítica comercial"],
+  ["inventory-intelligence","Inteligencia de inventario"],["planning","Planeación financiera"],
+  ["reports/supplier-insights","Insights de costos de proveedores"],["reports/downloads","Exportaciones administrativas"],
+ ] as const;
+ const views=[["desktop",1440,900],["tablet",820,1180],["mobile",390,844]] as const;
+ for(const [name,width,height] of views) {
+  await page.setViewportSize({width,height});
+  for(const [path,heading] of panels) {
+   await page.goto("/database/"+path);
+   await expect(page.getByRole("heading",{name:heading,exact:true})).toBeVisible();
+   for(const mode of ["light","dark"]){
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,mode);
+    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+    expect.soft(overflow,path+" "+name+" "+mode).toBeLessThanOrEqual(1);
+    await page.screenshot({path:testInfo.outputPath(path.replaceAll("/","-")+"-"+name+"-"+mode+".png"),fullPage:true,animations:"disabled"});
+   }
+  }
+ }
+ await page.setViewportSize({width:1024,height:768});
+ await page.emulateMedia({media:"print"});
+ for(const [path,heading] of panels) {
+  await page.goto("/database/"+path);
+  await expect(page.getByRole("heading",{name:heading,exact:true})).toBeVisible();
+  await expect(page.locator(".database-workspace > header")).toBeHidden();
+  await page.pdf({path:testInfo.outputPath(path.replaceAll("/","-")+"-print.pdf"),format:"A4",landscape:true});
+ }
 });

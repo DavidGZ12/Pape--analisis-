@@ -612,3 +612,7 @@ Se amplían las secciones 5–9 con historial verificable y reposición, desglos
 | 12. Pruebas | SQL, pruebas API y Playwright para conciliación, reintentos y exportación. Se añade cobertura unitaria para límites temporales, umbrales financieros, importes con signo y bases no calculables. Integración fuerza una devolución parcial y cancelación concurrentes sobre la misma venta con conciliación de efectivo, existencias y CSV de cancelaciones. Falta ampliar las pruebas de descarga al resto de módulos. |
 | 13. Entrega | Código, documentación y CI asociado al head de la rama. |
 | 14. Restricciones | PR de trabajo en borrador. Se mantiene el alcance de entorno aislado. |
+
+### Validación de cierre 5.3.3
+
+039–040 materializan la exportación en una lectura PostgreSQL y evalúan la autorización de vistas por sentencia. Rentabilidad completa aplica los filtros comerciales a todas las partidas. Las pruebas agregan un catálogo de 1,051 productos ficticios, concurrencia de escritura, matriz Auth y artefactos PNG/PDF. El cierre técnico se contrasta con la evidencia del CI vigente.

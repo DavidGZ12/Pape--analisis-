@@ -71,3 +71,7 @@ Las alertas de inventario (038) evalúan todos los productos activos antes de pa
 | Exportación de partidas de venta, 500 filas | 234.263 | 9,085 |
 
 Medición reproducible de referencia del [job database de CI #247](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49015944972/job/150765970129). El cierre utilizó `products_sku_key` e `inventory_valuation_product_time`; la exportación recorrió `sales` y accedió a las partidas por `plb_analytics_sale_items_sale`. El plan de partidas muestra el costo de RLS en el fixture. La distribución concentrada en un SKU limita su extrapolación a catálogos amplios. El job actual también mide las alertas globales de inventario.
+
+### Consistencia de descargas (039–040)
+
+Cada conjunto extenso se obtiene desde una sola sentencia PostgreSQL MVCC. Next.js transmite ese resultado fijo en bloques de hasta 500 filas con protección CSV. Los límites dependen de memoria, tamaño de respuesta de PostgREST y tiempo de consulta. Rentabilidad completa por producto utiliza venta original, devolución y cancelación efectiva, con orden SKU/ID e importes numéricos.
