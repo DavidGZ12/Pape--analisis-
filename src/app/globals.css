@@ -52,6 +52,7 @@ button, input { font: inherit; }
   .database-content table { width: 100%; table-layout: fixed; font-size: 8pt; }
   .database-content :where(th,td) { padding: 3pt !important; }
   .database-content tr { break-inside: avoid; }
+  .database-content :is(h2,h3):has(+ [role='img']) { break-after: avoid; }
   .database-content table:has(thead tr > :nth-child(12)) th:first-child { width: 16%; }
   .database-content table:has(thead tr > :nth-child(12)) :where(th,td) { padding: 2pt !important; }
   .database-content table:has(thead tr > :nth-child(17)) thead th:is(

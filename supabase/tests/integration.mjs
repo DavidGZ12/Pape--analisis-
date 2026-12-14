@@ -811,11 +811,23 @@ async function run() {
   assert(!raceCashClose.error,"No se cerró la caja de la prueba de descarga.");
   process.stdout.write("Exportaciones concurrentes: inserción, corrección y cancelación conciliadas; 1051 gastos estables en el mismo corte.\n");
 
+  const exportProduct=await owner.rpc("rpc_create_product",{
+    p_sku:"CI-ACCEPT-EXPORT",p_name:"=2+2",p_category_id:"20000000-0000-4000-8000-000000000001",p_supplier_id:supplierId,
+    p_unit:"pieza",p_unit_cost:"0",p_sale_price:"15",p_min_stock:"0",p_idempotency_key:randomUUID()
+  });
+  assert(!exportProduct.error&&exportProduct.data,"No se creó el producto ficticio de aceptación.");
+  for(const cost of [2,4]){
+    const purchase=await owner.rpc("rpc_receive_purchase_packages",{
+      p_supplier_id:supplierId,p_items:[{product_id:exportProduct.data,purchase_unit:"Pieza",package_quantity:"1",units_per_purchase:"1",package_cost:String(cost)}],
+      p_payment_method:"transfer",p_idempotency_key:randomUUID()
+    });
+    assert(!purchase.error,"Falló la compra ficticia para Insights.");
+  }
   // All calls use normal Auth bearer tokens and the public API of the isolated stack.
   const dateRange={p_from:reportToday,p_to:reportToday};
   const analyticRpcs=[
     ...["rpc_financial_summary","rpc_financial_dimensions","rpc_income_breakdown","rpc_executive_inventory",
-      "rpc_commercial_analytics","rpc_commercial_analytics_v2","rpc_commercial_analytics_v3","rpc_commercial_analytics_v5",
+      "rpc_commercial_analytics","rpc_commercial_analytics_v2","rpc_commercial_analytics_v3","rpc_commercial_analytics_v4","rpc_commercial_analytics_v5",
       "rpc_inventory_intelligence","rpc_inventory_intelligence_v2","rpc_inventory_export_batch","rpc_inventory_findings",
       "rpc_supplier_cost_insights","rpc_financial_flow_series","rpc_product_profit_export","rpc_commercial_export_comparison","rpc_financial_export_comparison"].map(name=>[name,dateRange]),
     ["rpc_inventory_movements",{...dateRange,p_product:pencilId,p_page:0}],
@@ -824,7 +836,7 @@ async function run() {
     ["rpc_goal_export",{p_month:"2099-05-01",p_findings:false}],
   ];
   const analyticalViews=["export_sale_lines","export_purchase_lines","export_refund_lines","export_cancellation_totals",
-    "monthly_goal_history","supply_parameter_history","financial_entry_history","product_costs"];
+    "monthly_goal_history","supply_parameter_history","financial_entry_history","financial_entries_effective","product_costs","service_cost_settings"];
   async function assertAnalyticsMatrix(account,label,allowed) {
     for(const [name,args] of analyticRpcs) {
       const result=await account.rpc(name,args);

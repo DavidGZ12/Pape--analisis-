@@ -77,7 +77,7 @@ export default async function InventoryIntelligence({searchParams}:{
       </div>
       <ParetoChart rows={parsed.data.rows} metric={metric}/>
       <div className="overflow-x-auto rounded-xl border bg-white">
-        <table className="w-full text-left text-sm [&_td]:p-3 [&_th]:p-3">
+        <table className="w-full min-w-[92rem] text-left text-sm print:min-w-0 [&_td]:p-3 [&_th]:p-3 [&_td]:whitespace-nowrap [&_td]:print:whitespace-normal">
           <caption className="p-3 text-left">{parsed.data.total} productos activos · MXN · {from} a {to}</caption>
           <thead><tr>{["Producto","Stock actual","Salidas brutas","Unidades netas","Ingreso neto","Utilidad bruta","Margen %","ABC","Pareto %","Cobertura (días)","Valor a costo","Venta potencial","Utilidad potencial","Capital sin movimiento","Riesgo por mínimo","Reposición al mínimo","Reposición proyectada"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{parsed.data.rows.map(row=><tr key={row.id} className="border-t">

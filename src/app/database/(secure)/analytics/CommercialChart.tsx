@@ -24,5 +24,5 @@ export function CommercialChart({series,labels=defaultLabels}:{series:{bucket:st
   const observer=new ResizeObserver(()=>chart.resize());observer.observe(ref.current);
   return()=>{stopInk();observer.disconnect();chart.dispose()};
  },[series,labels]);
- return <div ref={ref} className="h-80 w-full" role="img" aria-label={"Serie temporal en MXN: "+labels.join(", ")}/>;
+ return <div ref={ref} className="h-80 w-full print:break-inside-avoid" role="img" aria-label={"Serie temporal en MXN: "+labels.join(", ")}/>;
 }

@@ -297,6 +297,17 @@ test("analytics viewport, theme and print evidence @supabase",async({page},testI
    await expect(page.getByRole("heading",{name:heading,exact:true})).toBeVisible();
    for(const mode of ["light","dark"]){
     await page.evaluate(theme=>document.documentElement.dataset.theme=theme,mode);
+    if(path==="inventory-intelligence"&&name==="mobile"){
+     const table=page.getByRole("table").first();
+     const canScroll=await table.evaluate(node=>{
+      const region=node.parentElement!;
+      region.scrollLeft=120;
+      const moved=region.scrollLeft>0;
+      region.scrollLeft=0;
+      return moved;
+     });
+     expect(canScroll,"La tabla debe desplazarse sin comprimir sus columnas").toBe(true);
+    }
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
     expect.soft(overflow,path+" "+name+" "+mode).toBeLessThanOrEqual(1);
     await page.screenshot({path:testInfo.outputPath(path.replaceAll("/","-")+"-"+name+"-"+mode+".png"),fullPage:true,animations:"disabled"});
@@ -356,4 +367,77 @@ test("an inactive browser account loses export access with its existing session 
  expect([302,303,307,308,401,403]).toContain(response.status());
  await fresh.close();
  await context.close();
+});
+
+test("analytical CSV families preserve filters, amounts and controlled errors @supabase",async({page})=>{
+ test.setTimeout(90_000);
+ await page.goto("/database/login");
+ await page.getByLabel("Correo").fill(process.env.PLB_E2E_OWNER_EMAIL!);
+ await page.getByLabel("Contraseña").fill(process.env.PLB_E2E_OWNER_PASSWORD!);
+ await page.getByRole("button",{name:"Iniciar sesión"}).click();
+ await expect(page).toHaveURL(/\/database$/);
+ const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
+ const dates="from="+day+"&to="+day;
+ const base="/database";
+ async function csv(path:string){
+  const response=await page.request.get(base+path);
+  expect(response.status(),path).toBe(200);
+  expect(response.headers()["content-type"],path).toContain("text/csv");
+  expect(response.headers()["cache-control"],path).toContain("no-store");
+  const data=(await response.text()).replace(/^\uFEFF/,"");
+  const [header,...records]=data.split("\r\n");
+  expect(records.length,path).toBeGreaterThan(0);
+  expect(new Set(records).size,path).toBe(records.length);
+  return {header,records,data};
+ }
+ const filtered=await csv("/reports/export?module=inventory&q=CI-ACCEPT-EXPORT");
+ expect(filtered.records).toHaveLength(1);
+ expect(filtered.records[0]).toContain('"\'=2+2"');
+ const id=filtered.records[0].match(/^"([0-9a-f-]{36})"/)?.[1];
+ expect(id).toBeTruthy();
+ const history=await csv("/inventory-intelligence/export?kind=movements&product="+id+"&"+dates);
+ expect(history.records).toHaveLength(2);
+ const abc=await csv("/inventory-intelligence/export?kind=abc&metric=profit&"+dates);
+ expect(abc.header).toContain('"pareto_pct"');
+ expect(abc.records.some(row=>row.includes("CI-ACCEPT-EXPORT"))).toBe(true);
+ const supplier=await csv("/reports/supplier-insights/export?"+dates);
+ expect(supplier.header).toContain('"impacto_mxn"');
+ expect(supplier.records.filter(row=>row.includes("CI-ACCEPT-EXPORT"))).toHaveLength(1);
+ expect(supplier.records.find(row=>row.includes("CI-ACCEPT-EXPORT"))).toMatch(/,2(?:\.0+)?,4(?:\.0+)?,100(?:\.0+)?,2(?:\.0+)?,/);
+ const projection=await csv("/planning/export?kind=projection&month=2099-05&sales=100&variable=40&fixed=20&target=10&goalSales=100");
+ expect(projection.records).toHaveLength(3);
+ expect(projection.records.some(row=>row.includes('"Base",100.00,60.00,40.00'))).toBe(true);
+ const goals=await csv("/planning/export?kind=goals&month=2099-05");
+ expect(goals.records).toHaveLength(1);
+ expect(goals.records[0]).toContain(",2000,");
+ const flow=await csv("/reports/flow-export?grain=day&"+dates);
+ for(const row of flow.records){
+  const cells=row.split(",");
+  expect(Number(cells[2])-Number(cells[3])).toBeCloseTo(Number(cells[4]),2);
+ }
+ for(const module of ["indicators","series","rankings","services","categories","products"]){
+  const out=await csv("/analytics/export?module="+module+"&"+dates);
+  expect(out.data).toContain(day);
+ }
+ for(const module of ["purchases","sales","income","expenses","investments","capital","cash","purchase-lines","sale-lines","refund-lines","cancellations"]){
+  const out=await csv("/reports/export?module="+module+"&"+dates);
+  expect(out.header).toContain('"id"');
+ }
+ const totals=await csv("/reports/summary-export?kind=summary&"+dates);
+ const incomes=await csv("/reports/summary-export?kind=income&"+dates);
+ expect(totals.data).toContain("Ventas netas");
+ expect(incomes.header).toContain("neto");
+ for(const [path,status] of [
+  ["/analytics/export?module=unknown&"+dates,400],
+  ["/reports/export?module=expenses&from=1900-01-01&to=1900-01-01",404],
+  ["/reports/flow-export?grain=unknown&"+dates,400],
+  ["/reports/summary-export?kind=unknown&"+dates,400],
+  ["/reports/supplier-insights/export?from=invalid",400],
+  ["/inventory-intelligence/export?kind=movements&"+dates,400],
+  ["/planning/export?kind=projection&month=2099-05",400],
+ ] as const){
+  const result=await page.request.get(base+path);
+  expect(result.status(),path).toBe(status);
+  expect(result.headers()["content-type"]??"",path).not.toContain("text/csv");
+ }
 });
