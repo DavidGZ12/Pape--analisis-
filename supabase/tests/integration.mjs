@@ -826,6 +826,15 @@ async function run() {
       if(allowed)assert(!result.error,label+" denied "+name+": "+sanitizedError(result.error));
       else assertExpectedFailure(result.error,label+" obtained "+name,{codes:["42501"],statuses:[401,403]});
     }
+    const mutations=[
+      ["rpc_save_monthly_goal_once",{p_month:"2099-06-01",p_sales:20,p_profit:2,p_margin:10,p_reason:"Prueba matriz",p_request_key:randomUUID()}],
+      ["rpc_save_supply_parameters",{p_product:pencilId,p_supplier:supplierId,p_lead:3,p_safety:2,p_reason:"Prueba matriz",p_key:randomUUID()}],
+    ];
+    for(const [name,args] of mutations) {
+      const result=await account.rpc(name,args);
+      if(allowed)assert(!result.error,label+" denied "+name+": "+sanitizedError(result.error));
+      else assertExpectedFailure(result.error,label+" wrote "+name,{codes:["42501"],statuses:[401,403]});
+    }
     for(const name of analyticalViews) {
       const result=await account.from(name).select("*").limit(1);
       if(allowed)assert(!result.error,label+" denied "+name+": "+sanitizedError(result.error));

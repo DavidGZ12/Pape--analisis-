@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 
 test("Supabase browser purchase, sale, cancellation and stock sync @supabase", async ({ page }) => {
@@ -68,10 +69,10 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await expect(page.getByText(/2 disponibles/)).toBeVisible();
 });
 
-test("owner, administrator and seller routes and cost isolation @supabase",async({browser})=>{
+function phase533ExportRoutes(){
  const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
  const dates="from="+day+"&to="+day;
- const exportRoutes=[
+ return [
   "/database/analytics/export?module=indicators&"+dates,
   "/database/inventory-intelligence/export?kind=abc&"+dates,
   "/database/planning/export?kind=goals&month=2099-05",
@@ -80,6 +81,10 @@ test("owner, administrator and seller routes and cost isolation @supabase",async
   "/database/reports/summary-export?kind=summary&"+dates,
   "/database/reports/supplier-insights/export?"+dates,
  ];
+}
+
+test("owner, administrator and seller routes and cost isolation @supabase",async({browser})=>{
+ const exportRoutes=phase533ExportRoutes();
  const anon=await browser.newContext();
  for(const route of exportRoutes){
   const response=await anon.request.get(route,{maxRedirects:0});
@@ -304,4 +309,48 @@ test("analytics viewport, theme and print evidence @supabase",async({page},testI
   await expect(page.locator(".database-workspace > header")).toBeHidden();
   await page.pdf({path:testInfo.outputPath(path.replaceAll("/","-")+"-print.pdf"),format:"A4",landscape:true});
  }
+});
+
+test("an inactive browser account loses export access with its existing session @supabase",async({browser})=>{
+ test.setTimeout(60_000);
+ const owner=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{
+  auth:{persistSession:false,autoRefreshToken:false},
+ });
+ const ownerLogin=await owner.auth.signInWithPassword({email:process.env.PLB_E2E_OWNER_EMAIL!,password:process.env.PLB_E2E_OWNER_PASSWORD!});
+ expect(ownerLogin.error).toBeNull();
+ const target=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{
+  auth:{persistSession:false,autoRefreshToken:false},
+ });
+ const email=process.env.PLB_E2E_INACTIVE_EMAIL!,password=process.env.PLB_E2E_INACTIVE_PASSWORD!;
+ const targetLogin=await target.auth.signInWithPassword({email,password});
+ expect(targetLogin.error).toBeNull();
+ const context=await browser.newContext();
+ const page=await context.newPage();
+ await page.goto("/database/login");
+ await page.getByLabel("Correo").fill(email);
+ await page.getByLabel("Contraseña").fill(password);
+ await page.getByRole("button",{name:"Iniciar sesión"}).click();
+ await expect(page).toHaveURL(/\/database$/);
+ const routes=phase533ExportRoutes();
+ expect((await page.request.get(routes[0])).status()).toBe(200);
+ const blocked=await owner.rpc("rpc_set_profile_active",{
+  p_profile_id:targetLogin.data.user!.id,p_is_active:false,p_idempotency_key:crypto.randomUUID()
+ });
+ expect(blocked.error).toBeNull();
+ for(const route of routes){
+  const response=await page.request.get(route,{maxRedirects:0});
+  expect([302,303,307,308,401,403],route).toContain(response.status());
+  expect(response.headers()["content-type"],route).not.toContain("text/csv");
+ }
+ const fresh=await browser.newContext();
+ const freshPage=await fresh.newPage();
+ await freshPage.goto("/database/login");
+ await freshPage.getByLabel("Correo").fill(email);
+ await freshPage.getByLabel("Contraseña").fill(password);
+ await freshPage.getByRole("button",{name:"Iniciar sesión"}).click();
+ await expect(freshPage).toHaveURL(/\/database\/login/);
+ const response=await freshPage.request.get(routes[0],{maxRedirects:0});
+ expect([302,303,307,308,401,403]).toContain(response.status());
+ await fresh.close();
+ await context.close();
 });

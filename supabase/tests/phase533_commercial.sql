@@ -246,6 +246,19 @@ select 'CI-EXPORT-'||lpad(n::text,4,'0'),'Artículo ficticio '||n,
  'pieza',15,2,3 from generate_series(1,1051) n;
 insert into public.product_costs(product_id,average_cost)
 select id,10 from public.products where sku like 'CI-EXPORT-%';
+-- Two supplier vintages with independent historical unit costs.
+with purchases as (
+ insert into public.purchase_orders(supplier_id,reference,subtotal,payment_method,created_by,idempotency_key,created_at)
+ select supplier_id,'CI-SNAPSHOT-'||phase,phase*count(*),'transfer',
+   '00000000-0000-0000-0000-000000000001'::uuid,gen_random_uuid(),now()-make_interval(days=>2-phase)
+ from public.products cross join (values (1),(2)) v(phase)
+ where sku like 'CI-EXPORT-%'
+ group by supplier_id,phase
+ returning id,supplier_id,reference
+)
+insert into public.purchase_items(purchase_id,product_id,quantity,unit_cost,line_total)
+select purchases.id,p.id,1,right(purchases.reference,1)::numeric,right(purchases.reference,1)::numeric
+from purchases join public.products p using(supplier_id) where p.sku like 'CI-EXPORT-%';
 -- Imported fictitious historical fixtures have known, unknown and physical direct costs.
 with historical as (
  insert into public.sales(cashier_id,subtotal,total,payment_method,created_at)
@@ -289,6 +302,18 @@ begin
  if jsonb_array_length(r)<1001 or jsonb_array_length(r)<>(select count(distinct entry->>'id') from jsonb_array_elements(r) entry) then
    raise exception 'Inventory movement snapshot lost or duplicated records';
  end if;
+ r:=public.rpc_supplier_cost_insights(d,d,0)->'rows';
+ if (select count(distinct entry->>'product_id') from jsonb_array_elements(r) entry where entry->>'sku' like 'CI-EXPORT-%')<>1051
+ or (select sum((entry->>'impact')::numeric) from jsonb_array_elements(r) entry where entry->>'sku' like 'CI-EXPORT-%')<>1051 then
+   raise exception 'Supplier findings lost records or monetary impact';
+ end if;
+ r:=public.rpc_report_export('purchase-lines',d-1,d,'transfer');
+ if (select count(distinct entry->>'id') from jsonb_array_elements(r) entry
+     where entry->>'reference' like 'CI-SNAPSHOT-%')<>2102
+ or (select sum((entry->>'line_total')::numeric) from jsonb_array_elements(r) entry
+     where entry->>'reference' like 'CI-SNAPSHOT-%')<>3153 then
+   raise exception 'Purchase line snapshot did not reconcile';
+ end if;
  r:=public.rpc_report_export('sale-lines',d,d,'transfer');
  if (select count(distinct entry->>'id') from jsonb_array_elements(r) entry where entry->>'product_id'=pid::text)<>1001
  or (select sum((entry->>'line_total')::numeric) from jsonb_array_elements(r) entry where entry->>'product_id'=pid::text)<>15015 then
@@ -303,6 +328,8 @@ explain (analyze,buffers) select public.rpc_inventory_export_batch((now() at tim
 explain (analyze,buffers) select public.rpc_product_profit_export((now() at time zone 'America/Mexico_City')::date-8,(now() at time zone 'America/Mexico_City')::date);
 \echo Executive financial summary over historical and current sales
 explain (analyze,buffers) select public.rpc_financial_summary((now() at time zone 'America/Mexico_City')::date-8,(now() at time zone 'America/Mexico_City')::date);
+\echo Full supplier findings snapshot on 1051 additional products
+explain (analyze,buffers) select public.rpc_supplier_cost_insights((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,0);
 \echo Full findings snapshot on 1051 additional products
 explain (analyze,buffers) select public.rpc_inventory_findings((now() at time zone 'America/Mexico_City')::date,(now() at time zone 'America/Mexico_City')::date,15,1,0);
 reset role;
