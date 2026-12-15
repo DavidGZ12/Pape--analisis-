@@ -14,19 +14,19 @@ test("independent recovery after timeouts and authentication loss @supabase @com
     await expect(page).toHaveURL(/\/database$/);
   };
   const sku="RECOVER534-"+info.project.name;
-  await page.addInitScript(()=>{
+  await page.addInitScript((targetSku:string)=>{
     const testWindow=window as Window&{__catalogTimeout?:boolean};
     const nativeFetch=window.fetch.bind(window);
     testWindow.__catalogTimeout=false;
     window.fetch=async(input,init)=>{
       const url=typeof input==="string"?input:input instanceof URL?input.href:input.url;
-      if(!testWindow.__catalogTimeout&&url.includes("/database/sales/catalog?")){
+      if(!testWindow.__catalogTimeout&&url.includes("/database/sales/catalog?")&&url.includes(targetSku)){
         testWindow.__catalogTimeout=true;
         return new Response(JSON.stringify({error:"timeout"}),{status:504,headers:{"Content-Type":"application/json"}});
       }
       return nativeFetch(input,init);
     };
-  });
+  },sku);
   await login();
   await page.getByLabel(/Fondo inicial MXN/).fill("0");
   await page.getByRole("button",{name:"Abrir caja"}).click();
