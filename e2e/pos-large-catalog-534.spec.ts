@@ -34,6 +34,6 @@ test("POS PostgreSQL paging sells a SKU beyond the PostgREST row cap @supabase",
   await expect(page.getByText(/Venta confirmada en Supabase/)).toBeVisible();
   await expect(cart.getByText("Carrito vacío.")).toBeVisible();
   const ticket=page.getByRole("article").filter({hasText:"POS042-1055"});
-  await expect(ticket.getByText("ZZ Ficticio POS 0001")).toBeVisible();
-  await expect(ticket.getByText("ZZ Ficticio POS 1055")).toBeVisible();
+  await expect(ticket.getByText("ZZ Ficticio POS 0001",{exact:true})).toBeVisible();
+  await expect(ticket.getByText("ZZ Ficticio POS 1055",{exact:true})).toBeVisible();
 });

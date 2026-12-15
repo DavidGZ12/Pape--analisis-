@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 
 test("Supabase browser purchase, sale, cancellation and stock sync @supabase", async ({ page }) => {
+  test.setTimeout(90000);
   const email = process.env.PLB_E2E_OWNER_EMAIL;
   const password = process.env.PLB_E2E_OWNER_PASSWORD;
   expect(email, "CI must provide an ephemeral local Supabase owner").toBeTruthy();

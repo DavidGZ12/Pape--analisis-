@@ -83,6 +83,6 @@ assert.equal(Number(balance.stock),Number(item.stock)+2*seen.size);
 const count=await db.from("sales").select("id",{head:true,count:"exact"}).eq("cashier_id",auth.data.user.id).eq("status","cancelled");
 assert(!count.error&&count.count===seen.size,"Reversas o ventas no conciliadas.");
 await good("cerrar caja",db.rpc("rpc_close_cash",{p_session_id:session,p_counted_amount:"0",p_idempotency_key:randomUUID()}));
-const cut=await good("consulta corte",db.from("cash_sessions").select("difference").eq("id",session).single());
-assert.equal(Number(cut.difference),0);
+const cut=await good("consulta corte",db.from("cash_sessions").select("close_snapshot").eq("id",session).single());
+assert.equal(Number(cut.close_snapshot.difference),0);
 console.log("Carga 534: 216 ventas revertidas, stock y caja conciliados.");
