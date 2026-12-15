@@ -2,9 +2,11 @@ import {expect,test} from "@playwright/test";
 
 test("authenticated writes with independent data per engine @supabase @compat",async({page},info)=>{
   test.setTimeout(120000);
+  page.setDefaultTimeout(15000);
   const engine=info.project.name;
   const env="PLB_E2E_"+engine.toUpperCase();
   const label="AA Compatibilidad "+engine;
+  const serviceSku="SERV534-"+engine.toUpperCase();
   await page.goto("/database/login");
   await page.getByLabel("Correo").fill(process.env[env+"_EMAIL"]!);
   await page.getByLabel("Contraseña").fill(process.env[env+"_PASSWORD"]!);
@@ -26,7 +28,7 @@ test("authenticated writes with independent data per engine @supabase @compat",a
 
   await page.goto("/database/services");
   const newService=page.locator("form").filter({hasText:"Agregar servicio"});
-  await newService.getByLabel("Clave interna").fill("SERV534-"+engine);
+  await newService.getByLabel("Clave interna").fill(serviceSku);
   await page.getByPlaceholder("Impresión blanco y negro").fill("Servicio 534 "+engine);
   await page.getByPlaceholder("2.00").fill("2.00");
   await page.getByRole("button",{name:"Crear servicio"}).click();
@@ -47,7 +49,7 @@ test("authenticated writes with independent data per engine @supabase @compat",a
   await sale.getByRole("button",{name:"Cancelar y reembolsar"}).click();
   await expect(sale.getByText(/Venta cancelada y auditada/)).toBeVisible();
 
-  await page.getByLabel("Servicio",{exact:true}).selectOption({label:"Servicio 534 "+engine+" · SERV534-"+engine});
+  await page.getByRole("combobox",{name:/^Servicio/}).selectOption({label:"Servicio 534 "+engine+" · "+serviceSku});
   await page.getByRole("button",{name:"Cobrar servicio"}).click();
   await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible();
   await page.goto("/database");

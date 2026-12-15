@@ -21,7 +21,7 @@ for(const path of paths)test(`axe records accessibility findings in ${path} @sup
     await page.evaluate(mode=>{document.documentElement.dataset.theme=mode;},theme);
     const scan=await page.evaluate(async()=>{
       const axe=(window as unknown as {axe:{run(config:object):Promise<AxeResults>}}).axe;
-      const result=await axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21aa","wcag22aa"]}});
+      const result=await axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22a","wcag22aa"]}});
       return {
         passed:result.passes.length,
         incomplete:result.incomplete.map(rule=>rule.id),
@@ -34,6 +34,6 @@ for(const path of paths)test(`axe records accessibility findings in ${path} @sup
   await mkdir("lab534",{recursive:true});
   await writeFile(`lab534/axe-${path}.json`,JSON.stringify(scans,null,2));
   const salesNames=scans.filter(scan=>scan.path==="sales").flatMap(scan=>scan.violations)
-  .filter(rule=>["label","button-name","select-name"].includes(rule.id));
+    .filter(rule=>["label","button-name","select-name"].includes(rule.id));
   expect(salesNames,"El POS conserva nombres accesibles en controles").toEqual([]);
 });

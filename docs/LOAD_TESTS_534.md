@@ -26,3 +26,14 @@ El script de integración usa el mismo actor administrativo ficticio y un SKU ex
 CI #277 concilió 1k, 10k, 50k y 100k con p50 SQL de 379, 3,645, 17,620 y 34,714 ms respectivamente. A 100k se materializaron 40,500,000 bytes. [Plan y muestras CI #277](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49476076819/job/152307865928)
 
 El laboratorio agrega el plan de ejecución de un conjunto ordenado candidato a cursor contra la misma vista autorizada. Mide la ejecución SQL del conjunto y permite compararla con la agregación JSON, sin atribuir al cursor hipotético costos de transmisión, protección CSV o memoria. Captura por separado encabezados, primer bloque, duración y bytes del CSV en Chromium para 1,055 SKU ficticios. La alternativa exige una conexión PostgreSQL fijada y una transacción de solo lectura con aislamiento suficiente, autenticación por usuario, interrupción y rollback. La comparación por proceso de PostgreSQL, PostgREST, Next.js y navegador a 10k, 50k y 100k sigue pendiente. El CSV productivo conserva el snapshot materializado aprobado.
+
+### PostgreSQL en CI #289
+
+| Partidas ficticias | Muestras | Materializado p50 | JSON | Plan materializado, toma única | Plan sin agregación JSON, toma única |
+|---:|---:|---:|---:|---:|---:|
+| 1,000 | 16 | 128 ms | 405,000 B | 127 ms | 113 ms |
+| 10,000 | 16 | 1,248 ms | 4,050,000 B | 1,158 ms | 1,106 ms |
+| 50,000 | 2 | 6,105 ms | 20,250,000 B | 6,197 ms | 5,610 ms |
+| 100,000 | 2 | 11,996 ms | 40,500,000 B | 12,132 ms | 11,148 ms |
+
+Las cuatro escalas conciliaron filas, IDs únicos e importes. A 100k, el plan materializado registró 1,002,723 hits compartidos y 1,618/1,622 bloques temporales leídos/escritos frente a 1,002,556 hits y 1,606/1,610 en la consulta de filas. El plan alternativo se ejecutó después del materializado y pudo beneficiarse de buffers calientes. Aún requiere un cursor con transacción de solo lectura, autorización propia de la sesión y liberación al cancelar. La prueba termina en PostgreSQL antes de serializar o transferir las filas. Dos muestras a 50k y 100k delimitan alcance y tamaño sin caracterizar percentiles de estrés. [Planes y registros SQL](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535977601/job/152512238796).
