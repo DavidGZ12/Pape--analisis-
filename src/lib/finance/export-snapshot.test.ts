@@ -27,3 +27,19 @@ describe("materialized export CSV",()=>{
     expect(lines.reduce((sum,line)=>sum+Number(line.split(",")[1]),0)).toBe(1310);
   });
 });
+
+it("cancels a chunked CSV without reading the remaining rows",async()=>{
+  let seen=0;
+  const rows=Array.from({length:1500},(_,index)=>({
+    get sku(){seen++;return "SKU"+index;},
+    amount:1,
+  }));
+  const response=snapshotCsv(rows,["amount"],"cancelled");
+  const reader=response.body!.getReader();
+  const first=await reader.read();
+  expect(first.done).toBe(false);
+  await reader.cancel();
+  expect(seen).toBeGreaterThan(0);
+  expect(seen).toBeLessThan(rows.length);
+  expect((await reader.read()).done).toBe(true);
+});

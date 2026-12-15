@@ -83,6 +83,11 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase532.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase5321.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase533_commercial.sql
+      - name: Measure progressive PostgreSQL fixtures
+        run: |
+          for scale in 1000 10000 50000 100000; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v scale="$scale" -f supabase/tests/load_534.sql || exit $?
+          done
       - name: Verify concurrent stock protection
         run: bash supabase/tests/concurrency.sh
 
