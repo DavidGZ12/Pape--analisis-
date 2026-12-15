@@ -76,3 +76,8 @@ Se amplió esa espera a 15 segundos, por encima del timeout interno de 10 segund
 El head b1cf96dd0f0359a93eba3dd6b1cb2f04c92301fe aprobó verify y database. La integración falló en un flujo de venta y compra porque Chromium rechazó el patrón HTML de SKU de servicios bajo el modo Unicode sets del atributo pattern. También falló el flujo de timeout WebKit porque la solicitud simulada no fue interceptada de manera verificable y el estado de error no apareció a tiempo. Se corrigió el escape del patrón y la prueba ahora utiliza una coincidencia de URL por ruta y exige que la ruta de timeout haya interceptado la solicitud. La nueva validación queda pendiente.
 
 La comparación de rendimiento, escaneos axe, carga, exportaciones y evidencia visual finalizaron. Los recorridos de Firefox registraron además una descarga temporal fallida del navegador, que el runner resolvió para continuar el resto de la matriz; el resultado debe leerse junto con el fallo de compatibilidad WebKit. [CI #301 y artefactos](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49641761719). La fase sigue abierta.
+
+
+### Seguimiento de CI #302
+
+El head dce1d9d7c3cf9f69d57848fea0d3ce801d747333 aprobó verify y database. La interfaz Supabase principal también aprobó, incluida la creación de servicios. En compatibilidad, Chromium y Firefox completaron sus recorridos. En WebKit la ruta de prueba no alcanzó a interceptar la búsqueda dentro del periodo observado y el contador de intercepción permaneció falso. La prueba ahora presiona Enter para activar la búsqueda inmediata por SKU y espera hasta 15 segundos el resultado explícito de la interceptación. Se conserva la aserción del mensaje de error y la recuperación. El nuevo head debe validar este cambio. La fase permanece abierta.

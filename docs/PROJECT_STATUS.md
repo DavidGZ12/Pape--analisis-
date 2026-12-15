@@ -685,3 +685,8 @@ El head 71239ced5972f70e07c3c1414345610e86ea5b3f confirmó la cuenta administrat
 ### Observaciones de CI #301
 
 El head b1cf96dd0f0359a93eba3dd6b1cb2f04c92301fe aprobó verify y database. Se encontraron dos defectos funcionales en integración. El patrón HTML de SKU de servicio no era válido para Chromium actual y la simulación de timeout WebKit no confirmaba que la ruta hubiera interceptado la búsqueda. Se escapó el guion del patrón conservando la validación y se cambió la interceptación a una condición explícita por ruta, con aserción de que la solicitud se capturó. Performance, axe, carga y exportación completaron. El siguiente CI debe confirmar las correcciones y la fase permanece abierta.
+
+
+### Seguimiento de CI #302
+
+El head dce1d9d7c3cf9f69d57848fea0d3ce801d747333 aprobó verify y database. La interfaz Supabase principal también aprobó, incluida la creación de servicios. En compatibilidad, Chromium y Firefox completaron sus recorridos. En WebKit la ruta de prueba no alcanzó a interceptar la búsqueda dentro del periodo observado y el contador de intercepción permaneció falso. La prueba ahora presiona Enter para activar la búsqueda inmediata por SKU y espera hasta 15 segundos el resultado explícito de la interceptación. Se conserva la aserción del mensaje de error y la recuperación. El nuevo head debe validar este cambio. La fase permanece abierta.
