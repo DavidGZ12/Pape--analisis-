@@ -9,4 +9,7 @@ select 'POS042-'||lpad(n::text,4,'0'),'ZZ Ficticio POS '||lpad(n::text,4,'0'),
 from generate_series(1,1055) n;
 insert into public.product_costs(product_id,average_cost)
 select id,4 from public.products where sku in ('POS042-0001','POS042-1055');
+insert into public.products(sku,name,unit,sale_price,stock,min_stock)
+select 'WRITE534-'||engine,'AA Compatibilidad '||engine,'pieza',12,0,0
+from unnest(array['chromium','firefox','webkit','stress']) engine;
 commit;

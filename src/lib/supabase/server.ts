@@ -13,9 +13,9 @@ export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
   return createServerClient(config.url, config.anonKey, {
     global:process.env.PLB_PRODUCTION_LAB==="1"?{
-      fetch:(input,init)=>{
+      fetch:(...args:Parameters<typeof fetch>)=>{
         console.info("PLB534_SERVER_TO_SUPABASE");
-        return fetch(input,init);
+        return fetch(...args);
       },
     }:undefined,
     cookies: {
