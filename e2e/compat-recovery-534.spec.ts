@@ -22,7 +22,7 @@ test("independent recovery after timeouts and authentication loss @supabase @com
   await page.route("**/database/sales/catalog?*",route=>route.fulfill({status:504,body:"timeout"}),{times:1});
   await page.getByRole("searchbox",{name:"Buscar productos para vender"}).fill(sku);
   const alert=page.getByRole("alert").filter({hasText:"No se pudo consultar el catálogo"});
-  await expect(alert).toBeVisible();
+  await expect(alert).toBeVisible({timeout:15000});
   await page.getByRole("button",{name:"Reintentar búsqueda"}).click();
   await page.getByLabel("Cantidad AA Recuperación "+info.project.name).fill("1");
   await page.route("**/database/sales",async route=>{

@@ -95,3 +95,8 @@ Las cuatro comprobaciones pendientes de axe en CI #294 comprendían encabezados 
 | 1.1.1 Contenido no textual | Se preservan tablas y alternativas textuales de las gráficas. | Revisión manual de todas las gráficas pendiente. |
 
 La evaluación completa por criterio, el uso de lectores de pantalla y las comprobaciones manuales pendientes siguen abiertos. Los escaneos sirven como evidencia automatizada.
+
+
+### Escaneos de CI #300
+
+La corrida completó los recorridos automatizados axe de módulos operativos y administrativos en temas claro y oscuro, además de foco y reflujo existentes. La evidencia visual de los dos intentos está adjunta a [CI #300](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49636363319). No acredita por sí sola conformidad WCAG 2.2 AA. Siguen pendientes la validación con lector de pantalla real y las verificaciones manuales de zoom nativo, objetivos táctiles y contraste de estados interactivos.

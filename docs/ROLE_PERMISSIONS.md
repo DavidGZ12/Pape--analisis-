@@ -135,3 +135,8 @@ El carrito pendiente de un cobro se identifica en la pestaña por la cuenta aute
 ## Catálogo y comprobantes del tercer incremento
 
 El catálogo compartido usa el RLS del solicitante. El selector ordinario muestra activos y la ficha administrativa recupera costos solo por productos de la página cuando el rol es propietario o administrador. La consulta de comprobante aplica permisos por operación y un filtro por actor, operación y clave. El endpoint exige que la misma cuenta de la solicitud sea la autenticada. Una clave ausente devuelve estado desconocido. Descartar reserva la clave en la misma restricción única que usa la escritura. Una transacción ya confirmada conserva prioridad y devuelve su comprobante. Una llegada posterior con una clave descartada falla en la comprobación de idempotencia.
+
+
+### Aislamiento de pruebas de catálogo y recuperación
+
+La prueba de catálogo administrativo emplea una cuenta ficticia administrativa distinta de la cuenta usada en recuperación de cobros, evitando sesiones concurrentes compartidas. La búsqueda y paginación aplican RLS del solicitante. Propietario y administrador consultan los costos de los productos presentes en la página actual. El vendedor recibe campos comerciales sin costo. Los comprobantes de escrituras siguen ligados al actor original. CI #300 verificó el escenario de recuperación con una segunda cuenta y denegó su acceso al comprobante ajeno.
