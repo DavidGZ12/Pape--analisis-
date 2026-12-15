@@ -657,3 +657,7 @@ La Fase 5.3.4, Optimización, rendimiento y accesibilidad, queda habilitada para
 - Usar los planes `EXPLAIN ANALYZE` y el fixture de volumen de [CI #265](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49189301045/job/151320410312) como referencia para comparar tiempos y buffers con datos ficticios.
 - Tomar las 36 capturas y seis PDF de [CI #270](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49366382828/artifacts/16795464749) como referencia visual. Los escenarios de teclado, foco, contraste avanzado y compatibilidad de navegador se reservan para la futura orden.
 - Incluir en la futura orden los límites operativos documentados de memoria, tamaño de respuesta y tiempo de las exportaciones. Preservar el corte consistente de las descargas, los controles aprobados y sus pruebas de regresión.
+
+## Fase 5.3.4 en ejecución
+
+La autorización del 14 de diciembre de 2026 habilitó implementación. El incremento introduce la migración aditiva 041, paginación y búsqueda POS, carga anunciada, navegación mediante teclado, limpieza del flujo CSV y pruebas de carga y compatibilidad. Consultar [rendimiento](PERFORMANCE_534.md), [accesibilidad](ACCESSIBILITY_534.md), [carga](LOAD_TESTS_534.md) y [matriz](ACCEPTANCE_534.md). El cierre queda pendiente de los criterios de aceptación.

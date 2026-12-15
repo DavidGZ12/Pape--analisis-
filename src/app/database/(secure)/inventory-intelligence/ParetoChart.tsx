@@ -16,6 +16,7 @@ export function ParetoChart({rows,metric}:{rows:Row[];metric:string}) {
     const positive=rows.filter(row=>row.pareto_pct!==null);
     const chart=echarts.init(ref.current);
     chart.setOption({
+      animation:false,
       color:["#247A57","#B69049"],tooltip:{trigger:"axis"},legend:{},
       grid:{containLabel:true,left:10,right:20,bottom:55},
       dataZoom:[{type:"slider",start:0,end:100}],

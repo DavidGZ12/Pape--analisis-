@@ -121,3 +121,7 @@ Propietario y administrador activos pueden ejecutar `rpc_report_export`, `rpc_go
 ### Matriz de aceptación analítica
 
 `supabase/tests/integration.mjs` incluye las variantes comerciales v1 (sin sufijo), v2, v3, v4 y v5; RPC de inventario, movimientos, valuación, reportes, comparativos, metas, abastecimiento y exportación. Repite la matriz con propietario, administrador, vendedor, anónimo, cuenta inactiva y JWT previo a la baja. Comprueba autorización para propietario y administrador activos, denegación para los cuatro contextos restantes y visibilidad restringida de las vistas y tablas sensibles. Playwright comprueba las siete rutas de descarga con cuentas activas, anónimas e inactivas y una sesión preexistente antes de su desactivación. Las políticas de acceso y RLS se conservan.
+
+## Fase 5.3.4 — lectura por lote de tickets
+
+`rpc_recent_sale_details(uuid[])` exige cuenta comercial activa y conserva la autorización por cada ticket de `rpc_sale_items_for_current_user`. Es invocadora, carece de permiso anónimo, limita la solicitud a diez IDs y no devuelve costos. La prueba de integración compara campos e importes y ejerce propietario, administrador, vendedor, anónimo e inactivación con JWT anterior.
