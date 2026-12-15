@@ -5,7 +5,7 @@ import type {AxeResults} from "axe-core";
 
 const paths=["sales","catalog","purchases","cash","reports","analytics","planning","inventory-intelligence"];
 test.describe.configure({mode:"parallel"});
-for(const path of paths)test(`axe records accessibility findings in ${path} @supabase @axe`,async({page})=>{
+for(const path of paths)test(`axe records accessibility findings in ${path} @supabase @axe`,async({page},info)=>{
   test.setTimeout(150000);
   await page.goto("/database/login");
   await page.getByLabel("Correo").fill(process.env.PLB_E2E_OWNER_EMAIL!);
@@ -32,18 +32,19 @@ for(const path of paths)test(`axe records accessibility findings in ${path} @sup
       return {
         passed:result.passes.length,
         incomplete:result.incomplete.map(rule=>rule.id),
+        manualReview:result.incomplete.map(rule=>({id:rule.id,targets:rule.nodes.map(node=>node.target)})),
         violations:result.violations.map(rule=>({id:rule.id,impact:rule.impact,targets:rule.nodes.map(node=>node.target)})),
       };
     });
     expect(scan.passed,path+" "+theme).toBeGreaterThan(0);
     scans.push({path,theme,...scan});
+    if(theme==="dark")await page.screenshot({path:info.outputPath(path+"-dark.png")});
   }
   await mkdir("lab534",{recursive:true});
   await writeFile(`lab534/axe-${path}.json`,JSON.stringify(scans,null,2));
   const regressions=scans.flatMap(scan=>scan.violations)
-    .filter(rule=>["label","button-name","select-name"].includes(rule.id)||
-      (path==="sales"&&rule.id==="color-contrast"));
+    .filter(rule=>["label","button-name","select-name","color-contrast"].includes(rule.id));
   if(path==="catalog"||path==="sales"){
-    expect(regressions,"Nombres accesibles y contraste del POS").toEqual([]);
+    expect(regressions,"Nombres accesibles y contraste en POS y catálogo").toEqual([]);
   }
 });
