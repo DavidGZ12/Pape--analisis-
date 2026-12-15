@@ -193,7 +193,7 @@ jobs:
             fi
             npm run build --prefix "$PLB_APP_DIR"
             du -sb "$PLB_APP_DIR/.next/static/chunks" | cut -f1 > "lab534/$label-chunk-bytes.txt"
-            npx playwright test --grep @production --workers=1 | tee "lab534/$label-server.log"
+            npx playwright test --grep @production --workers=1 2>&1 | tee "lab534/$label-server.log"
             grep -c PLB534_SERVER_TO_SUPABASE "lab534/$label-server.log" > "lab534/$label-server-requests.txt"
           done
           rm lab534/*-server.log

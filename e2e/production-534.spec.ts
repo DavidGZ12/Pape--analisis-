@@ -12,6 +12,7 @@ test("paired production-build browser probe @supabase @production",async({browse
   const auth=await login.context().storageState();
   await login.close();
   const samples=[];
+  const exports=[];
   for(let trial=0;trial<6;trial++){
     const context=await browser.newContext({storageState:auth});
     const page=await context.newPage();
@@ -59,8 +60,23 @@ test("paired production-build browser probe @supabase @production",async({browse
       samples.push({trial,cache,readyMs,searchMs,loadRequests,navigationMs:performance.now()-navigationStart,...vitals});
       page.off("request",count);
     }
+    exports.push(await page.evaluate(async()=>{
+      const started=performance.now();
+      const response=await fetch("/database/reports/export?module=inventory&q=POS042");
+      if(!response.ok||!response.body)throw new Error("Exportación de laboratorio no disponible.");
+      const receivedHeaders=performance.now();
+      const reader=response.body.getReader();
+      let bytes=0, firstByteMs:null|number=null;
+      for(;;){
+        const chunk=await reader.read();
+        if(chunk.done)break;
+        firstByteMs??=performance.now()-started;
+        bytes+=chunk.value.byteLength;
+      }
+      return {bytes,headersMs:receivedHeaders-started,firstByteMs,totalMs:performance.now()-started};
+    }));
     await context.close();
   }
   await mkdir("lab534",{recursive:true});
-  await writeFile("lab534/"+process.env.PLB_LAB_LABEL+".json",JSON.stringify(samples,null,2));
+  await writeFile("lab534/"+process.env.PLB_LAB_LABEL+".json",JSON.stringify({samples,exports},null,2));
 });

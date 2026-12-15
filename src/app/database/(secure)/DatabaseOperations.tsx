@@ -62,11 +62,11 @@ function useIdempotencySubmit(name: string, state: ActionState) {
     const form = event.currentTarget;
     const formData = new FormData(form);
     formData.delete("idempotency_key");
-    const signature = JSON.stringify(Array.from(formData.entries()));
+    const signature=JSON.stringify(Array.from(formData.entries()).filter(([field])=>!field.startsWith("$ACTION")));
     const saved = sessionStorage.getItem(storageKey);
     const savedSignature = sessionStorage.getItem(storageKey + ".payload");
     const key =
-      savedSignature === signature && saved && /^[0-9a-f-]{36}$/i.test(saved)
+      (savedSignature===signature||(name==="create-sale"&&savedSignature===formData.get("items"))) && saved && /^[0-9a-f-]{36}$/i.test(saved)
         ? saved
         : newKey();
     sessionStorage.setItem(storageKey, key);
@@ -238,7 +238,12 @@ export function SalePanel({initialCatalog,categories,hasOpenCash}: {
   useEffect(()=>{
     if(loadedKey===requestKey)return;
     const controller=new AbortController();
+    let deadline:ReturnType<typeof window.setTimeout>|undefined;
     const delay=window.setTimeout(async()=>{
+      deadline=window.setTimeout(()=>{
+        controller.abort();
+        setLoaded({key:requestKey,result:null});
+      },10000);
       try{
         const response=await fetch("/database/sales/catalog?"+searchKey,{
           signal:controller.signal,cache:"no-store",redirect:"error",
@@ -247,9 +252,11 @@ export function SalePanel({initialCatalog,categories,hasOpenCash}: {
         if(!controller.signal.aborted)setLoaded({key:requestKey,result:data?.success?data.data:null});
       } catch {
         if(!controller.signal.aborted)setLoaded({key:requestKey,result:null});
+      } finally {
+        window.clearTimeout(deadline);
       }
     },220);
-    return ()=>{window.clearTimeout(delay);controller.abort();};
+    return ()=>{window.clearTimeout(delay);window.clearTimeout(deadline);controller.abort();};
   },[requestKey,searchKey,loadedKey]);
   const loading=loaded?.key!==requestKey;
   const catalog=loading?null:loaded?.result??null;

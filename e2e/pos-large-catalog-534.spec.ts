@@ -30,10 +30,20 @@ test("POS PostgreSQL paging sells a SKU beyond the PostgREST row cap @supabase",
   await expect(cart.getByText("ZZ Ficticio POS 0001 × 1")).toBeVisible();
   await expect(cart.getByText("ZZ Ficticio POS 1055 × 1")).toBeVisible();
   await expect(cart.getByText(/Total estimado:.*20\.00/)).toBeVisible();
-  await page.getByRole("button",{name:"Confirmar venta"}).click();
+  await page.route("**/database/sales/catalog?*",route=>route.abort(),{times:1});
+  await search.fill("POS042");
+  await expect(page.getByRole("alert")).toContainText("El carrito permanece disponible");
+  await expect(cart.getByText("ZZ Ficticio POS 1055 × 1")).toBeVisible();
+  await page.getByRole("button",{name:"Reintentar búsqueda"}).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button",{name:"Confirmar venta"}).evaluate(button=>{
+    (button as HTMLButtonElement).click();
+    (button as HTMLButtonElement).click();
+  });
   await expect(page.getByText(/Venta confirmada en Supabase/)).toBeVisible();
   await expect(cart.getByText("Carrito vacío.")).toBeVisible();
   const ticket=page.getByRole("article").filter({hasText:"POS042-1055"});
+  await expect(ticket).toHaveCount(1);
   await expect(ticket.getByText("ZZ Ficticio POS 0001",{exact:true})).toBeVisible();
   await expect(ticket.getByText("ZZ Ficticio POS 1055",{exact:true})).toBeVisible();
 });

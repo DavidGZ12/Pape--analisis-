@@ -1,7 +1,7 @@
 import {readFile,writeFile} from "node:fs/promises";
 const result={};
 for(const build of ["reference","candidate"]){
-  const rows=JSON.parse(await readFile("lab534/"+build+".json","utf8"));
+  const {samples:rows,exports}=JSON.parse(await readFile("lab534/"+build+".json","utf8"));
   result[build]={};
   for(const cache of ["cold-browser","warm-browser"]){
     result[build][cache]={};
@@ -16,6 +16,7 @@ for(const build of ["reference","candidate"]){
       result[build][cache][key]={samples:sorted.length,median:quantile(.5),iqr:Number((quantile(.75)-quantile(.25)).toFixed(3))};
     }
   }
+  result[build].exportSamples=exports;
   result[build].serverRequests=Number(await readFile("lab534/"+build+"-server-requests.txt","utf8"));
   result[build].chunkBytes=Number(await readFile("lab534/"+build+"-chunk-bytes.txt","utf8"));
 }
