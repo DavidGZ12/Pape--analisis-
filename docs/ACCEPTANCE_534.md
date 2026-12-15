@@ -86,3 +86,10 @@ El head dce1d9d7c3cf9f69d57848fea0d3ce801d747333 aprobó verify y database. La i
 ## Seguimiento de CI #303
 
 El head 991837041ac62a06ed6e1afa9c9a6cbb3e3b54ec aprobó verify y database. La interfaz autenticada, incluida la creación de servicios, y la recuperación tras pérdida de respuesta en Chromium, Firefox y WebKit aprobaron. El único fallo de compatibilidad estuvo en la espera de cinco segundos para mostrar la confirmación de compra en WebKit. Las mismas aserciones de compra, servicio, venta, devolución, cancelación, cobro y cierre ahora permiten hasta 15 segundos y continúan exigiendo cada confirmación. La comparación de producción, axe, carga y exportación completaron. El nuevo CI debe validar la espera ampliada. La fase permanece abierta.
+
+
+### Validación CI #309
+
+En el head `041f6a4f69bfa1900e398b10cbff98653b720159`, los tres jobs `verify`, `database` y `supabase-integration` terminaron aprobados. Se conservaron 59 pruebas unitarias. Pasaron los 13 flujos de interfaz Supabase, ejecutados secuencialmente porque comparten la cuenta propietaria y su sesión de caja, los nueve recorridos de compatibilidad, 17 escaneos axe, las dos pruebas de comparación de producción, la carga progresiva y las exportaciones por capas. La matriz conserva pendientes de revisión manual WCAG, captura de memoria por capa y capacidad de exportación de 100,000 filas en el recorrido HTTP. No se declara cierre de fase.
+
+Las pruebas del recorrido de timeout instalan la interceptación en el contexto antes de navegar y conservan la comprobación del error y la recuperación. El SKU de servicio utiliza `\\x2d` en el patrón HTML para admitir guiones bajo el modo `v`. La ejecución secuencial evita interferencia entre pruebas que reutilizan la sesión de caja de la cuenta propietaria. Evidencia: [CI #309](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49659100065), [comparación de producción](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49659100065/artifacts/16937452349), [capturas y reportes](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49659100065/artifacts/16937297700).

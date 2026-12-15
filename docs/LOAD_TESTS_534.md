@@ -66,3 +66,10 @@ El escenario mixto con sesiones ficticias independientes completó las escalas c
 ### CI #301
 
 El job completó el escenario de carga, exportación por capas y comparación de producción. Los criterios de consulta, conciliación y abortado siguen sujetos a los límites de volumen documentados para este runner. Los resultados se adjuntaron a [CI #301](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49641761719/artifacts/16929205751). El job de integración no quedó aprobado por fallos separados de interfaz y compatibilidad que se corrigen en el incremento siguiente.
+
+
+### Resultados progresivos CI #309
+
+El job `database` aprobó los fixtures PostgreSQL ficticios. La consulta instrumentada registró 1,000 filas/16 muestras, p50 234.170 ms, p95 239.328 ms, p99 245.489 ms, 405,000 bytes JSON; 10,000/16, 2,242.165/2,474.474/2,494.608 ms, 4,050,000 bytes; 50,000/2, 10,789.800/11,211.936/11,249.459 ms, 20,250,000 bytes; 100,000/2, 20,911.127/21,121.941/21,140.680 ms, 40,500,000 bytes. Las muestras de 50,000 y 100,000 son dos observaciones y sus percentiles son descriptivos, no representativos de estrés.
+
+Las exportaciones integrales por PostgREST, Next.js y navegador devolvieron 200 para 1,000, 10,000 y 50,000 filas. Para 100,000, PostgREST devolvió 500 y las capas Next.js/navegador 502, por límite del entorno. A 1,000 filas, las pruebas cancelaron la consulta y transferencia y detectaron respuesta parcial de 72,814 bytes. Los resultados se registran en los logs del [CI #309](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49659100065). La medición de pico de memoria de cada capa no quedó instrumentada. El job mixto de carga concurrente terminó aprobado. Estos resultados no certifican capacidad de producción.

@@ -140,3 +140,8 @@ El catálogo compartido usa el RLS del solicitante. El selector ordinario muestr
 ### Aislamiento de pruebas de catálogo y recuperación
 
 La prueba de catálogo administrativo emplea una cuenta ficticia administrativa distinta de la cuenta usada en recuperación de cobros, evitando sesiones concurrentes compartidas. La búsqueda y paginación aplican RLS del solicitante. Propietario y administrador consultan los costos de los productos presentes en la página actual. El vendedor recibe campos comerciales sin costo. Los comprobantes de escrituras siguen ligados al actor original. CI #300 verificó el escenario de recuperación con una segunda cuenta y denegó su acceso al comprobante ajeno.
+
+
+### Validación de roles CI #309
+
+Las pruebas de interfaz autenticada y compatibilidad Supabase pasaron en CI #309. La batería de operaciones administrativas que reutiliza al propietario y su sesión de caja se ejecuta con un trabajador para evitar que pruebas paralelas abran o cierren la misma caja. Los escenarios de compatibilidad y carga conservan identidades ficticias independientes. No se cambiaron RLS, permisos, acceso a costos ni endpoints en este incremento. Resultado en [CI #309](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49659100065).

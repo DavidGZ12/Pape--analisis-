@@ -86,3 +86,12 @@ El job de comparación de producción completó ambas compilaciones sobre el mis
 ### Repetición CI #301
 
 La compilación de referencia y la candidata completaron el recorrido instrumentalizado sobre el runner aislado. El artefacto de comparación corresponde al [head b1cf96d](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49641761719/artifacts/16929205751). Las cifras siguen limitadas a los recorridos y a la infraestructura efímera descritos arriba.
+
+
+### Comparación pareada CI #309
+
+Se compararon builds de referencia y candidato en el mismo runner, seis muestras por build y condición, con el mismo fixture aislado. La evidencia JSON completa está en el [artefacto de CI #309](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49659100065/artifacts/16937452349). Medianas e IQR de la navegación fría: preparación 454.967/26.978 ms frente a 449.546/13.951 ms; búsqueda 352.928/23.795 frente a 352.103/27.090 ms; navegación a módulo 173.853/24.234 frente a 119.519/45.212 ms; TTFB 30.550/3.350 frente a 25.200/2.200 ms; JavaScript transferido 194,636 frente a 186,004 bytes; LCP 426/10 frente a 418/4 ms; CLS 0.002 frente a 0.002; interacción controlada 24/6 frente a 28/8 ms. La latencia de interacción candidata fue mayor en esta muestra, por lo que no se presenta como mejora general.
+
+En caché caliente, navegación 186.430/18.376 frente a 167.848/19.520 ms, TTFB 37.650/7.200 frente a 45.250/2.425 ms, LCP 382/12 frente a 388/9 ms, búsqueda 347.431/4.478 frente a 348.106/7.424 ms. Los bytes JS transferidos fueron cero en ambos casos por caché. Solicitudes servidor→Supabase del recorrido: 504 frente a 444. Tamaño total de chunks 2,135,145 frente a 2,155,729 bytes. Las métricas no son resultados de producción y el total de chunks no disminuyó.
+
+El POS de laboratorio registró confirmación en 137.979 ms; las seis muestras de confirmación en el probe pareado se encuentran en el artefacto. Se mantienen las limitaciones de runner efímero y rutas instrumentadas. Las seis descargas de 97,129 bytes midieron 98.7–112.5 ms de tiempo total en referencia y 94.3–125.9 ms en candidato. No se obtuvo medición independiente de pico de memoria por proceso/capa.

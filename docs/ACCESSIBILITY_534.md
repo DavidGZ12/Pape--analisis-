@@ -105,3 +105,10 @@ La corrida completó los recorridos automatizados axe de módulos operativos y a
 ### CI #301
 
 Los escaneos automatizados y la evidencia de pantallas completaron. Se detectó además que el navegador rechazaba el patrón HTML de SKU de servicio con la expresión regular moderna del atributo pattern. El patrón se escapó para mantener la misma validación funcional y se añadió una prueba del flujo de servicio. La evidencia visual está en [CI #301](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49641761719/artifacts/16929270719). La corrección espera nuevo CI. La revisión manual WCAG sigue abierta.
+
+
+### Evidencia axe CI #309
+
+El job de integración ejecutó y aprobó 17 pruebas automatizadas axe en pantallas operativas y administrativas, incluyendo POS/compras, catálogo, caja, reportes, planeación, analítica, inventarios, proveedores, servicios, usuarios, ingresos, gastos, inversiones y capital. También pasó la comprobación automatizada de reflujo y foco en POS/compras. Capturas y reportes se conservaron en el [artefacto visual de CI #309](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49659100065/artifacts/16937297700).
+
+Esto no acredita conformidad WCAG 2.2 AA integral. Continúan pendientes pruebas manuales con lector de pantalla, contraste de estados interactivos, zoom nativo al 200%, objetivos táctiles y la revisión de preferencias de movimiento reducido en todos los módulos y temas.
