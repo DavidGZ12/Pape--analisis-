@@ -171,7 +171,7 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_TEST_ANON_KEY"
           export PLB_E2E_OWNER_EMAIL="$PLB_E2E_OWNER_EMAIL"
           export PLB_E2E_OWNER_PASSWORD="$PLB_E2E_OWNER_PASSWORD"
-          npx playwright test --grep @supabase --grep-invert '@compat|@production|@axe'
+          npx playwright test --grep @supabase --grep-invert '@compat|@production|@axe' --output=test-results/supabase
       - name: Exercise independent browser write scenarios
         if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
         env:
@@ -179,14 +179,14 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_TEST_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.SUPABASE_TEST_ANON_KEY }}
           PLB_BROWSER_MATRIX: "1"
-        run: npx playwright test --grep @compat --workers=2
+        run: npx playwright test --grep @compat --workers=2 --output=test-results/compat
       - name: Scan operational and administrative accessibility
         if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
         env:
           NEXT_PUBLIC_SUPABASE_MODE: test
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_TEST_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.SUPABASE_TEST_ANON_KEY }}
-        run: npx playwright test --grep @axe --workers=2
+        run: npx playwright test --grep @axe --workers=2 --output=test-results/axe
       - name: Compare production builds on the same isolated fixture
         if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
         shell: bash
@@ -209,7 +209,7 @@ jobs:
             fi
             npm run build --prefix "$PLB_APP_DIR"
             du -sb "$PLB_APP_DIR/.next/static/chunks" | cut -f1 > "lab534/$label-chunk-bytes.txt"
-            npx playwright test --grep @production --workers=1 2>&1 | tee "lab534/$label-server.log"
+            npx playwright test --grep @production --workers=1 --output="test-results/production-$label" 2>&1 | tee "lab534/$label-server.log"
             grep -c PLB534_SERVER_TO_SUPABASE "lab534/$label-server.log" > "lab534/$label-server-requests.txt"
           done
           rm lab534/*-server.log
