@@ -690,3 +690,8 @@ El head b1cf96dd0f0359a93eba3dd6b1cb2f04c92301fe aprobó verify y database. Se e
 ### Seguimiento de CI #302
 
 El head dce1d9d7c3cf9f69d57848fea0d3ce801d747333 aprobó verify y database. La interfaz Supabase principal también aprobó, incluida la creación de servicios. En compatibilidad, Chromium y Firefox completaron sus recorridos. En WebKit la ruta de prueba no alcanzó a interceptar la búsqueda dentro del periodo observado y el contador de intercepción permaneció falso. La prueba ahora presiona Enter para activar la búsqueda inmediata por SKU y espera hasta 15 segundos el resultado explícito de la interceptación. Se conserva la aserción del mensaje de error y la recuperación. El nuevo head debe validar este cambio. La fase permanece abierta.
+
+
+## Seguimiento de CI #303
+
+El head 991837041ac62a06ed6e1afa9c9a6cbb3e3b54ec aprobó verify y database. La interfaz autenticada, incluida la creación de servicios, y la recuperación tras pérdida de respuesta en Chromium, Firefox y WebKit aprobaron. El único fallo de compatibilidad estuvo en la espera de cinco segundos para mostrar la confirmación de compra en WebKit. Las mismas aserciones de compra, servicio, venta, devolución, cancelación, cobro y cierre ahora permiten hasta 15 segundos y continúan exigiendo cada confirmación. La comparación de producción, axe, carga y exportación completaron. El nuevo CI debe validar la espera ampliada. La fase permanece abierta.

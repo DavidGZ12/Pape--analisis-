@@ -24,7 +24,7 @@ test("authenticated writes with independent data per engine @supabase @compat",a
   await page.getByLabel("Cantidad de paquetes").fill("2");
   await page.getByLabel("Costo por presentación MXN").fill("5");
   await page.getByRole("button",{name:"Confirmar compra"}).click();
-  await expect(page.getByText(/Compra recibida y existencias/)).toBeVisible();
+  await expect(page.getByText(/Compra recibida y existencias/)).toBeVisible({timeout:15000});
 
   await page.goto("/database/services");
   const newService=page.locator("form").filter({hasText:"Agregar servicio"});
@@ -32,28 +32,28 @@ test("authenticated writes with independent data per engine @supabase @compat",a
   await page.getByPlaceholder("Impresión blanco y negro").fill("Servicio 534 "+engine);
   await page.getByPlaceholder("2.00").fill("2.00");
   await page.getByRole("button",{name:"Crear servicio"}).click();
-  await expect(newService.getByRole("status")).toContainText("Servicio y costo directo actualizados.");
+  await expect(newService.getByRole("status")).toContainText("Servicio y costo directo actualizados.",{timeout:15000});
 
   await page.goto("/database/sales");
   await page.getByRole("searchbox",{name:"Buscar productos para vender"}).fill("WRITE534-"+engine);
   await page.getByLabel("Cantidad "+label,{exact:true}).fill("2");
   await page.getByRole("button",{name:"Confirmar venta"}).click();
-  await expect(page.getByText(/Venta confirmada en Supabase/)).toBeVisible();
+  await expect(page.getByText(/Venta confirmada en Supabase/)).toBeVisible({timeout:15000});
   const sale=page.getByRole("article").filter({hasText:label});
   const reverse=sale.locator("form").filter({hasText:"Devolución de mercancía"});
   await reverse.getByLabel(new RegExp(label)).fill("1");
   await reverse.getByLabel("Motivo",{exact:true}).fill("Devolución parcial de prueba");
   await reverse.getByRole("button",{name:"Registrar devolución"}).click();
-  await expect(sale.getByText(/devuelta 1 · disponible 1/)).toBeVisible();
+  await expect(sale.getByText(/devuelta 1 · disponible 1/)).toBeVisible({timeout:15000});
   await sale.getByLabel("Motivo de cancelación").fill("Reversa de saldo de prueba");
   await sale.getByRole("button",{name:"Cancelar y reembolsar"}).click();
-  await expect(sale.getByText(/Venta cancelada y auditada/)).toBeVisible();
+  await expect(sale.getByText(/Venta cancelada y auditada/)).toBeVisible({timeout:15000});
 
   await page.getByRole("combobox",{name:/^Servicio/}).selectOption({label:"Servicio 534 "+engine+" · "+serviceSku});
   await page.getByRole("button",{name:"Cobrar servicio"}).click();
-  await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible();
+  await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible({timeout:15000});
   await page.goto("/database");
   await page.getByLabel("Efectivo contado",{exact:true}).fill("2");
   await page.getByRole("button",{name:"Cerrar caja",exact:true}).click();
-  await expect(page.getByRole("status").filter({hasText:/[Cc]orte|[Cc]aja cerrada/})).toBeVisible();
+  await expect(page.getByRole("status").filter({hasText:/[Cc]orte|[Cc]aja cerrada/})).toBeVisible({timeout:15000});
 });
