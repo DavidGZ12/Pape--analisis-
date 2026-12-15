@@ -25,7 +25,7 @@ test("authenticated writes with independent data per engine @supabase @compat",a
   await page.getByLabel("Costo por presentación MXN").fill("5");
   await page.getByRole("button",{name:"Confirmar compra"}).click();
   const purchaseSuccess=page.getByText(/Compra recibida y existencias/);
-  const purchaseResult=await expect.poll(async()=>{
+  await expect.poll(async()=>{
     if(await purchaseSuccess.isVisible().catch(()=>false))return "success";
     const messages=(await page.getByRole("alert").allTextContents()).map(text=>text.trim()).filter(Boolean);
     return messages.length?"error: "+messages.join(" | "):"pending";
