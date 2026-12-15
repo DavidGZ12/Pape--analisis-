@@ -14,8 +14,19 @@ test("independent recovery after timeouts and authentication loss @supabase @com
     await expect(page).toHaveURL(/\/database$/);
   };
   const sku="RECOVER534-"+info.project.name;
-  let catalogTimedOut=false;
-  await context.route("**/database/sales/catalog**",async route=>{catalogTimedOut=true;await route.fulfill({status:504,contentType:"application/json",body:JSON.stringify({error:"timeout"})})},{times:1});
+  await page.addInitScript(()=>{
+    const testWindow=window as Window&{__catalogTimeout?:boolean};
+    const nativeFetch=window.fetch.bind(window);
+    testWindow.__catalogTimeout=false;
+    window.fetch=async(input,init)=>{
+      const url=typeof input==="string"?input:input instanceof URL?input.href:input.url;
+      if(!testWindow.__catalogTimeout&&url.includes("/database/sales/catalog?")){
+        testWindow.__catalogTimeout=true;
+        return new Response(JSON.stringify({error:"timeout"}),{status:504,headers:{"Content-Type":"application/json"}});
+      }
+      return nativeFetch(input,init);
+    };
+  });
   await login();
   await page.getByLabel(/Fondo inicial MXN/).fill("0");
   await page.getByRole("button",{name:"Abrir caja"}).click();
@@ -24,7 +35,7 @@ test("independent recovery after timeouts and authentication loss @supabase @com
   const search=page.getByRole("searchbox",{name:"Buscar productos para vender"});
   await search.fill(sku);
   await search.press("Enter");
-  await expect.poll(()=>catalogTimedOut,{timeout:30000}).toBe(true);
+  await expect.poll(()=>page.evaluate(()=> (window as Window&{__catalogTimeout?:boolean}).__catalogTimeout===true),{timeout:30000}).toBe(true);
   const alert=page.getByRole("alert").filter({hasText:"No se pudo consultar el catálogo"});
   await expect(alert).toBeVisible({timeout:15000});
   await page.getByRole("button",{name:"Reintentar búsqueda"}).click();
