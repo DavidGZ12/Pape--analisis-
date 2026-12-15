@@ -1,4 +1,4 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {posCatalogPage} from "@/lib/supabase/pos-catalog";
 import { requireDatabaseIdentity } from "@/lib/supabase/identity";
 import { readDatabaseWorkspace } from "@/lib/supabase/repository";
 import { DatabaseOperations } from "./DatabaseOperations";
@@ -7,8 +7,11 @@ export const dynamic = "force-dynamic";
 
 export default async function DatabaseWorkspacePage() {
   const identity = await requireDatabaseIdentity();
-  const supabase = await createSupabaseServerClient();
-  const workspace = await readDatabaseWorkspace(supabase, identity.user.id, identity.role);
+  const [workspace,catalogResult]=await Promise.all([
+    readDatabaseWorkspace(identity.supabase,identity.user.id,identity.role,{includeProducts:identity.role!=="seller"}),
+    identity.supabase.rpc("rpc_pos_catalog"),
+  ]);
+  const catalog=posCatalogPage.safeParse(catalogResult.data);
 
   return (
     <div>
@@ -34,6 +37,7 @@ export default async function DatabaseWorkspacePage() {
         <DatabaseOperations
           role={identity.role}
           products={workspace.products}
+          initialCatalog={!catalogResult.error&&catalog.success?catalog.data:null}
           suppliers={workspace.suppliers}
           categories={workspace.categories}
           cashSession={workspace.cashSession}

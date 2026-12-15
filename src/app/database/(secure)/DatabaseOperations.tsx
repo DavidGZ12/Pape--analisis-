@@ -187,6 +187,7 @@ export function SalePanel({initialCatalog,categories,hasOpenCash}: {
   initialCatalog:PosCatalogPage|null;categories:Category[];hasOpenCash:boolean;
 }) {
   const [edits,setEdits]=useState<Record<string,CartItem>>({});
+  const [submitError,setSubmitError]=useState(false);
   const [payment,setPayment]=useState<string|null>(null);
   const blocked=useRef(false);
   const [revision,reload]=useState(0);
@@ -272,12 +273,14 @@ export function SalePanel({initialCatalog,categories,hasOpenCash}: {
       {!hasOpenCash&&<p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Abre caja antes de confirmar ventas.</p>}
       <form action={action} onSubmit={event=>{
         if(blocked.current){event.preventDefault();return;}
+        setSubmitError(false);
         try {
           prepareSale(event);
           sessionStorage.setItem(pendingCartKey,JSON.stringify({items,payment:selectedPayment}));
           blocked.current=true;
         }catch{
           event.preventDefault();
+          setSubmitError(true);
         }
       }} className="mt-4">
         <input type="hidden" name="idempotency_key" defaultValue="" />
@@ -325,6 +328,7 @@ export function SalePanel({initialCatalog,categories,hasOpenCash}: {
           </select>
         </label>
         <button disabled={!payload.length||!hasOpenCash||pending} className="mt-4 rounded-lg bg-[#142B24] px-5 py-3 font-semibold text-white disabled:opacity-50">{pending?"Confirmando en servidor...":"Confirmar venta"}</button>
+        {submitError&&<p role="alert">Activa el almacenamiento de sesión para identificar reintentos antes de cobrar.</p>}
         <Feedback state={state}/>
       </form>
     </section>
@@ -461,18 +465,20 @@ export function DatabaseOperations({
   products,
   suppliers,
   cashSession,
+  initialCatalog,
   categories
 }: {
   role: "owner" | "admin" | "seller";
   products: Product[];
   suppliers: Supplier[];
   cashSession: CashSession | null;
+  initialCatalog: PosCatalogPage|null;
   categories: Category[];
 }) {
   return (
     <div className="space-y-5">
       <CashPanel session={cashSession} />
-      <SalePanel products={products} categories={categories} hasOpenCash={Boolean(cashSession)} />
+      <SalePanel initialCatalog={initialCatalog} categories={categories} hasOpenCash={Boolean(cashSession)} />
       {role !== "seller" && <PurchasePanel products={products} suppliers={suppliers} />}
     </div>
   );
