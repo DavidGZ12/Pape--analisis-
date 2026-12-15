@@ -145,3 +145,8 @@ La prueba de catálogo administrativo emplea una cuenta ficticia administrativa 
 ### Validación de roles CI #309
 
 Las pruebas de interfaz autenticada y compatibilidad Supabase pasaron en CI #309. La batería de operaciones administrativas que reutiliza al propietario y su sesión de caja se ejecuta con un trabajador para evitar que pruebas paralelas abran o cierren la misma caja. Los escenarios de compatibilidad y carga conservan identidades ficticias independientes. No se cambiaron RLS, permisos, acceso a costos ni endpoints en este incremento. Resultado en [CI #309](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49659100065).
+
+
+### Controles y prueba de sesión CI #315
+
+CI #315 pasó las 13 pruebas de interfaz Supabase con un trabajador para evitar interferencia por la sesión de caja de propietario compartida. Los nueve escenarios de compatibilidad utilizan cuentas independientes por navegador y pasaron en Chromium, Firefox y WebKit. El cambio afecta únicamente aislamiento/orden de tests y espera de UI. No alteró RLS, matriz de roles, columnas visibles, permisos de costos o seguridad de recuperación de comprobantes. [Resultado CI](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49674265931).

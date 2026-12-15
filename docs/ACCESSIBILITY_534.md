@@ -112,3 +112,8 @@ Los escaneos automatizados y la evidencia de pantallas completaron. Se detectó 
 El job de integración ejecutó y aprobó 17 pruebas automatizadas axe en pantallas operativas y administrativas, incluyendo POS/compras, catálogo, caja, reportes, planeación, analítica, inventarios, proveedores, servicios, usuarios, ingresos, gastos, inversiones y capital. También pasó la comprobación automatizada de reflujo y foco en POS/compras. Capturas y reportes se conservaron en el [artefacto visual de CI #309](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49659100065/artifacts/16937297700).
 
 Esto no acredita conformidad WCAG 2.2 AA integral. Continúan pendientes pruebas manuales con lector de pantalla, contraste de estados interactivos, zoom nativo al 200%, objetivos táctiles y la revisión de preferencias de movimiento reducido en todos los módulos y temas.
+
+
+### CI #315
+
+Pasaron 17 escaneos automatizados axe, incluidas pantallas operativas/administrativas, los temas y la prueba de reflujo/foco ya descrita. Las evidencias están en el [artefacto visual de CI #315](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49674265931/artifacts/16942938121). La ejecución no sustituye evaluación manual ni acredita conformidad integral WCAG 2.2 AA. Permanecen pendientes lector de pantalla real, zoom nativo al 200%, contraste de estados interactivos y objetivos táctiles en todos los módulos/temas.

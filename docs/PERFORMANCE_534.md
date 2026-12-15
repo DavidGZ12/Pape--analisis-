@@ -95,3 +95,12 @@ Se compararon builds de referencia y candidato en el mismo runner, seis muestras
 En caché caliente, navegación 186.430/18.376 frente a 167.848/19.520 ms, TTFB 37.650/7.200 frente a 45.250/2.425 ms, LCP 382/12 frente a 388/9 ms, búsqueda 347.431/4.478 frente a 348.106/7.424 ms. Los bytes JS transferidos fueron cero en ambos casos por caché. Solicitudes servidor→Supabase del recorrido: 504 frente a 444. Tamaño total de chunks 2,135,145 frente a 2,155,729 bytes. Las métricas no son resultados de producción y el total de chunks no disminuyó.
 
 El POS de laboratorio registró confirmación en 137.979 ms; las seis muestras de confirmación en el probe pareado se encuentran en el artefacto. Se mantienen las limitaciones de runner efímero y rutas instrumentadas. Las seis descargas de 97,129 bytes midieron 98.7–112.5 ms de tiempo total en referencia y 94.3–125.9 ms en candidato. No se obtuvo medición independiente de pico de memoria por proceso/capa.
+
+
+### Comparación repetida CI #315
+
+Referencia y candidato se ejecutaron seis veces por condición en el mismo runner y fixture aislado. El artefacto reproducible está en [CI #315](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49674265931/artifacts/16943516955). Medianas/IQR en caché fría, referencia→candidato: preparación 480.722/4.285→470.623/20.870 ms; búsqueda 362.356/4.881→363.001/3.785 ms; navegación 198.181/23.633→190.449/12.584 ms; TTFB 33.650/2.875→30.100/10.725 ms; JavaScript transferido 194,635→186,000 bytes; LCP 454/10→438/22 ms; CLS 0.002→0.002; interacción controlada 28/14→40/12 ms. La interacción del candidato fue mayor.
+
+En caché caliente, mediana/IQR de navegación 223.286/23.206→208.226/6.691 ms; búsqueda 357.151/5.848→357.672/2.771 ms; TTFB 53.500/14.825→49.800/4.525 ms; LCP 400/15→394/19 ms; CLS 0→0; interacción 24/6→36/8 ms. Se observaron 49 solicitudes por cada build caliente. El recorrido completo registró 504 llamadas servidor→Supabase en referencia y 444 candidato. Tamaño total de chunks 2,135,145→2,155,729 bytes. No se presenta una mejora global porque algunas métricas candidatas empeoraron y los chunks crecieron.
+
+Seis descargas de 97,129 bytes midieron 116.7–150 ms en referencia y 112–140.9 ms en candidato. La cancelación de consulta/transferencia en el escenario de 1,000 filas reportó 63,050 bytes parciales. La suite no capturó pico de memoria por capa. Son mediciones de laboratorio efímero, no de producción.
