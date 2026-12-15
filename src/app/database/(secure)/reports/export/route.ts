@@ -22,7 +22,7 @@ export async function GET(request:NextRequest) {
   const result=await identity.supabase.rpc("rpc_report_export",{
     p_module:moduleName,p_from:filters.from||null,p_to:filters.to||null,
     p_method:filters.method||null,p_category:filters.category||null,p_query:filters.q||null,
-  });
+  }).abortSignal(request.signal);
   const rows=exportRowsSchema.safeParse(result.data);
   if(result.error||!rows.success)return new Response("Exportación no disponible.",{status:502});
   return snapshotCsv(rows.data,numeric,moduleName);

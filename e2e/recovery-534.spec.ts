@@ -39,6 +39,7 @@ test("committed sale with a lost response stays bound to its actor and receipt @
   await expect(pending).toBeVisible();
   await expect(page.getByRole("combobox",{name:/Método de pago/}).first()).toBeDisabled();
   await page.getByRole("button",{name:"Cerrar sesión"}).click();
+  await expect(page).toHaveURL(/login/);
   await login(page,"ADMIN");
   await page.goto("/database/sales");
   await expect(pending).toHaveCount(0);
@@ -46,6 +47,7 @@ test("committed sale with a lost response stays bound to its actor and receipt @
     data:{actor,operation:"rpc_create_sale",key,retire:false},
   })).status()).toBe(403);
   await page.getByRole("button",{name:"Cerrar sesión"}).click();
+  await expect(page).toHaveURL(/login/);
   await login(page,"RECOVERY");
   await page.goto("/database/sales");
   await pending.getByRole("button",{name:"Consultar estado"}).click();

@@ -5,7 +5,7 @@ for(const build of ["reference","candidate"]){
   result[build]={};
   for(const cache of ["cold-browser","warm-browser"]){
     result[build][cache]={};
-    for(const key of ["readyMs","searchMs","navigationMs","loadRequests","ttfbMs","jsTransferBytes","lcp","cls","interaction"]){
+    for(const key of ["readyMs","searchMs","beforeRequestMs","requestMs","navigationMs","loadRequests","ttfbMs","jsTransferBytes","lcp","cls","interaction"]){
       const sorted=rows.filter(row=>row.cache===cache).map(row=>row[key]).filter(Number.isFinite).sort((a,b)=>a-b);
       if(sorted.length===0){result[build][cache][key]={samples:0};continue;}
       const quantile=p=>{
@@ -17,6 +17,9 @@ for(const build of ["reference","candidate"]){
     }
   }
   result[build].exportSamples=exports;
+  for(const lab of ["startup","write"]){
+    result[build][lab]=JSON.parse(await readFile("lab534/"+build+"-"+lab+".json","utf8"));
+  }
   result[build].serverRequests=Number(await readFile("lab534/"+build+"-server-requests.txt","utf8"));
   result[build].chunkBytes=Number(await readFile("lab534/"+build+"-chunk-bytes.txt","utf8"));
 }

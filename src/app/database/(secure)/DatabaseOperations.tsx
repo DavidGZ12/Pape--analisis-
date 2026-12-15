@@ -206,11 +206,11 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
     <section className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
       <h2 className="font-display text-lg font-bold text-[#142B24]">Punto de venta · base de pruebas</h2>
       <p className="mt-1 text-sm text-gray-600">El servidor confirma precio, cantidades y stock antes del cobro.</p>
-      <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+      <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem_auto]">
         <input type="search" maxLength={120} value={query} onKeyDown={event=>{
           if(event.key==="Enter"&&!event.nativeEvent.isComposing){event.preventDefault();setImmediateQuery(requestKey);}
         }} onChange={event=>{setQuery(event.target.value);setPage(0);}} aria-label="Buscar productos para vender" placeholder="Buscar por nombre o SKU" className="rounded-lg border px-3 py-3" />
-        <select value={category} onChange={event=>{setCategory(event.target.value);setPage(0);}} aria-label="Filtrar venta por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        <select value={category} onChange={event=>{setCategory(event.target.value);setPage(0);}} aria-label="Filtrar venta por categoría" className="min-w-0 rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
         <button type="button" aria-pressed={favorites} onClick={()=>{setFavorites(value=>!value);setPage(0);}} className="rounded-lg border px-4 py-3 font-semibold">★ Favoritos</button>
       </div>
       {!hasOpenCash&&<p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Abre caja antes de confirmar ventas.</p>}

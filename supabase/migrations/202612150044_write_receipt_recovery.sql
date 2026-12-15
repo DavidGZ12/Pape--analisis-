@@ -16,7 +16,7 @@ declare
   v_payload jsonb;
   v_retired constant jsonb := '{"recovery_retired":true}'::jsonb;
 begin
-  if v_actor is null or v_role is null then
+  if v_actor is null or not public.is_active_business_account() then
     raise exception 'Active commercial account required' using errcode='42501';
   end if;
   if p_operation is null or p_key is null or p_retire is null or p_operation not in (

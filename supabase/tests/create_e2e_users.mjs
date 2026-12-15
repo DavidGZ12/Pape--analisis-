@@ -9,7 +9,7 @@ const owner=createClient(url,anon,{auth:{autoRefreshToken:false,persistSession:f
 const signed=await owner.auth.signInWithPassword({email:ownerEmail,password:ownerPassword});
 if(signed.error||!signed.data.user)throw new Error("No inició sesión el propietario efímero.");
 const rows=[];
-for(const role of ["admin","seller","inactive","stress","recovery","chromium","firefox","webkit"]){
+for(const role of ["admin","seller","inactive","stress","recovery","benchref","benchcand","chromium","firefox","webkit",...Array.from({length:20},(_,index)=>"vu"+(index+1))]){
  const email="plb-e2e-"+role+"-"+randomUUID()+"@example.test";
  const password="PLB-E2E-"+randomUUID()+"!";
  const created=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{name:"Prueba "+role}});

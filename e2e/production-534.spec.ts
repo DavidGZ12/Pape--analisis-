@@ -41,11 +41,17 @@ test("paired production-build browser probe @supabase @production",async({browse
       const readyMs=performance.now()-start;
       const loadRequests=requests;
       const search=page.getByRole("searchbox",{name:"Buscar productos para vender"});
+      const browserSearchStart=await page.evaluate(()=>performance.now());
       const queryStart=performance.now();
       await search.pressSequentially("TEST-PURCHASE");
       await expect(page.getByLabel("Cantidad Cuaderno ficticio CI")).toBeVisible();
       await expect(page.getByLabel("Cantidad Lápiz ficticio CI")).toHaveCount(0);
       const searchMs=performance.now()-queryStart;
+      const queryNetwork=await page.evaluate(start=>{
+        const entry=(performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+          .filter(row=>row.name.includes("/database/sales/catalog?")&&row.startTime>=start).at(-1);
+        return entry?{beforeRequestMs:entry.startTime-start,requestMs:entry.responseEnd-entry.startTime}:null;
+      },browserSearchStart);
       const vitals=await page.evaluate(async()=>{
         await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
         const timing=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
@@ -57,7 +63,7 @@ test("paired production-build browser probe @supabase @production",async({browse
       const navigationStart=performance.now();
       await page.getByRole("link",{name:"Reportes financieros",exact:true}).click();
       await expect(page.getByRole("heading",{name:"Reportes financieros",exact:true})).toBeVisible();
-      samples.push({trial,cache,readyMs,searchMs,loadRequests,navigationMs:performance.now()-navigationStart,...vitals});
+      samples.push({trial,cache,readyMs,searchMs,loadRequests,navigationMs:performance.now()-navigationStart,beforeRequestMs:queryNetwork?.beforeRequestMs??null,requestMs:queryNetwork?.requestMs??null,...vitals});
       page.off("request",count);
     }
     exports.push(await page.evaluate(async()=>{
@@ -79,4 +85,41 @@ test("paired production-build browser probe @supabase @production",async({browse
   }
   await mkdir("lab534",{recursive:true});
   await writeFile("lab534/"+process.env.PLB_LAB_LABEL+".json",JSON.stringify({samples,exports},null,2));
+});
+
+test("paired production confirmation and immediate SKU entry @supabase @production",async({page})=>{
+  test.setTimeout(120000);
+  const label=process.env.PLB_LAB_LABEL;
+  const profile=label==="reference"?"BENCHREF":"BENCHCAND";
+  await page.goto("/database/login");
+  await page.getByLabel("Correo").fill(process.env["PLB_E2E_"+profile+"_EMAIL"]!);
+  await page.getByLabel("Contraseña").fill(process.env["PLB_E2E_"+profile+"_PASSWORD"]!);
+  await page.getByRole("button",{name:"Iniciar sesión"}).click();
+  await expect(page).toHaveURL(/\/database$/);
+  await page.getByLabel(/Fondo inicial MXN/).fill("0");
+  await page.getByRole("button",{name:"Abrir caja"}).click();
+  await expect(page.getByText("Caja abierta en Supabase.",{exact:true})).toBeVisible();
+  const samples=[];
+  for(let trial=0;trial<6;trial++){
+    await page.goto("/database/sales");
+    const search=page.getByRole("searchbox",{name:"Buscar productos para vender"});
+    const started=performance.now();
+    await search.fill("POS042-1050");
+    await search.press("Enter");
+    const amount=page.getByLabel("Cantidad ZZ Ficticio POS 1050");
+    await expect(amount).toBeVisible();
+    const enterSearchMs=performance.now()-started;
+    await amount.fill("1");
+    await page.getByRole("combobox",{name:/Método de pago/}).first().selectOption("transfer");
+    const saleStart=performance.now();
+    await page.getByRole("button",{name:"Confirmar venta",exact:true}).click();
+    await expect(page.getByText(/Venta confirmada en Supabase/)).toBeVisible();
+    samples.push({trial,enterSearchMs,confirmationMs:performance.now()-saleStart});
+  }
+  await page.goto("/database");
+  await page.getByLabel("Efectivo contado",{exact:true}).fill("0");
+  await page.getByRole("button",{name:"Cerrar caja",exact:true}).click();
+  await expect(page.getByText(/Corte guardado/)).toBeVisible();
+  await mkdir("lab534",{recursive:true});
+  await writeFile("lab534/"+label+"-write.json",JSON.stringify(samples,null,2));
 });
