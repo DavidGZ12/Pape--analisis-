@@ -171,7 +171,7 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_TEST_ANON_KEY"
           export PLB_E2E_OWNER_EMAIL="$PLB_E2E_OWNER_EMAIL"
           export PLB_E2E_OWNER_PASSWORD="$PLB_E2E_OWNER_PASSWORD"
-          npx playwright test --grep @supabase --grep-invert '@compat|@production|@axe' --output=test-results/supabase
+          npx playwright test --grep @supabase --grep-invert '@compat|@production|@axe' --workers=1 --output=test-results/supabase
       - name: Exercise independent browser write scenarios
         if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
         env:
