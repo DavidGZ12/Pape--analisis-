@@ -3,6 +3,7 @@
 import {
   useActionState,
   useEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
   type FormEvent
@@ -178,25 +179,33 @@ export function SalePanel({ products, categories, hasOpenCash }: { products: Pro
   const [state, action, pending] = useActionState(createSaleAction, idle);
   const prepareSale = useIdempotencySubmit("create-sale", state);
   const savedPayload = useSyncExternalStore(subscribePendingSale, getPendingSaleSnapshot, () => "");
-  let savedQuantities: Record<string, string> = {};
-  try {
-    const savedItems = JSON.parse(savedPayload) as { product_id: string; quantity: string }[];
-    savedQuantities = Object.fromEntries(
-      savedItems.map((item) => [item.product_id, item.quantity])
-    );
-  } catch {
-    savedQuantities = {};
-  }
+  const savedQuantities=useMemo<Record<string,string>>(()=>{
+    try {
+      const savedItems=JSON.parse(savedPayload) as {product_id:string;quantity:string}[];
+      return Object.fromEntries(savedItems.map(item=>[item.product_id,item.quantity]));
+    } catch {
+      return {};
+    }
+  },[savedPayload]);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [payment, setPayment] = useState("cash");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const visibleProducts = products
-    .filter((product) => (!category || product.category_id === category)
-      && (!favoritesOnly || product.is_favorite)
-      && [product.name, product.sku].some((value) => value.toLowerCase().includes(query.toLowerCase())))
-    .sort((left, right) => Number(right.is_favorite) - Number(left.is_favorite) || left.name.localeCompare(right.name, "es"));
+  const [page,setPage]=useState(0);
+  const names=useMemo(()=>new Map(categories.map(item=>[item.id,item.name])),[categories]);
+  const searchable=useMemo(()=>[...products]
+    .sort((left,right)=>Number(right.is_favorite)-Number(left.is_favorite)||left.name.localeCompare(right.name,"es"))
+    .map(product=>({product,name:product.name.toLowerCase(),sku:product.sku.toLowerCase()})),[products]);
+  const matching=useMemo(()=>{
+    const term=query.toLowerCase();
+    return searchable.filter(({product,name,sku})=>(!category||product.category_id===category)
+      &&(!favoritesOnly||product.is_favorite)&&(name.includes(term)||sku.includes(term)));
+  },[searchable,query,category,favoritesOnly]);
+  const pageSize=30;
+  const lastPage=Math.max(0,Math.ceil(matching.length/pageSize)-1);
+  const currentPage=Math.min(page,lastPage);
+  const visibleProducts=matching.slice(currentPage*pageSize,(currentPage+1)*pageSize).map(item=>item.product);
   const effectiveQuantities = { ...savedQuantities, ...quantities };
   const payload = products
     .filter((product) => Number(effectiveQuantities[product.id] || 0) > 0)
@@ -211,9 +220,9 @@ export function SalePanel({ products, categories, hasOpenCash }: { products: Pro
         navegador.
       </p>
       <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Buscar productos para vender" placeholder="Buscar por nombre o SKU" className="rounded-lg border px-3 py-3" />
-        <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Filtrar venta por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-        <button type="button" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly((value) => !value)} className="rounded-lg border px-4 py-3 font-semibold">{favoritesOnly ? "Ver todos" : "★ Favoritos"}</button>
+        <input type="search" value={query} onChange={(event) => {setQuery(event.target.value);setPage(0);}} aria-label="Buscar productos para vender" placeholder="Buscar por nombre o SKU" className="rounded-lg border px-3 py-3" />
+        <select value={category} onChange={(event) => {setCategory(event.target.value);setPage(0);}} aria-label="Filtrar venta por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        <button type="button" aria-pressed={favoritesOnly} onClick={() => {setFavoritesOnly(value=>!value);setPage(0);}} className="rounded-lg border px-4 py-3 font-semibold">{favoritesOnly ? "Ver todos" : "★ Favoritos"}</button>
       </div>
       {!hasOpenCash && (
         <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
@@ -241,13 +250,13 @@ export function SalePanel({ products, categories, hasOpenCash }: { products: Pro
             {visibleProducts.map((product) => (
               <label
                 key={product.id}
-                className="grid grid-cols-[1fr_8rem_6rem] items-center gap-3 py-3 text-sm"
+                className="grid grid-cols-[minmax(0,1fr)_auto_4rem] sm:grid-cols-[minmax(0,1fr)_8rem_6rem] items-center gap-3 py-3 text-sm"
               >
                 <span>
                   <strong>{product.name}</strong>
                   {product.image_url && <span role="img" aria-label={"Foto de " + product.name} className="mt-1 block h-12 w-12 rounded-md bg-cover bg-center" style={{ backgroundImage: `url("${product.image_url}")` }} />}
                   {product.is_favorite && <small className="ml-2 text-[#8a7440]">★ Favorito</small>}
-                  {product.category_id && <small className="mt-1 block text-gray-500">{categories.find((item) => item.id === product.category_id)?.name || "Sin categoría"}</small>}
+                  {product.category_id && <small className="mt-1 block text-gray-500">{names.get(product.category_id) || "Sin categoría"}</small>}
                   <small className="block text-gray-500">
                     {product.sku} · stock {product.stock}
                   </small>
@@ -275,6 +284,11 @@ export function SalePanel({ products, categories, hasOpenCash }: { products: Pro
             ))}
             {!visibleProducts.length && <p className="py-4 text-sm text-gray-600">No hay artículos que coincidan con estos filtros.</p>}
           </div>
+          {lastPage>0&&<nav aria-label="Páginas de artículos" className="mt-3 flex flex-wrap items-center gap-3">
+            <button type="button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)} className="min-h-11 rounded border px-3 disabled:opacity-50">Anterior</button>
+            <span role="status">Página {currentPage+1} de {lastPage+1}</span>
+            <button type="button" disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)} className="min-h-11 rounded border px-3 disabled:opacity-50">Siguiente</button>
+          </nav>}
           <label className="mt-3 block text-sm">
             Método de pago
             <select

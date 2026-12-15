@@ -64,3 +64,12 @@ button, input { font: inherit; }
     font-variant-numeric: tabular-nums;
   }
 }
+
+@media screen {
+  .database-workspace :focus-visible { outline: 3px solid #247A57; outline-offset: 3px; }
+  :root[data-theme="dark"] .database-workspace :focus-visible { outline-color: #8DD3AA; }
+  :root[data-theme="dark"] .database-workspace a:hover { background-color: #35463C; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .database-workspace { scroll-behavior: auto; }
+}

@@ -7,17 +7,14 @@ export const dynamic = "force-dynamic";
 
 export default async function SalesPage() {
   const identity = await requireDatabaseIdentity();
-  const workspace = await readDatabaseWorkspace(identity.supabase, identity.user.id, identity.role);
-  const serviceResult = await identity.supabase.from("services").select("id,sku,name,sale_price,is_active").eq("is_active", true).order("name");
-  const lineResults = await Promise.all(
-    workspace.sales.map((sale) =>
-      identity.supabase.rpc("rpc_sale_items_for_current_user", { p_sale_id: sale.id })
-    )
-  );
-  const sales = workspace.sales.map((sale, index) => ({
-    ...sale,
-    lines: lineResults[index].error ? [] : lineResults[index].data || []
-  }));
+  const [workspace,serviceResult]=await Promise.all([
+    readDatabaseWorkspace(identity.supabase,identity.user.id,identity.role,{includeSuppliers:false}),
+    identity.supabase.from("services").select("id,sku,name,sale_price,is_active").eq("is_active",true).order("name"),
+  ]);
+  const details=workspace.sales.length
+    ?await identity.supabase.rpc("rpc_recent_sale_details",{p_sale_ids:workspace.sales.map(sale=>sale.id)})
+    :null;
+  const sales=workspace.sales.map(sale=>({...sale,lines:details?.data?.[sale.id]??[]}));
   return (
     <div className="space-y-5">
       <header>
@@ -29,6 +26,7 @@ export default async function SalesPage() {
       <SalePanel products={workspace.products} categories={workspace.categories} hasOpenCash={Boolean(workspace.cashSession)} />
       <ServiceSalePanel services={serviceResult.data || []} hasOpenCash={Boolean(workspace.cashSession)} />
       {serviceResult.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-900">No se pudieron cargar servicios desde Supabase. No se usarán datos demo.</p>}
+      {details?.error&&<p role="alert">No se pudo cargar el detalle de los tickets. Actualiza la página antes de registrar devoluciones.</p>}
       <SalesHistory sales={sales} />
     </div>
   );

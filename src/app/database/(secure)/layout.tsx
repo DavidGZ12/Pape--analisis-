@@ -10,6 +10,7 @@ export default async function DatabaseWorkspaceLayout({
   const identity = await requireDatabaseIdentity();
   return (
     <div className="database-workspace min-h-screen bg-[#F7F8F4] text-[#202824]">
+      <a href="#database-main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 print:hidden">Saltar al contenido</a>
       <header className="print:hidden flex flex-wrap items-center justify-between gap-3 border-b border-[#dfe6df] bg-white px-4 py-4 md:px-8">
         <div>
           <Link
@@ -47,7 +48,7 @@ export default async function DatabaseWorkspaceLayout({
           </button>
         </form>
       </header>
-      <main className="database-content mx-auto min-w-0 max-w-7xl p-4 md:p-8">{children}</main>
+      <main id="database-main" tabIndex={-1} className="database-content mx-auto min-w-0 max-w-7xl p-4 md:p-8">{children}</main>
     </div>
   );
 }

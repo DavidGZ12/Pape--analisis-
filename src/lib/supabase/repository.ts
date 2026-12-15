@@ -4,7 +4,7 @@ import type { createSupabaseServerClient } from "./server";
 type ServerClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
 /** Read only fields that are safe for the authenticated workspace catalog. */
-export async function readDatabaseWorkspace(supabase: ServerClient, userId: string, role: string) {
+export async function readDatabaseWorkspace(supabase: ServerClient, userId: string, role: string, {includeSuppliers=true}: {includeSuppliers?:boolean} = {}) {
   const [products, cashSession, suppliers, sales, categories] = await Promise.all([
     supabase
       .from("products")
@@ -17,7 +17,7 @@ export async function readDatabaseWorkspace(supabase: ServerClient, userId: stri
       .eq("opened_by", userId)
       .is("closed_at", null)
       .maybeSingle(),
-    role === "seller"
+    !includeSuppliers || role === "seller"
       ? Promise.resolve({ data: [], error: null })
       : supabase.from("suppliers").select("id,name").order("name"),
     supabase
