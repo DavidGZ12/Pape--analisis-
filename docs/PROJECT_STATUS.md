@@ -680,3 +680,8 @@ La matriz 534 registra las pruebas previstas, resultados ejecutados y límites. 
 ### Resultado adicional de CI #300
 
 El head 71239ced5972f70e07c3c1414345610e86ea5b3f confirmó la cuenta administrativa separada para la prueba del catálogo, paginación más allá de 1,000 registros, recuperación de una venta confirmada con respuesta perdida, escaneos axe, comparación apareada, estrés y mediciones de exportación. En la segunda corrida, verify y database aprobaron. El único fallo restante fue el límite de cinco segundos en la aserción del timeout de WebKit. Se amplió a 15 segundos para cubrir el timeout interno de 10 segundos, manteniendo la verificación de error y recuperación. El nuevo CI debe validar el ajuste. Fase 5.3.4 abierta.
+
+
+### Observaciones de CI #301
+
+El head b1cf96dd0f0359a93eba3dd6b1cb2f04c92301fe aprobó verify y database. Se encontraron dos defectos funcionales en integración. El patrón HTML de SKU de servicio no era válido para Chromium actual y la simulación de timeout WebKit no confirmaba que la ruta hubiera interceptado la búsqueda. Se escapó el guion del patrón conservando la validación y se cambió la interceptación a una condición explícita por ruta, con aserción de que la solicitud se capturó. Performance, axe, carga y exportación completaron. El siguiente CI debe confirmar las correcciones y la fase permanece abierta.

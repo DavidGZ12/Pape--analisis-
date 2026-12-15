@@ -69,3 +69,10 @@ La resolución del 14 de diciembre de 2026 autoriza implementación en entorno a
 Head de código probado: 71239ced5972f70e07c3c1414345610e86ea5b3f. En el primer intento, verify e integración aprobaron salvo la prueba WebKit y database no inició por un 403 temporal de apt-get update. En el intento siguiente, verify y database aprobaron. La interfaz autenticada, axe, comparación de producción, estrés, exportaciones y evidencia visual también terminaron correctamente. La matriz de compatibilidad falló de nuevo en la aserción de cinco segundos que esperaba el mensaje tras la simulación de timeout de WebKit.
 
 Se amplió esa espera a 15 segundos, por encima del timeout interno de 10 segundos de la consulta, y se conservó la aserción del mensaje de error y la recuperación posterior. Ese ajuste y esta consolidación documental quedan sujetos a CI nuevo. Los artefactos del segundo intento están disponibles en [CI #300](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49636363319). La fase permanece abierta.
+
+
+## Observaciones de CI #301
+
+El head b1cf96dd0f0359a93eba3dd6b1cb2f04c92301fe aprobó verify y database. La integración falló en un flujo de venta y compra porque Chromium rechazó el patrón HTML de SKU de servicios bajo el modo Unicode sets del atributo pattern. También falló el flujo de timeout WebKit porque la solicitud simulada no fue interceptada de manera verificable y el estado de error no apareció a tiempo. Se corrigió el escape del patrón y la prueba ahora utiliza una coincidencia de URL por ruta y exige que la ruta de timeout haya interceptado la solicitud. La nueva validación queda pendiente.
+
+La comparación de rendimiento, escaneos axe, carga, exportaciones y evidencia visual finalizaron. Los recorridos de Firefox registraron además una descarga temporal fallida del navegador, que el runner resolvió para continuar el resto de la matriz; el resultado debe leerse junto con el fallo de compatibilidad WebKit. [CI #301 y artefactos](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49641761719). La fase sigue abierta.

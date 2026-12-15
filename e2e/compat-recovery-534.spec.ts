@@ -19,8 +19,10 @@ test("independent recovery after timeouts and authentication loss @supabase @com
   await expect(page.getByText("Caja abierta en Supabase.",{exact:true})).toBeVisible();
   await page.goto("/database/sales");
   const sku="RECOVER534-"+info.project.name;
-  await page.route("**/database/sales/catalog?*",route=>route.fulfill({status:504,body:"timeout"}),{times:1});
+  let catalogTimedOut=false;
+  await page.route(url=>url.pathname==="/database/sales/catalog",async route=>{catalogTimedOut=true;await route.fulfill({status:504,contentType:"application/json",body:JSON.stringify({error:"timeout"})})},{times:1});
   await page.getByRole("searchbox",{name:"Buscar productos para vender"}).fill(sku);
+  await expect.poll(()=>catalogTimedOut).toBe(true);
   const alert=page.getByRole("alert").filter({hasText:"No se pudo consultar el catálogo"});
   await expect(alert).toBeVisible({timeout:15000});
   await page.getByRole("button",{name:"Reintentar búsqueda"}).click();

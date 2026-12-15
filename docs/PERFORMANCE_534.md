@@ -81,3 +81,8 @@ El laboratorio de exportación mide PostgREST, Next.js y Chromium por etapas. Co
 ### Corrida CI #300 sobre el head 71239ced
 
 El job de comparación de producción completó ambas compilaciones sobre el mismo runner y los datos ficticios del workflow. La medición incluye seis arranques por build, seis cobros, interacción de búsqueda, LCP, CLS, solicitudes a Supabase y bytes transferidos. El artefacto de la repetición está disponible en [CI #300](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49636363319/artifacts/16927496686). La comparación sigue siendo de laboratorio y no representa usuarios ni infraestructura de producción. El análisis comparativo de paquetes y navegación permanece limitado a las rutas instrumentadas.
+
+
+### Repetición CI #301
+
+La compilación de referencia y la candidata completaron el recorrido instrumentalizado sobre el runner aislado. El artefacto de comparación corresponde al [head b1cf96d](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49641761719/artifacts/16929205751). Las cifras siguen limitadas a los recorridos y a la infraestructura efímera descritos arriba.

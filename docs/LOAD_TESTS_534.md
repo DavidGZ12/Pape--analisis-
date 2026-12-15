@@ -61,3 +61,8 @@ Las exportaciones usan 1k, 10k, 50k y 100k partidas, con una fecha ficticia prop
 ### Ejecución CI #300
 
 El escenario mixto con sesiones ficticias independientes completó las escalas configuradas de 1, 5, 10 y 20 usuarios virtuales y la conciliación de ventas, compras, devoluciones, servicios, existencias y caja. La prueba heredada de 216 ventas se conserva. Las exportaciones probaron la consistencia materializada, PostgREST, Next.js, Chromium, interrupciones y tamaños hasta 100,000 filas cuando cada capa pudo completar la respuesta. En este runner los recorridos de 50,000 y 100,000 filas a través de PostgREST/Next.js/navegador alcanzaron límites de respuesta o memoria, por lo que solo la carga SQL progresiva llega a 100,000 de manera completa. Los límites y las mediciones están en el [artefacto de CI #300](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49636363319/artifacts/16927496686). El estrés de laboratorio no certifica capacidad de producción.
+
+
+### CI #301
+
+El job completó el escenario de carga, exportación por capas y comparación de producción. Los criterios de consulta, conciliación y abortado siguen sujetos a los límites de volumen documentados para este runner. Los resultados se adjuntaron a [CI #301](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49641761719/artifacts/16929205751). El job de integración no quedó aprobado por fallos separados de interfaz y compatibilidad que se corrigen en el incremento siguiente.

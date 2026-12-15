@@ -100,3 +100,8 @@ La evaluación completa por criterio, el uso de lectores de pantalla y las compr
 ### Escaneos de CI #300
 
 La corrida completó los recorridos automatizados axe de módulos operativos y administrativos en temas claro y oscuro, además de foco y reflujo existentes. La evidencia visual de los dos intentos está adjunta a [CI #300](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49636363319). No acredita por sí sola conformidad WCAG 2.2 AA. Siguen pendientes la validación con lector de pantalla real y las verificaciones manuales de zoom nativo, objetivos táctiles y contraste de estados interactivos.
+
+
+### CI #301
+
+Los escaneos automatizados y la evidencia de pantallas completaron. Se detectó además que el navegador rechazaba el patrón HTML de SKU de servicio con la expresión regular moderna del atributo pattern. El patrón se escapó para mantener la misma validación funcional y se añadió una prueba del flujo de servicio. La evidencia visual está en [CI #301](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49641761719/artifacts/16929270719). La corrección espera nuevo CI. La revisión manual WCAG sigue abierta.
