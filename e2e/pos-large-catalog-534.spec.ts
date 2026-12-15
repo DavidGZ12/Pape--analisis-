@@ -36,6 +36,15 @@ test("POS PostgreSQL paging sells a SKU beyond the PostgREST row cap @supabase",
   await expect(cart.getByText("ZZ Ficticio POS 1055 × 1")).toBeVisible();
   await page.getByRole("button",{name:"Reintentar búsqueda"}).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.route("**/database/sales",async route=>{
+    if(route.request().method()==="POST")await route.abort();
+    else await route.continue();
+  },{times:1});
+  await page.getByRole("button",{name:"Confirmar venta"}).click();
+  await expect(page.getByText("No se recibió confirmación. Reintenta con el mismo carrito y método de pago.")).toBeVisible();
+  await page.reload();
+  await expect(cart.getByText("ZZ Ficticio POS 1055 × 1")).toBeVisible();
+  await expect(cart.getByText(/Total estimado:.*20\.00/)).toBeVisible();
   await page.getByRole("button",{name:"Confirmar venta"}).evaluate(button=>{
     (button as HTMLButtonElement).click();
     (button as HTMLButtonElement).click();

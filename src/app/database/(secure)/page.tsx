@@ -35,6 +35,7 @@ export default async function DatabaseWorkspacePage() {
       )}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <DatabaseOperations
+          actorId={identity.user.id}
           role={identity.role}
           products={workspace.products}
           initialCatalog={!catalogResult.error&&catalog.success?catalog.data:null}

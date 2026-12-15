@@ -26,7 +26,7 @@ export default async function SalesPage() {
         <p className="mt-2 text-sm text-gray-600">Busca por artículo, filtra categoría, usa favoritos y confirma el pago en caja.</p>
       </header>
       {workspace.error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">No se pudo leer Supabase. No se registró ninguna venta en modo DEMO.</p>}
-      <SalePanel initialCatalog={!catalogResult.error&&catalog.success?catalog.data:null} categories={workspace.categories} hasOpenCash={Boolean(workspace.cashSession)} />
+      <SalePanel key={identity.user.id} actorId={identity.user.id} initialCatalog={!catalogResult.error&&catalog.success?catalog.data:null} categories={workspace.categories} hasOpenCash={Boolean(workspace.cashSession)} />
       <ServiceSalePanel services={serviceResult.data || []} hasOpenCash={Boolean(workspace.cashSession)} />
       {serviceResult.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-900">No se pudieron cargar servicios desde Supabase. No se usarán datos demo.</p>}
       {details?.error&&<p role="alert">No se pudo cargar el detalle de los tickets. Actualiza la página antes de registrar devoluciones.</p>}

@@ -40,7 +40,7 @@ type CashSession = {
 };
 
 const idle: ActionState = { status: "idle", message: "" };
-const pendingCartKey="plb.supabase-test.pending.create-sale.cart";
+const pendingStoragePrefix = "plb.supabase-test.pending.";
 const pendingSaleEvent = "plb-supabase-pending-sale";
 
 function subscribePendingSale(callback: () => void) {
@@ -48,16 +48,12 @@ function subscribePendingSale(callback: () => void) {
   return () => window.removeEventListener(pendingSaleEvent, callback);
 }
 
-function getPendingSaleSnapshot() {
-  return window.sessionStorage.getItem(pendingCartKey) || window.sessionStorage.getItem("plb.supabase-test.pending.create-sale.payload") || "";
-}
-
 function newKey() {
   return crypto.randomUUID();
 }
 
 function useIdempotencySubmit(name: string, state: ActionState) {
-  const storageKey = "plb.supabase-test.pending." + name;
+  const storageKey = pendingStoragePrefix + name;
   const prepare = (event: FormEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
     const formData = new FormData(form);
@@ -66,7 +62,7 @@ function useIdempotencySubmit(name: string, state: ActionState) {
     const saved = sessionStorage.getItem(storageKey);
     const savedSignature = sessionStorage.getItem(storageKey + ".payload");
     const key =
-      (savedSignature===signature||(name==="create-sale"&&savedSignature===formData.get("items"))) && saved && /^[0-9a-f-]{36}$/i.test(saved)
+      savedSignature===signature && saved && /^[0-9a-f-]{36}$/i.test(saved)
         ? saved
         : newKey();
     sessionStorage.setItem(storageKey, key);
@@ -78,7 +74,7 @@ function useIdempotencySubmit(name: string, state: ActionState) {
     if (state.status === "success") {
       sessionStorage.removeItem(storageKey);
       sessionStorage.removeItem(storageKey + ".payload");
-      if(name==="create-sale")sessionStorage.removeItem(pendingCartKey);
+      sessionStorage.removeItem(storageKey + ".cart");
       window.dispatchEvent(new Event(pendingSaleEvent));
     }
   }, [name, state, storageKey]);
@@ -183,8 +179,8 @@ function CashPanel({ session }: { session: CashSession | null }) {
 type CartItem={product_id:string;quantity:string;product:PosProduct|null};
 const mxn=new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"});
 
-export function SalePanel({initialCatalog,categories,hasOpenCash}: {
-  initialCatalog:PosCatalogPage|null;categories:Category[];hasOpenCash:boolean;
+export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
+  actorId:string;initialCatalog:PosCatalogPage|null;categories:Category[];hasOpenCash:boolean;
 }) {
   const [edits,setEdits]=useState<Record<string,CartItem>>({});
   const [submitError,setSubmitError]=useState(false);
@@ -205,8 +201,16 @@ export function SalePanel({initialCatalog,categories,hasOpenCash}: {
       blocked.current=false;
     }
   },idle);
-  const prepareSale=useIdempotencySubmit("create-sale",state);
-  const savedPayload=useSyncExternalStore(subscribePendingSale,getPendingSaleSnapshot,()=>"");
+  const pendingName="create-sale."+actorId;
+  const pendingCartKey=pendingStoragePrefix+pendingName+".cart";
+  const prepareSale=useIdempotencySubmit(pendingName,state);
+  const savedPayload=useSyncExternalStore(subscribePendingSale,()=>{
+    try {
+      return window.sessionStorage.getItem(pendingCartKey) ?? "";
+    } catch {
+      return "";
+    }
+  },()=>"");
   const saved=useMemo(()=>{
     try {
       const value=JSON.parse(savedPayload);
@@ -471,6 +475,7 @@ function PurchasePanel({ products, suppliers }: { products: Product[]; suppliers
 }
 
 export function DatabaseOperations({
+  actorId,
   role,
   products,
   suppliers,
@@ -478,6 +483,7 @@ export function DatabaseOperations({
   initialCatalog,
   categories
 }: {
+  actorId: string;
   role: "owner" | "admin" | "seller";
   products: Product[];
   suppliers: Supplier[];
@@ -488,7 +494,7 @@ export function DatabaseOperations({
   return (
     <div className="space-y-5">
       <CashPanel session={cashSession} />
-      <SalePanel initialCatalog={initialCatalog} categories={categories} hasOpenCash={Boolean(cashSession)} />
+      <SalePanel key={actorId} actorId={actorId} initialCatalog={initialCatalog} categories={categories} hasOpenCash={Boolean(cashSession)} />
       {role !== "seller" && <PurchasePanel products={products} suppliers={suppliers} />}
     </div>
   );
