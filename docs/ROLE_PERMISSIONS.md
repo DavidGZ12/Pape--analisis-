@@ -129,3 +129,5 @@ Propietario y administrador activos pueden ejecutar `rpc_report_export`, `rpc_go
 ## Catálogo POS paginado (042)
 
 `rpc_pos_catalog` es invocadora, aplica RLS y exige cuenta comercial activa. Propietario, administrador y vendedor pueden consultar artículos activos con filtros antes de paginar. Anónimo, cuenta desactivada y JWT de una cuenta desactivada quedan fuera. La respuesta de 30 filas incluye precio de venta, stock y conteo, con una proyección explícita de campos SIN costos. El endpoint autenticado evita almacenamiento en caché y las escrituras siguen en sus RPC transaccionales aprobadas.
+
+El carrito pendiente de un cobro se identifica en la pestaña por la cuenta autenticada. Su recuperación conserva identificador, cantidades y medio de pago para reintentar el mismo envío. PostgreSQL vuelve a validar identidad, caja, inventario, importes e idempotencia. La prueba Playwright de CI #289 verifica recuperación y un solo ticket con el vendedor ficticio.

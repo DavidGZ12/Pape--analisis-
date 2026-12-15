@@ -15,6 +15,13 @@ for(const path of paths)test(`axe records accessibility findings in ${path} @sup
   const scans=[];
   await page.goto("/database/"+path);
   await expect(page.getByRole("main").getByRole("heading",{level:1})).toBeVisible();
+  if(path==="catalog"){
+    const pages=page.getByRole("navigation",{name:"Páginas del catálogo"});
+    await pages.getByRole("button",{name:"Siguiente",exact:true}).click();
+    await expect(pages.getByRole("status")).toContainText("Página 2 de ");
+    await pages.getByRole("button",{name:"Anterior",exact:true}).click();
+    await expect(pages.getByRole("status")).toContainText("Página 1 de ");
+  }
   await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
   await page.addScriptTag({path:resolve("node_modules/axe-core/axe.min.js")});
   for(const theme of ["light","dark"]){

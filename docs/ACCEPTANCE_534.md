@@ -23,15 +23,14 @@ La resolución del 14 de diciembre de 2026 autoriza implementación en entorno a
 
 ## Segundo incremento
 
-| Área | Evidencia esperada en CI | Límite |
+| Área | Resultado y evidencia verificada | Límite de aceptación |
 |---|---|---|
-| POS | Filtro global y venta de POS042-1055, retención de dos artículos, fallo y reintento de búsqueda y doble clic | Validación financiera y disponibilidad en servidor |
-| Comparativo | Dos builds en el mismo runner, seis pares de muestras y resumen de medianas e IQR | Inicio de proceso y cobro aún pendientes de comparación apareada |
-| Frontend | Chunks de ECharts, imágenes diferidas y recuperación del catálogo | Tablas no POS requieren revisión adicional |
-| Exportación | CSV de 1,055 por navegador y planes comparables a 100k SQL | Pico por capa a 100k pendiente |
-| Estrés | Escrituras mixtas con 1, 5, 10 y 20 VU, idempotencia y conciliación | Un actor compartido y memoria del generador |
-| Accesibilidad | Axe por módulo y tema, teclado | Auditoría integral manual y corrección de hallazgos restantes |
-| Compatibilidad | Escrituras con usuarios y productos independientes por motor | Timeout y sesión expirada requieren escenarios adicionales |
-| Entrega | Documentos, PR, resultados por head y matriz vigente | Fase abierta |
-
-El PR registra los resultados ejecutados y los enlaces a artefactos. Se preservan los criterios y evidencias del primer incremento.
+| POS | [CI #289](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535977601/job/152512238670). Venta de POS042-1055, navegación y filtros con dos partidas, fallo de consulta, recuperación del cobro por cuenta y doble clic con un solo ticket. | Conserva validación definitiva de importes y existencias en PostgreSQL. |
+| Comparativo | [CI #287](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535370559/artifacts/16878915842). Dos builds servidos sobre el mismo fixture y runner, seis observaciones por estado de caché y build. | Pendientes las repeticiones de arranque de proceso y cobro, y la validación de INP fuera del laboratorio. |
+| Frontend | ECharts y fotos POS cargados bajo demanda. El catálogo administrativo monta 30 tarjetas por página. | La paginación administrativa opera sobre el conjunto que recupera esa pantalla. El POS busca y pagina en PostgreSQL. |
+| Exportación | [CI #289](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535977601/job/152512238796) concilió cuatro volúmenes SQL hasta 100k. [CI #287](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535370559/artifacts/16878915842) midió por navegador el CSV de 1,055. | Pendientes el pico de memoria por capa y la interrupción de descargas grandes. |
+| Estrés | [CI #287](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535370559/artifacts/16878915842). 1, 5, 10 y 20 VU con 216 ventas, idempotencia concurrente y conciliación de ventas, inventario y caja. | Cuenta compartida, RSS del generador y sin perfil de bloqueos por servicio. |
+| Accesibilidad | [CI #287](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535370559/artifacts/16878915842) registró 14 escaneos en dos temas y el defecto de contraste corregido en el incremento. [CI #290](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49537199082/job/152516516868) aprobó los recorridos de teclado y escritura en los tres motores. | Revisiones integrales con lector de pantalla, zoom, movimiento reducido y controles táctiles pendientes. |
+| Compatibilidad | [CI #290](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49537199082/job/152516516868). Chromium, Firefox y WebKit completaron apertura, compra, venta, devolución, cancelación, cobro de servicio y cierre con datos independientes. | Timeout y sesión expirada en cada motor requieren escenarios adicionales. |
+| Seguridad y regresión | [CI #289](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535977601), PostgreSQL, Auth/PostgREST, RLS, RPC y regresión UI. Se conservan 59 pruebas unitarias y DEMO. | Verificar los tres jobs en el head de entrega. |
+| Entrega | Documentos 534, matriz y PR #1 actualizados. | Fase abierta. |
