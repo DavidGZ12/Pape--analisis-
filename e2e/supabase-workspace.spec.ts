@@ -388,7 +388,9 @@ test("analytical CSV families preserve filters, amounts and controlled errors @s
  await expect(page).toHaveURL(/\/database$/);
  const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
  const previousMonth=new Date(Date.parse(day.slice(0,7)+"-01T00:00:00Z")-86400000).toISOString().slice(0,7);
- const dates="from="+day+"&to="+day;
+ // Test setup can complete before local midnight and the browser can run after it.
+ const yesterday=new Date(Date.parse(day+"T00:00:00Z")-86400000).toISOString().slice(0,10);
+ const dates="from="+yesterday+"&to="+day;
  const base="/database";
  async function csv(path:string){
   const response=await page.request.get(base+path);
@@ -409,7 +411,7 @@ test("analytical CSV families preserve filters, amounts and controlled errors @s
  const history=await csv("/inventory-intelligence/export?kind=movements&product="+id+"&"+dates);
  expect(history.records).toHaveLength(2);
  const valuation=await csv("/inventory-intelligence/export?kind=history&product="+id+"&"+dates);
- expect(valuation.records).toHaveLength(1);
+ expect(valuation.records).toHaveLength(2);
  expect(valuation.header).toContain('"value"');
  const inventoryFindings=await page.request.get(base+"/inventory-intelligence/export?kind=insights&"+dates);
  expect([200,404]).toContain(inventoryFindings.status());
