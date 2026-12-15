@@ -33,7 +33,10 @@ for(const path of paths)test(`axe records accessibility findings in ${path} @sup
   }
   await mkdir("lab534",{recursive:true});
   await writeFile(`lab534/axe-${path}.json`,JSON.stringify(scans,null,2));
-  const salesNames=scans.filter(scan=>scan.path==="sales").flatMap(scan=>scan.violations)
-    .filter(rule=>["label","button-name","select-name"].includes(rule.id));
-  expect(salesNames,"El POS conserva nombres accesibles en controles").toEqual([]);
+  const regressions=scans.flatMap(scan=>scan.violations)
+    .filter(rule=>["label","button-name","select-name"].includes(rule.id)||
+      (path==="sales"&&rule.id==="color-contrast"));
+  if(path==="catalog"||path==="sales"){
+    expect(regressions,"Nombres accesibles y contraste del POS").toEqual([]);
+  }
 });

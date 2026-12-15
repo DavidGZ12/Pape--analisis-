@@ -37,3 +37,16 @@ El laboratorio agrega el plan de ejecución de un conjunto ordenado candidato a 
 | 100,000 | 2 | 11,996 ms | 40,500,000 B | 12,132 ms | 11,148 ms |
 
 Las cuatro escalas conciliaron filas, IDs únicos e importes. A 100k, el plan materializado registró 1,002,723 hits compartidos y 1,618/1,622 bloques temporales leídos/escritos frente a 1,002,556 hits y 1,606/1,610 en la consulta de filas. El plan alternativo se ejecutó después del materializado y pudo beneficiarse de buffers calientes. Aún requiere un cursor con transacción de solo lectura, autorización propia de la sesión y liberación al cancelar. La prueba termina en PostgreSQL antes de serializar o transferir las filas. Dos muestras a 50k y 100k delimitan alcance y tamaño sin caracterizar percentiles de estrés. [Planes y registros SQL](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535977601/job/152512238796).
+
+### Carga mixta ejecutada, CI #287
+
+216 ventas distintas de prueba, cada una con un reintento concurrente usando la misma clave, devolución parcial y cancelación del resto. El guion verificó stock final y diferencia de caja cero. Usa una cuenta administrativa de laboratorio y un SKU compartido para concentrar la concurrencia en el mismo producto.
+
+| Usuarios virtuales | Muestras por operación | Venta p50/p95/p99 (ms) | Exportación p50/p95/p99 (ms) | RSS pico generador |
+|---:|---:|---|---|---:|
+| 1 | 6 | 6 / — / — | 62 / — / — | 100 MB |
+| 5 | 30 | 14 / 21 / — | 214 / 367 / — | 107 MB |
+| 10 | 60 | 46 / 109 / — | 377 / 530 / — | 134 MB |
+| 20 | 120 | 72 / 461 / 570 | 415 / 831 / 1,087 | 148 MB |
+
+Sin errores de aplicación en el escenario. El RSS corresponde al proceso Node generador. Queda por medir memoria y bloqueos por servicio, cancelación del lado de la red y cuentas virtuales independientes. [Muestras y operaciones](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535370559/artifacts/16878915842).

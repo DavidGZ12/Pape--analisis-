@@ -50,3 +50,21 @@ La ejecución aprobada anterior midió 1,422 ms hasta encabezado POS, 950 ms de 
 La migración 042 filtra y cuenta en PostgreSQL por nombre/SKU, categoría y favorito antes de limitar a 30 filas. El orden incluye favorito, nombre, SKU e ID. El navegador usa una espera de 220 ms, cancela solicitudes desplazadas y expone reintento al fallar o alcanzar 10 segundos. Se conserva el carrito y su estimación decimal. Los módulos de gráficas se dividen en chunks cargados desde sus rutas y las imágenes del POS se solicitan con carga diferida nativa.
 
 El [job PostgreSQL #289](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535977601/job/152512238796) confirmó concordancia de filas, IDs e importes entre 1,000 y 100,000 partidas. La comparación con una consulta de filas sobre la misma visión y sin agregado JSON se registra en [LOAD_TESTS_534.md](LOAD_TESTS_534.md). La diferencia entre ejecuciones con runners distintos de #277 y #289 se conserva como variación de laboratorio.
+
+### Primera comparación servida, CI #287
+
+Mediana / IQR en ms, salvo las filas de bytes y conteos. Cada celda temporal tiene seis observaciones. Referencia `0c555c69`, candidato `2884fcb`.
+
+| Métrica | Referencia fría | Candidato frío | Referencia caliente | Candidato caliente |
+|---|---:|---:|---:|---:|
+| Encabezado POS | 492 / 54 | 503 / 33 | 494 / 29 | 433 / 9 |
+| Búsqueda POS | 81 / 7 | 378 / 4 | 69 / 5 | 367 / 8 |
+| Navegación a reportes | 268 / 15 | 203 / 10 | 189 / 9 | 221 / 13 |
+| TTFB | 38 / 10 | 39 / 9 | 50 / 7 | 48 / 13 |
+| LCP | 460 / 23 | 468 / 34 | 418 / 7 | 394 / 18 |
+| CLS acumulado observado | 0.002 | 0.002 | 0 | 0 |
+| Interacción controlada | 28 / 8 | 32 / 12 | 32 / 0 | 32 / 12 |
+| JS transferido | 148,824 B | 194,643 B | 0 B | 0 B |
+| Solicitudes iniciales visibles | 44 | 46 | 48 | 49 |
+
+La espera de búsqueda configurada es de 220 ms en el candidato. La línea base filtra en memoria solo los productos ya cargados y por eso da una referencia de latencia que no cubre el universo completo. La navegación caliente y el JavaScript transferido empeoraron en esta comparación. Los chunks completos ocupaban 2,116,159 B en la referencia y 2,134,580 B en el candidato. El cliente de servidor registró 262 y 299 llamadas totales en el guion completo respectivamente. Next informó 107 y 108 ms hasta estar listo, una observación por proceso. El CSV de 1,055 artículos filtrados tuvo 97,120 B en cada ejecución. [Muestras y resumen](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535370559/artifacts/16878915842).
