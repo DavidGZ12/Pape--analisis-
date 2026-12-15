@@ -1,15 +1,16 @@
 "use client";
 import Decimal from "decimal.js";
+import { useRouter } from "next/navigation";
+import { useWriteRecovery } from "./operations/useWriteRecovery";
+import { WriteRecoveryControls } from "./operations/WriteRecoveryControls";
+import { ProductPicker } from "./catalog/ProductPicker";
 import {posCatalogPage,type PosCatalogPage,type PosProduct} from "@/lib/supabase/pos-catalog";
 
 import {
-  useActionState,
   useEffect,
   useMemo,
-  useRef,
   useState,
-  useSyncExternalStore,
-  type FormEvent
+
 } from "react";
 import type { ActionState } from "@/lib/supabase/contracts";
 import {
@@ -20,17 +21,6 @@ import {
 } from "../auth-actions";
 import { createServiceSaleAction } from "./sales/service-actions";
 
-type Product = {
-  id: string;
-  sku: string;
-  name: string;
-  stock: number;
-  sale_price: number;
-  min_stock: number;
-  category_id: string | null;
-  image_url: string | null;
-  is_favorite: boolean;
-};
 type Category = { id: string; name: string };
 type Supplier = { id: string; name: string };
 type CashSession = {
@@ -39,47 +29,7 @@ type CashSession = {
   opened_at: string;
 };
 
-const idle: ActionState = { status: "idle", message: "" };
 const pendingStoragePrefix = "plb.supabase-test.pending.";
-const pendingSaleEvent = "plb-supabase-pending-sale";
-
-function subscribePendingSale(callback: () => void) {
-  window.addEventListener(pendingSaleEvent, callback);
-  return () => window.removeEventListener(pendingSaleEvent, callback);
-}
-
-function newKey() {
-  return crypto.randomUUID();
-}
-
-function useIdempotencySubmit(name: string, state: ActionState) {
-  const storageKey = pendingStoragePrefix + name;
-  const prepare = (event: FormEvent<HTMLFormElement>) => {
-    const form = event.currentTarget;
-    const formData = new FormData(form);
-    formData.delete("idempotency_key");
-    const signature=JSON.stringify(Array.from(formData.entries()).filter(([field])=>!field.startsWith("$ACTION")));
-    const saved = sessionStorage.getItem(storageKey);
-    const savedSignature = sessionStorage.getItem(storageKey + ".payload");
-    const key =
-      savedSignature===signature && saved && /^[0-9a-f-]{36}$/i.test(saved)
-        ? saved
-        : newKey();
-    sessionStorage.setItem(storageKey, key);
-    sessionStorage.setItem(storageKey + ".payload", signature);
-    const input = form.elements.namedItem("idempotency_key");
-    if (input instanceof HTMLInputElement) input.value = key;
-  };
-  useEffect(() => {
-    if (state.status === "success") {
-      sessionStorage.removeItem(storageKey);
-      sessionStorage.removeItem(storageKey + ".payload");
-      sessionStorage.removeItem(storageKey + ".cart");
-      window.dispatchEvent(new Event(pendingSaleEvent));
-    }
-  }, [name, state, storageKey]);
-  return prepare;
-}
 
 function Feedback({ state }: { state: ActionState }) {
   if (!state.message) return null;
@@ -97,11 +47,11 @@ function Feedback({ state }: { state: ActionState }) {
   );
 }
 
-function CashPanel({ session }: { session: CashSession | null }) {
-  const [openState, openForm, opening] = useActionState(openCashAction, idle);
-  const [closeState, closeForm, closing] = useActionState(closeCashAction, idle);
-  const prepareOpen = useIdempotencySubmit("open-cash", openState);
-  const prepareClose = useIdempotencySubmit("close-cash", closeState);
+function CashPanel({ session, actorId }: { session: CashSession | null; actorId:string }) {
+  const router=useRouter();
+  const open=useWriteRecovery<null>({actor:actorId,operation:"rpc_open_cash",action:openCashAction,onConfirmed:()=>router.refresh()});
+  const close=useWriteRecovery<null>({actor:actorId,operation:"rpc_close_cash",action:closeCashAction,onConfirmed:()=>router.refresh()});
+  const locked=open.busy||close.busy||Boolean(open.pending||close.pending);
   return (
     <section className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
       <h2 className="font-display text-lg font-bold text-[#142B24]">Caja de esta sesión</h2>
@@ -115,8 +65,7 @@ function CashPanel({ session }: { session: CashSession | null }) {
             })}
           </p>
           <form
-            action={closeForm}
-            onSubmit={prepareClose}
+            onSubmit={event=>close.submit(event,null)}
             className="mt-4 flex flex-wrap items-end gap-3"
           >
             <input type="hidden" name="session_id" value={session.id} />
@@ -132,10 +81,10 @@ function CashPanel({ session }: { session: CashSession | null }) {
               />
             </label>
             <button
-              disabled={closing}
+              disabled={locked}
               className="rounded-lg border border-[#142B24] px-4 py-2 font-semibold text-[#142B24] disabled:opacity-50"
             >
-              {closing ? "Cerrando..." : "Cerrar caja"}
+              {close.busy ? "Cerrando..." : "Cerrar caja"}
             </button>
           </form>
         </>
@@ -145,8 +94,7 @@ function CashPanel({ session }: { session: CashSession | null }) {
             Abre tu sesión para habilitar cobros en este entorno.
           </p>
           <form
-            action={openForm}
-            onSubmit={prepareOpen}
+            onSubmit={event=>open.submit(event,null)}
             className="mt-4 flex flex-wrap items-end gap-3"
           >
             <input type="hidden" name="idempotency_key" defaultValue="" />
@@ -162,16 +110,18 @@ function CashPanel({ session }: { session: CashSession | null }) {
               />
             </label>
             <button
-              disabled={opening}
+              disabled={locked}
               className="rounded-lg bg-[#247A57] px-4 py-2 font-semibold text-white disabled:opacity-50"
             >
-              {opening ? "Abriendo..." : "Abrir caja"}
+              {open.busy ? "Abriendo..." : "Abrir caja"}
             </button>
           </form>
         </>
       )}
-      <Feedback state={openState} />
-      <Feedback state={closeState} />
+      <WriteRecoveryControls write={open} label="apertura de caja" />
+      <WriteRecoveryControls write={close} label="cierre de caja" />
+      <Feedback state={open.feedback} />
+      <Feedback state={close.feedback} />
     </section>
   );
 }
@@ -183,51 +133,30 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
   actorId:string;initialCatalog:PosCatalogPage|null;categories:Category[];hasOpenCash:boolean;
 }) {
   const [edits,setEdits]=useState<Record<string,CartItem>>({});
-  const [submitError,setSubmitError]=useState(false);
-  const [payment,setPayment]=useState<string|null>(null);
-  const blocked=useRef(false);
+  const [payment,setPayment]=useState("cash");
   const [revision,reload]=useState(0);
-  const [state,action,pending]=useActionState(async(previous:ActionState,body:FormData)=>{
-    try {
-      const next=await createSaleAction(previous,body);
-      if(next.status==="success"){
-        setEdits({});
-        reload(value=>value+1);
-      }
-      return next;
-    } catch {
-      return {status:"error",message:"No se recibió confirmación. Reintenta con el mismo carrito y método de pago."} satisfies ActionState;
-    } finally {
-      blocked.current=false;
-    }
-  },idle);
-  const pendingName="create-sale."+actorId;
-  const pendingCartKey=pendingStoragePrefix+pendingName+".cart";
-  const prepareSale=useIdempotencySubmit(pendingName,state);
-  const savedPayload=useSyncExternalStore(subscribePendingSale,()=>{
-    try {
-      return window.sessionStorage.getItem(pendingCartKey) ?? "";
-    } catch {
-      return "";
-    }
-  },()=>"");
-  const saved=useMemo(()=>{
-    try {
-      const value=JSON.parse(savedPayload);
-      const array=Array.isArray(value)?value:value.items;
-      if(!Array.isArray(array))return {rows:{},payment:null};
-      const rows:Record<string,CartItem>={};
-      for(const row of array){
-        if(row&&typeof row.product_id==="string"&&typeof row.quantity==="string"){
-          rows[row.product_id]={product_id:row.product_id,quantity:row.quantity,product:row.product??null};
-        }
-      }
-      return {rows,payment:!Array.isArray(value)&&["cash","card","transfer"].includes(value.payment)?String(value.payment):null};
-    } catch {
-      return {rows:{},payment:null};
-    }
-  },[savedPayload]);
-  const selectedPayment=payment??saved.payment??"cash";
+  const router=useRouter();
+  const oldKey=pendingStoragePrefix+"create-sale."+actorId;
+  const write=useWriteRecovery<{items:CartItem[];payment:string}>({
+    actor:actorId,operation:"rpc_create_sale",action:createSaleAction,
+    legacy:()=>{
+      const key=sessionStorage.getItem(oldKey);
+      if(!key)return null;
+      const display=JSON.parse(sessionStorage.getItem(oldKey+".cart")??"null");
+      const fields=JSON.parse(sessionStorage.getItem(oldKey+".payload")??"null");
+      return display&&Array.isArray(fields)?{key,fields,display}:null;
+    },
+    onSettled:()=>{
+      for(const suffix of ["",".cart",".payload"])sessionStorage.removeItem(oldKey+suffix);
+    },
+    onConfirmed:()=>{
+      setEdits({});
+      reload(value=>value+1);
+      router.refresh();
+    },
+  });
+  const selectedPayment=write.pending?.display.payment??payment;
+  const locked=write.busy||Boolean(write.pending);
   const [query,setQuery]=useState("");
   const [category,setCategory]=useState("");
   const [favorites,setFavorites]=useState(false);
@@ -235,6 +164,7 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
   const search=new URLSearchParams({query,favorites:favorites?"1":"0",page:String(page)});
   if(category)search.set("category",category);
   const searchKey=search.toString();
+  const [immediateQuery,setImmediateQuery]=useState<string|null>(null);
   const requestKey=searchKey+"#"+revision;
   const [loaded,setLoaded]=useState<{key:string;result:PosCatalogPage|null}|null>(()=>
     initialCatalog?{key:"query=&favorites=0&page=0#0",result:initialCatalog}:null);
@@ -259,13 +189,13 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
       } finally {
         window.clearTimeout(deadline);
       }
-    },220);
+    },immediateQuery===requestKey?0:220);
     return ()=>{window.clearTimeout(delay);window.clearTimeout(deadline);controller.abort();};
-  },[requestKey,searchKey,loadedKey]);
+  },[requestKey,searchKey,loadedKey,immediateQuery]);
   const loading=loaded?.key!==requestKey;
   const catalog=loading?null:loaded?.result??null;
   const names=useMemo(()=>new Map(categories.map(item=>[item.id,item.name])),[categories]);
-  const cart={...saved.rows,...edits};
+  const cart=write.pending?Object.fromEntries(write.pending.display.items.map(item=>[item.product_id,item])):edits;
   const items=Object.values(cart).filter(row=>Number(row.quantity)>0);
   const payload=items.map(({product_id,quantity})=>({product_id,quantity}));
   const estimate=items.every(item=>item.product)
@@ -277,23 +207,14 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
       <h2 className="font-display text-lg font-bold text-[#142B24]">Punto de venta · base de pruebas</h2>
       <p className="mt-1 text-sm text-gray-600">El servidor confirma precio, cantidades y stock antes del cobro.</p>
       <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
-        <input type="search" maxLength={120} value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}} aria-label="Buscar productos para vender" placeholder="Buscar por nombre o SKU" className="rounded-lg border px-3 py-3" />
+        <input type="search" maxLength={120} value={query} onKeyDown={event=>{
+          if(event.key==="Enter"&&!event.nativeEvent.isComposing){event.preventDefault();setImmediateQuery(requestKey);}
+        }} onChange={event=>{setQuery(event.target.value);setPage(0);}} aria-label="Buscar productos para vender" placeholder="Buscar por nombre o SKU" className="rounded-lg border px-3 py-3" />
         <select value={category} onChange={event=>{setCategory(event.target.value);setPage(0);}} aria-label="Filtrar venta por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
         <button type="button" aria-pressed={favorites} onClick={()=>{setFavorites(value=>!value);setPage(0);}} className="rounded-lg border px-4 py-3 font-semibold">★ Favoritos</button>
       </div>
       {!hasOpenCash&&<p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Abre caja antes de confirmar ventas.</p>}
-      <form action={action} onSubmit={event=>{
-        if(blocked.current){event.preventDefault();return;}
-        setSubmitError(false);
-        try {
-          prepareSale(event);
-          sessionStorage.setItem(pendingCartKey,JSON.stringify({items,payment:selectedPayment}));
-          blocked.current=true;
-        }catch{
-          event.preventDefault();
-          setSubmitError(true);
-        }
-      }} className="mt-4">
+      <form onSubmit={event=>write.submit(event,{items,payment:selectedPayment})} className="mt-4">
         <input type="hidden" name="idempotency_key" defaultValue="" />
         <input type="hidden" name="items" value={JSON.stringify(payload)} />
         <div aria-busy={loading} className="divide-y">
@@ -310,7 +231,7 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
               <small className="block text-gray-500">{product.sku} · stock {product.stock}{product.category_id?" · "+(names.get(product.category_id)??"Sin categoría"):""}</small>
             </span>
             <span className="text-right">{mxn.format(product.sale_price)}</span>
-            <input type="number" min="0" max={product.stock} step="1" inputMode="numeric" aria-label={"Cantidad "+product.name} value={cart[product.id]?.quantity??""} disabled={pending} onChange={event=>{
+            <input type="number" min="0" max={product.stock} step="1" inputMode="numeric" aria-label={"Cantidad "+product.name} value={cart[product.id]?.quantity??""} disabled={locked} onChange={event=>{
               const quantity=event.target.value;
               setEdits(old=>({...old,[product.id]:{product_id:product.id,quantity,product}}));
             }} className="w-full rounded-lg border px-2 py-2"/>
@@ -329,21 +250,21 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
           <ul className="divide-y">
             {items.map(item=><li key={item.product_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>{item.product?.name??item.product_id} × {item.quantity}</span>
-              <button type="button" disabled={pending} className="min-h-11 rounded border px-3" aria-label={"Quitar "+(item.product?.name??item.product_id)} onClick={()=>setEdits(old=>({...old,[item.product_id]:{...item,quantity:""}}))}>Quitar</button>
+              <button type="button" disabled={locked} className="min-h-11 rounded border px-3" aria-label={"Quitar "+(item.product?.name??item.product_id)} onClick={()=>setEdits(old=>({...old,[item.product_id]:{...item,quantity:""}}))}>Quitar</button>
             </li>)}
           </ul>
           <p>Total estimado: {estimate===null?"Se confirmará en servidor":mxn.format(estimate.toNumber())}</p>
         </section>
         <label className="mt-3 block text-sm">Método de pago
-          <select name="payment_method" value={selectedPayment} disabled={pending} onChange={event=>setPayment(event.target.value)} className="mt-1 block rounded-lg border bg-white px-3 py-2">
+          <select name="payment_method" value={selectedPayment} disabled={locked} onChange={event=>setPayment(event.target.value)} className="mt-1 block rounded-lg border bg-white px-3 py-2">
             <option value="cash">Efectivo</option>
             <option value="card">Tarjeta</option>
             <option value="transfer">Transferencia</option>
           </select>
         </label>
-        <button disabled={!payload.length||!hasOpenCash||pending} className="mt-4 rounded-lg bg-[#142B24] px-5 py-3 font-semibold text-white disabled:opacity-50">{pending?"Confirmando en servidor...":"Confirmar venta"}</button>
-        {submitError&&<p role="alert">Activa el almacenamiento de sesión para identificar reintentos antes de cobrar.</p>}
-        <Feedback state={state}/>
+        <button disabled={!payload.length||!hasOpenCash||locked} className="mt-4 rounded-lg bg-[#142B24] px-5 py-3 font-semibold text-white disabled:opacity-50">{write.busy?"Confirmando en servidor...":"Confirmar venta"}</button>
+        <WriteRecoveryControls write={write} label="venta" />
+        <Feedback state={write.feedback}/>
       </form>
     </section>
   );
@@ -351,9 +272,10 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
 
 type Service = { id: string; sku: string; name: string; sale_price: number; is_active: boolean };
 
-export function ServiceSalePanel({ services, hasOpenCash }: { services: Service[]; hasOpenCash: boolean }) {
-  const [state, action, pending] = useActionState(createServiceSaleAction, idle);
-  const prepare = useIdempotencySubmit("create-service-sale", state);
+export function ServiceSalePanel({ actorId, services, hasOpenCash }: { actorId:string; services: Service[]; hasOpenCash: boolean }) {
+  const router=useRouter();
+  const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_create_service_sale",action:createServiceSaleAction,onConfirmed:()=>router.refresh()});
+  const pending=write.busy||Boolean(write.pending);
   const [serviceId, setServiceId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [payment, setPayment] = useState("cash");
@@ -363,23 +285,25 @@ export function ServiceSalePanel({ services, hasOpenCash }: { services: Service[
       <h2 className="font-display text-lg font-bold text-[#142B24]">Cobrar servicio sin inventario</h2>
       <p className="mt-1 text-sm text-gray-600">El precio vigente se valida en el servidor. Esta operación no crea movimientos de stock.</p>
       {!hasOpenCash && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Abre caja antes de confirmar cobros.</p>}
-      {services.length ? <form action={action} onSubmit={prepare} className="mt-4 grid gap-3 sm:grid-cols-2">
+      {services.length ? <form onSubmit={event=>write.submit(event,null)} className="mt-4 grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="idempotency_key" defaultValue="" />
         <input type="hidden" name="items" value={JSON.stringify(service ? [{ service_id: service.id, quantity }] : [])} />
-        <label className="text-sm">Servicio<select required value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="">Seleccionar</option>{services.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.name} · {item.sku}</option>)}</select></label>
-        <label className="text-sm">Cantidad<input type="number" required min="0.001" max="99999999999.999" step="0.001" value={quantity} onChange={(event) => setQuantity(event.target.value)} className="mt-1 block w-full rounded-lg border px-3 py-2" /></label>
-        <label className="text-sm">Método de pago<select name="payment_method" value={payment} onChange={(event) => setPayment(event.target.value)} className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option></select></label>
+        <label className="text-sm">Servicio<select required disabled={pending} value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="">Seleccionar</option>{services.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.name} · {item.sku}</option>)}</select></label>
+        <label className="text-sm">Cantidad<input type="number" required min="0.001" max="99999999999.999" step="0.001" disabled={pending} value={quantity} onChange={(event) => setQuantity(event.target.value)} className="mt-1 block w-full rounded-lg border px-3 py-2" /></label>
+        <label className="text-sm">Método de pago<select name="payment_method" disabled={pending} value={payment} onChange={(event) => setPayment(event.target.value)} className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option></select></label>
         <div className="self-end text-right text-sm font-semibold text-[#142B24]">{service ? "Precio unitario: " + Number(service.sale_price).toLocaleString("es-MX", { style: "currency", currency: "MXN" }) : "Selecciona un servicio"}</div>
         <button disabled={!service || !hasOpenCash || pending} className="rounded-lg bg-[#142B24] px-5 py-3 font-semibold text-white disabled:opacity-50">{pending ? "Confirmando..." : "Cobrar servicio"}</button>
-        <Feedback state={state} />
+        <WriteRecoveryControls write={write} label="cobro de servicio" />
+        <Feedback state={write.feedback} />
       </form> : <p className="mt-3 text-sm text-gray-600">Administración aún no configuró servicios disponibles.</p>}
     </section>
   );
 }
 
-function PurchasePanel({ products, suppliers }: { products: Product[]; suppliers: Supplier[] }) {
-  const [state, action, pending] = useActionState(receivePurchaseAction, idle);
-  const preparePurchase = useIdempotencySubmit("receive-purchase", state);
+function PurchasePanel({ suppliers,actorId }: { suppliers: Supplier[];actorId:string }) {
+  const router=useRouter();
+  const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_receive_purchase",action:receivePurchaseAction,onConfirmed:()=>router.refresh()});
+  const pending=write.busy||Boolean(write.pending);
   if (!suppliers.length) {
     return (
       <section className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
@@ -397,7 +321,7 @@ function PurchasePanel({ products, suppliers }: { products: Product[]; suppliers
       <p className="mt-1 text-sm text-gray-600">
         Solo propietario y administrador. El costo promedio ponderado se calcula en la RPC.
       </p>
-      <form action={action} onSubmit={preparePurchase} className="mt-4 grid gap-3 sm:grid-cols-2">
+      <form onSubmit={event=>write.submit(event,null)} className="mt-4 grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="idempotency_key" defaultValue="" />
         <label className="text-sm">
           Proveedor
@@ -414,21 +338,7 @@ function PurchasePanel({ products, suppliers }: { products: Product[]; suppliers
             ))}
           </select>
         </label>
-        <label className="text-sm">
-          Artículo
-          <select
-            name="product_id"
-            required
-            className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"
-          >
-            <option value="">Seleccionar</option>
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>
-                {product.name} · {product.sku}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ProductPicker initial={null} name="product_id" label="Artículo" />
         <label className="text-sm">
           Cantidad
           <input
@@ -469,7 +379,8 @@ function PurchasePanel({ products, suppliers }: { products: Product[]; suppliers
           {pending ? "Registrando..." : "Registrar compra"}
         </button>
       </form>
-      <Feedback state={state} />
+      <WriteRecoveryControls write={write} label="compra directa" />
+      <Feedback state={write.feedback} />
     </section>
   );
 }
@@ -477,7 +388,6 @@ function PurchasePanel({ products, suppliers }: { products: Product[]; suppliers
 export function DatabaseOperations({
   actorId,
   role,
-  products,
   suppliers,
   cashSession,
   initialCatalog,
@@ -485,7 +395,6 @@ export function DatabaseOperations({
 }: {
   actorId: string;
   role: "owner" | "admin" | "seller";
-  products: Product[];
   suppliers: Supplier[];
   cashSession: CashSession | null;
   initialCatalog: PosCatalogPage|null;
@@ -493,9 +402,9 @@ export function DatabaseOperations({
 }) {
   return (
     <div className="space-y-5">
-      <CashPanel session={cashSession} />
+      <CashPanel session={cashSession} actorId={actorId} />
       <SalePanel key={actorId} actorId={actorId} initialCatalog={initialCatalog} categories={categories} hasOpenCash={Boolean(cashSession)} />
-      {role !== "seller" && <PurchasePanel products={products} suppliers={suppliers} />}
+      {role !== "seller" && <PurchasePanel suppliers={suppliers} actorId={actorId} />}
     </div>
   );
 }

@@ -4,13 +4,8 @@ import type { createSupabaseServerClient } from "./server";
 type ServerClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
 /** Read only fields that are safe for the authenticated workspace catalog. */
-export async function readDatabaseWorkspace(supabase: ServerClient, userId: string, role: string, {includeSuppliers=true,includeProducts=true}: {includeSuppliers?:boolean;includeProducts?:boolean} = {}) {
-  const [products, cashSession, suppliers, sales, categories] = await Promise.all([
-    includeProducts ? supabase
-      .from("products")
-      .select("id,sku,name,stock,sale_price,min_stock,is_active,is_favorite,image_url,category_id")
-      .eq("is_active", true)
-      .order("name") : Promise.resolve({data:[],error:null}),
+export async function readDatabaseWorkspace(supabase: ServerClient, userId: string, role: string, {includeSuppliers=true}: {includeSuppliers?:boolean} = {}) {
+  const [cashSession, suppliers, sales, categories] = await Promise.all([
     supabase
       .from("cash_sessions")
       .select("id,opening_amount,opened_at")
@@ -30,12 +25,11 @@ export async function readDatabaseWorkspace(supabase: ServerClient, userId: stri
   ]);
 
   return {
-    products: products.data || [],
     cashSession: cashSession.data || null,
     suppliers: suppliers.data || [],
     sales: sales.data || [],
     categories: categories.data || [],
-    error: products.error || cashSession.error || suppliers.error || sales.error || categories.error
+    error: cashSession.error || suppliers.error || sales.error || categories.error
   };
 }
 

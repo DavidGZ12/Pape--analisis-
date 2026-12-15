@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function SalesPage() {
   const identity = await requireDatabaseIdentity();
   const [workspace,catalogResult,serviceResult]=await Promise.all([
-    readDatabaseWorkspace(identity.supabase,identity.user.id,identity.role,{includeSuppliers:false,includeProducts:false}),
+    readDatabaseWorkspace(identity.supabase,identity.user.id,identity.role,{includeSuppliers:false}),
     identity.supabase.rpc("rpc_pos_catalog"),
     identity.supabase.from("services").select("id,sku,name,sale_price,is_active").eq("is_active",true).order("name"),
   ]);
@@ -27,10 +27,10 @@ export default async function SalesPage() {
       </header>
       {workspace.error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">No se pudo leer Supabase. No se registró ninguna venta en modo DEMO.</p>}
       <SalePanel key={identity.user.id} actorId={identity.user.id} initialCatalog={!catalogResult.error&&catalog.success?catalog.data:null} categories={workspace.categories} hasOpenCash={Boolean(workspace.cashSession)} />
-      <ServiceSalePanel services={serviceResult.data || []} hasOpenCash={Boolean(workspace.cashSession)} />
+      <ServiceSalePanel actorId={identity.user.id} services={serviceResult.data || []} hasOpenCash={Boolean(workspace.cashSession)} />
       {serviceResult.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-900">No se pudieron cargar servicios desde Supabase. No se usarán datos demo.</p>}
       {details?.error&&<p role="alert">No se pudo cargar el detalle de los tickets. Actualiza la página antes de registrar devoluciones.</p>}
-      <SalesHistory sales={sales} />
+      <SalesHistory actorId={identity.user.id} sales={sales} />
     </div>
   );
 }

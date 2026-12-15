@@ -41,6 +41,7 @@ export async function receiveMultiPurchaseAction(_prev:ActionState,form:FormData
   lines.push({product_id:line.product_id,purchase_unit:line.purchase_unit,package_quantity:line.package_quantity,units_per_purchase:line.units_per_purchase,package_cost:line.package_cost});
  }
  const identity=await requireDatabaseIdentity();
+ if(form.get("recovery_actor")!==identity.user.id)return {status:"error",message:"Vuelve a iniciar sesión con la cuenta original."};
  if(identity.role==="seller")return{status:"error",message:"Solo administración puede registrar compras."};
  const {data,error}=await invokeDatabaseRpc(identity.supabase.rpc("rpc_receive_purchase_packages",{
   p_supplier_id:parsed.data.supplier_id,p_items:lines,p_payment_method:parsed.data.payment_method,

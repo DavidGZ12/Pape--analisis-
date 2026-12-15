@@ -22,6 +22,7 @@ export async function cancelSaleAction(_previous: ActionState, form: FormData): 
   });
   if (!parsed.success) return { status: "error", message: "Revisa el motivo de cancelación." };
   const identity = await requireDatabaseIdentity();
+  if(form.get("recovery_actor")!==identity.user.id)return {status:"error",message:"Vuelve a iniciar sesión con la cuenta original."};
   const { error } = await invokeDatabaseRpc(identity.supabase.rpc("rpc_cancel_sale", {
     p_sale_id: parsed.data.sale_id,
     p_reason: parsed.data.reason,
@@ -55,6 +56,7 @@ export async function processReturnAction(_previous: ActionState, form: FormData
     return { status: "error", message: "Selecciona cantidades válidas y un motivo." };
   }
   const identity = await requireDatabaseIdentity();
+  if(form.get("recovery_actor")!==identity.user.id)return {status:"error",message:"Vuelve a iniciar sesión con la cuenta original."};
   const { error } = await invokeDatabaseRpc(identity.supabase.rpc("rpc_process_return", {
     p_sale_id: parsed.data.sale_id,
     p_items: parsed.data.items,

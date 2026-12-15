@@ -1,11 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import Decimal from "decimal.js";
-import type { ActionState } from "@/lib/supabase/contracts";
+import { useRouter } from "next/navigation";
+import { useWriteRecovery } from "../operations/useWriteRecovery";
+import { WriteRecoveryControls } from "../operations/WriteRecoveryControls";
 import { receiveMultiPurchaseAction } from "./actions";
 
-type Product = { id: string; sku: string; name: string; unit: string };
+import type { WorkspaceCatalog } from "@/lib/supabase/workspace-catalog";
+import { ProductPicker } from "../catalog/ProductPicker";
 type Supplier = { id: string; name: string };
 type Row = {
   product_id: string;
@@ -14,8 +17,6 @@ type Row = {
   units_per_purchase: string;
   package_cost: string;
 };
-const idle: ActionState = { status: "idle", message: "" };
-const storageKey = "plb.supabase-test.pending.multi-purchase";
 
 function safeDecimal(value: string) {
   try {
@@ -45,13 +46,18 @@ function emptyRow(): Row {
 }
 
 export function PurchaseManager({
-  products,
+  actorId,
+  initialCatalog,
   suppliers
 }: {
-  products: Product[];
+  actorId: string;
+  initialCatalog: WorkspaceCatalog|null;
   suppliers: Supplier[];
 }) {
-  const [state, action, pending] = useActionState(receiveMultiPurchaseAction, idle);
+  const router=useRouter();
+  const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_receive_purchase_packages",action:receiveMultiPurchaseAction,onConfirmed:()=>router.refresh()});
+  const state=write.feedback;
+  const pending=write.busy||Boolean(write.pending);
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [method, setMethod] = useState("transfer");
   const [supplier, setSupplier] = useState("");
@@ -83,26 +89,7 @@ export function PurchaseManager({
     new Decimal(0)
   );
 
-  useEffect(() => {
-    if (state.status === "success") sessionStorage.removeItem(storageKey);
-  }, [state.status]);
-
-  function invalidateRetryKey() {
-    sessionStorage.removeItem(storageKey);
-  }
-  function submit(event: FormEvent<HTMLFormElement>) {
-    const saved = sessionStorage.getItem(storageKey);
-    const key =
-      saved && /^[0-9a-f-]{36}$/i.test(saved) ? saved : crypto.randomUUID();
-    sessionStorage.setItem(storageKey, key);
-    const form = event.currentTarget;
-    const keyField = form.elements.namedItem("idempotency_key");
-    const itemsField = form.elements.namedItem("items");
-    if (keyField instanceof HTMLInputElement) keyField.value = key;
-    if (itemsField instanceof HTMLInputElement) itemsField.value = payload;
-  }
   function change(index: number, field: keyof Row, value: string) {
-    invalidateRetryKey();
     setRows((old) => old.map((row, rowIndex) => (rowIndex === index ? { ...row, [field]: value } : row)));
   }
 
@@ -116,14 +103,15 @@ export function PurchaseManager({
           unidades base y la RPC confirma existencias, costo promedio y pago en una transacción.
         </p>
       </header>
-      {!suppliers.length || !products.length ? (
+      {!suppliers.length ? (
         <section className="rounded-xl border bg-white p-5 text-sm text-gray-700">
           Se requiere al menos un proveedor y un producto activo. Regístralos en Catálogo y
           Proveedores.
         </section>
       ) : (
         <section className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
-          <form action={action} onSubmit={submit} className="space-y-5">
+          <form onSubmit={event=>write.submit(event,null,{items:payload})} className="space-y-5">
+            <fieldset disabled={pending} className="space-y-5">
             <input type="hidden" name="idempotency_key" defaultValue="" />
             <input type="hidden" name="items" value={payload} />
             <div className="grid gap-3 sm:grid-cols-2">
@@ -133,7 +121,6 @@ export function PurchaseManager({
                   name="supplier_id"
                   value={supplier}
                   onChange={(event) => {
-                    invalidateRetryKey();
                     setSupplier(event.target.value);
                   }}
                   required
@@ -151,7 +138,6 @@ export function PurchaseManager({
                   name="payment_method"
                   value={method}
                   onChange={(event) => {
-                    invalidateRetryKey();
                     setMethod(event.target.value);
                   }}
                   className="mt-1 block w-full rounded-lg border bg-white px-3 py-3"
@@ -169,22 +155,8 @@ export function PurchaseManager({
                   className="grid gap-3 rounded-xl border border-[#e2e8e3] p-4 sm:grid-cols-2 lg:grid-cols-5"
                 >
                   <legend className="px-2 text-sm font-semibold">Partida {index + 1}</legend>
-                  <label className="text-sm">
-                    Producto
-                    <select
-                      required
-                      value={row.product_id}
-                      onChange={(event) => change(index, "product_id", event.target.value)}
-                      className="mt-1 block w-full rounded-lg border bg-white px-3 py-2"
-                    >
-                      <option value="">Seleccionar</option>
-                      {products.map((product) => (
-                        <option key={product.id} value={product.id}>
-                          {product.name} · {product.sku}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <ProductPicker initial={initialCatalog} selectedId={row.product_id}
+                    onChange={id=>change(index,"product_id",id)} />
                   <label className="text-sm">
                     Presentación
                     <input
@@ -237,7 +209,6 @@ export function PurchaseManager({
                       <button
                         type="button"
                         onClick={() => {
-                          invalidateRetryKey();
                           setRows((old) => old.filter((_, rowIndex) => rowIndex !== index));
                         }}
                         className="text-sm text-red-700 underline"
@@ -254,7 +225,6 @@ export function PurchaseManager({
                 type="button"
                 disabled={rows.length >= 100}
                 onClick={() => {
-                  invalidateRetryKey();
                   setRows((old) => [...old, emptyRow()]);
                 }}
                 className="rounded-lg border px-4 py-2 font-semibold"
@@ -274,6 +244,8 @@ export function PurchaseManager({
             >
               {pending ? "Registrando compra…" : "Confirmar compra"}
             </button>
+          </fieldset>
+            <WriteRecoveryControls write={write} label="compra" />
           </form>
           {state.message && (
             <p

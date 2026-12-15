@@ -1,3 +1,4 @@
+import {verifyRecovery} from "./recovery_checks_534.mjs";
 import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -906,6 +907,7 @@ async function run() {
     auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+adminToken}}
   });
   await assertAnalyticsMatrix(staleAdmin,"administrador desactivado con JWT anterior",false);
+  await verifyRecovery({owner,seller:sellerA,anonymous:client(anonKey),inactive:staleAdmin,productId:pencilId,randomUUID,assert});
   const staleCatalog=await staleAdmin.rpc("rpc_pos_catalog");
   assertExpectedFailure(staleCatalog.error,"JWT anterior a desactivación leyó el catálogo POS.",{codes:["42501"],statuses:[401,403]});
   await assertAnalyticsMatrix(await signIn(adminUser),"cuenta inactiva con JWT nuevo",false);

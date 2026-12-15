@@ -4,6 +4,8 @@ import {commercialSchema,previousPeriod,changePercent} from "@/lib/finance/comme
 import {formatMx} from "@/lib/finance/database-report";
 import {CommercialChart} from "./CommercialChart";
 import Link from "next/link";
+import { readWorkspaceCatalog } from "@/lib/supabase/read-workspace-catalog";
+import { ProductPicker } from "../catalog/ProductPicker";
 export const dynamic="force-dynamic";
 type Params=Promise<Record<string,string|string[]|undefined>>;
 export default async function CommercialPage({searchParams}:{searchParams:Params}){
@@ -23,11 +25,11 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  const prior=valid&&previous&&parsed.success?await identity.supabase.rpc("rpc_commercial_analytics_v5",{p_from:previous.from,p_to:previous.to,...filters}):null;
  const priorParsed=commercialSchema.safeParse(prior?.data);
  const options=await Promise.all([
-   identity.supabase.from("products").select("id,sku,name").order("name").order("id"),
+   readWorkspaceCatalog(identity,{mode:"all",query:"",page:0}),
    identity.supabase.from("suppliers").select("id,name").order("name").order("id"),
    identity.supabase.from("categories").select("name").order("name"),
  ]);
- const products=options[0].data??[];
+ const products=options[0];
  const suppliers=options[1].data??[];
  const categories=options[2].data??[];
  const inputClass="mt-1 block w-full rounded-lg border bg-white p-2";
@@ -44,7 +46,7 @@ export default async function CommercialPage({searchParams}:{searchParams:Params
  {choices.map(([key,label,options])=><label key={key}>{label}<select name={key} defaultValue={key==="grain"?grain:param(key)} className={inputClass}>{options.map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>)}
  <label>SKU exacto<input name="sku" defaultValue={param("sku")} maxLength={160} className={inputClass}/></label>
  <label>Categoría exacta<input name="category" list="analytics-categories" defaultValue={param("category")} maxLength={160} className={inputClass}/><datalist id="analytics-categories">{categories.map(row=><option key={row.name} value={row.name}/>)}</datalist></label>
- <label>Producto<input name="product" list="analytics-products" defaultValue={param("product")} placeholder="UUID o elige un producto" className={inputClass}/><datalist id="analytics-products">{products.map(row=><option key={row.id} value={row.id} label={row.sku+" · "+row.name}/>)}</datalist></label>
+ <ProductPicker key={param("product")} initial={products} name="product" required={false} defaultId={param("product")} all />
  <label>Proveedor<input name="supplier" list="analytics-suppliers" defaultValue={param("supplier")} placeholder="UUID o elige un proveedor" className={inputClass}/><datalist id="analytics-suppliers">{suppliers.map(row=><option key={row.id} value={row.id} label={row.name}/>)}</datalist></label>
  <label>ID del vendedor<input name="seller" defaultValue={param("seller")} placeholder="UUID del responsable de la venta" className={inputClass}/></label>
  <label>Estado actual del ticket<select name="status" defaultValue={param("status")} className={inputClass}><option value="">Todos</option><option value="completed">Completado</option><option value="cancelled">Cancelado</option><option value="refunded">Devuelto</option></select></label>

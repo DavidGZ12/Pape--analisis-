@@ -1,13 +1,14 @@
 "use client";
+import type { WorkspaceCatalog } from "@/lib/supabase/workspace-catalog";
+import { useWorkspaceCatalog } from "./useWorkspaceCatalog";
 
-import { useActionState, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useState, type FormEvent } from "react";
 import type { ActionState } from "@/lib/supabase/contracts";
 import { adjustStockAction, createProductAction, setProductPriceAction, updateProductAction, updateProductDisplayAction } from "./actions";
 
-type Product = { id:string; sku:string; name:string; stock:number; sale_price:number; min_stock:number; unit:string; is_active:boolean; is_favorite:boolean; image_url:string|null; average_cost?:number|null; category_id:string|null; supplier_id:string|null };
 type Option = { id:string; name:string };
-type Movement = { id:string; product_id:string; kind:string; quantity:number; note:string|null; created_at:string };
-type Props = { role:"owner"|"admin"|"seller"; products:Product[]; categories:Option[]; suppliers:Option[]; movements:Movement[] };
+type Movement = { id:string; product_id:string; kind:string; quantity:number; note:string|null; created_at:string ; product_name:string };
+type Props = { role:"owner"|"admin"|"seller"; initialCatalog:WorkspaceCatalog|null; categories:Option[]; suppliers:Option[]; movements:Movement[] };
 const idle:ActionState={status:"idle",message:""};
 const money=(v:number)=>Number(v).toLocaleString("es-MX",{style:"currency",currency:"MXN"});
 const keyName="plb.supabase-test.catalog.";
@@ -34,26 +35,33 @@ function KeyCleanup({state,name}:{state:ActionState;name:string}) {
   useEffect(()=>{if(state.status==="success"){sessionStorage.removeItem(keyName+name);sessionStorage.removeItem(keyName+name+".payload")}},[name,state.status]);
   return null;
 }
-export function CatalogManager({role,products,categories,suppliers,movements}:Props) {
+export function CatalogManager({role,initialCatalog,categories,suppliers,movements}:Props) {
   const [query,setQuery]=useState("");
   const [generatedSku,setGeneratedSku]=useState("");
   const [category,setCategory]=useState("");
   const [requestedPage,setPage]=useState(0);
-  const [createState,createAction,creating]=useActionState(createProductAction,idle);
-  const [editState,editAction,editing]=useActionState(updateProductAction,idle);
-  const [priceState,priceAction,pricing]=useActionState(setProductPriceAction,idle);
-  const [stockState,stockAction,adjusting]=useActionState(adjustStockAction,idle);
-  const [displayState,displayAction,displaying]=useActionState(updateProductDisplayAction,idle);
+  const [retry,setRetry]=useState(0);
+  function refreshing(action:(previous:ActionState,body:FormData)=>Promise<ActionState>) {
+    return async (previous:ActionState,body:FormData)=>{
+      const result=await action(previous,body);
+      if(result.status==="success")setRetry(current=>current+1);
+      return result;
+    };
+  }
+  const [createState,createAction,creating]=useActionState(refreshing(createProductAction),idle);
+  const [editState,editAction,editing]=useActionState(refreshing(updateProductAction),idle);
+  const [priceState,priceAction,pricing]=useActionState(refreshing(setProductPriceAction),idle);
+  const [stockState,stockAction,adjusting]=useActionState(refreshing(adjustStockAction),idle);
+  const [displayState,displayAction,displaying]=useActionState(refreshing(updateProductDisplayAction),idle);
   const canManage=role!=="seller";
-  const filtered=useMemo(()=>products.filter(p=>(!category||p.category_id===category)&&[p.name,p.sku].some(v=>v.toLowerCase().includes(query.toLowerCase()))),[products,query,category]);
-  const pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));
-  const page=Math.min(requestedPage,pageCount-1);
-  const visible=filtered.slice(page*pageSize,(page+1)*pageSize);
-  const names=useMemo(()=>new Map(products.map(product=>[product.id,product.name])),[products]);
+  const {catalog,loading}=useWorkspaceCatalog({mode:"catalog",query,category:category||undefined,page:requestedPage},initialCatalog,retry);
+  const pageCount=Math.max(1,Math.ceil((catalog?.total??0)/pageSize));
+  const page=catalog?.page??0;
+  const visible=catalog?.items??[];
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div><p className="text-sm font-semibold text-[#247A57]">Supabase de pruebas · datos del servidor</p><h1 className="mt-1 font-display text-3xl font-bold text-[#142B24]">Catálogo e inventario</h1><p className="mt-2 text-sm text-gray-600">Los cambios se validan con RPC transaccionales. No hay fallback a DEMO LOCAL.</p></div>
-      <div className="grid w-full gap-2 sm:max-w-xl sm:grid-cols-[minmax(0,1fr)_12rem]"><input type="search" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}} placeholder="Buscar por nombre o SKU" aria-label="Buscar productos" className="w-full rounded-lg border px-4 py-3"/><select value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}} aria-label="Filtrar por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+      <div className="grid w-full gap-2 sm:max-w-xl sm:grid-cols-[minmax(0,1fr)_12rem]"><input type="search" maxLength={120} value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}} placeholder="Buscar por nombre o SKU" aria-label="Buscar productos" className="w-full rounded-lg border px-4 py-3"/><select value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}} aria-label="Filtrar por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
     </div>
     {canManage&&<details className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
       <summary className="cursor-pointer font-display text-lg font-bold text-[#142B24]">Alta de producto</summary>
@@ -71,8 +79,8 @@ export function CatalogManager({role,products,categories,suppliers,movements}:Pr
       </form><Status state={createState}/><KeyCleanup state={createState} name="create-product"/>
     </details>}
     <section className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b px-5 py-4"><h2 className="font-display text-lg font-bold text-[#142B24]">Existencias</h2><span className="text-sm text-gray-500">{filtered.length} artículos</span></div>
-      {!filtered.length?<p className="p-6 text-sm text-gray-600">{query?"No hay coincidencias.":"El catálogo está vacío."}</p>:
+      <div className="flex items-center justify-between border-b px-5 py-4"><h2 className="font-display text-lg font-bold text-[#142B24]">Existencias</h2><span className="text-sm text-gray-500">{catalog?.total??"—"} artículos</span></div>
+      {loading?<p role="status" className="p-6">Buscando artículos…</p>:!catalog?<div className="p-6"><p role="alert">No se pudo consultar el catálogo.</p><button type="button" onClick={()=>setRetry(value=>value+1)}>Reintentar</button></div>:!visible.length?<p className="p-6 text-sm text-gray-600">{query?"No hay coincidencias.":"El catálogo está vacío."}</p>:
       <div className="divide-y">{visible.map(p=><article key={p.id} className="grid gap-4 p-5 lg:grid-cols-[minmax(12rem,1fr)_9rem_9rem_minmax(18rem,1.5fr)] lg:items-start">
         <div><div className="flex flex-wrap items-center gap-2"><strong>{p.name}</strong>{p.stock<=p.min_stock&&<span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">Resurtir</span>}{!p.is_active&&<span className="text-xs text-gray-500">Inactivo</span>}{p.is_favorite&&<span className="rounded-full bg-[#fbf8ef] px-2 py-1 text-xs text-[#705d2f]">Favorito</span>}</div>{p.image_url&&<a className="mt-1 inline-block text-xs text-[#247A57] underline" href={p.image_url} target="_blank" rel="noreferrer">Ver fotografía</a>}<small className="mt-1 block text-gray-500">{p.sku} · {p.unit} · {p.stock} disponibles</small>{canManage&&p.average_cost!=null&&<small className="mt-1 block text-gray-600">Costo promedio: {money(p.average_cost)}</small>}</div>
         <div><small className="text-gray-500">Precio</small><div className="font-semibold">{money(p.sale_price)}</div><small className="text-gray-500">Mínimo {p.min_stock}</small></div>
@@ -89,7 +97,7 @@ export function CatalogManager({role,products,categories,suppliers,movements}:Pr
         <button type="button" disabled={page+1===pageCount} onClick={()=>setPage(page+1)} className="min-h-11 rounded border px-3 disabled:opacity-50">Siguiente</button>
       </nav>}
     </section>
-    {canManage&&<section className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white shadow-sm"><h2 className="border-b p-5 font-display text-lg font-bold text-[#142B24]">Movimientos recientes de inventario</h2>{!movements.length?<p className="p-5 text-sm text-gray-600">No hay movimientos registrados.</p>:<div className="divide-y">{movements.map(m=><article key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"><div><strong>{names.get(m.product_id)||"Artículo"}</strong><small className="ml-2 text-gray-500">{m.kind} · {m.note||"Sin motivo"}</small><small className="mt-1 block text-gray-500">{new Date(m.created_at).toLocaleString("es-MX",{timeZone:"America/Mexico_City"})}</small></div><span className="font-semibold">{Number(m.quantity)>0?"+":""}{m.quantity}</span></article>)}</div>}</section>}
+    {canManage&&<section className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white shadow-sm"><h2 className="border-b p-5 font-display text-lg font-bold text-[#142B24]">Movimientos recientes de inventario</h2>{!movements.length?<p className="p-5 text-sm text-gray-600">No hay movimientos registrados.</p>:<div className="divide-y">{movements.map(m=><article key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"><div><strong>{m.product_name}</strong><small className="ml-2 text-gray-500">{m.kind} · {m.note||"Sin motivo"}</small><small className="mt-1 block text-gray-500">{new Date(m.created_at).toLocaleString("es-MX",{timeZone:"America/Mexico_City"})}</small></div><span className="font-semibold">{Number(m.quantity)>0?"+":""}{m.quantity}</span></article>)}</div>}</section>}
     <Status state={editState}/><Status state={priceState}/><Status state={stockState}/><Status state={displayState}/>
     <p className="text-xs text-gray-500">Costos y márgenes solo se consultan para propietario/administración. Los vendedores no reciben esos campos del servidor.</p>
   </div>;

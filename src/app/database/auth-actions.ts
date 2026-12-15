@@ -151,7 +151,8 @@ export async function openCashAction(
   });
   if (!parsed.success)
     return { status: "error", message: "Revisa el fondo inicial y la clave de operación." };
-  const { supabase, role } = await requireDatabaseIdentity();
+  const { supabase, role, user } = await requireDatabaseIdentity();
+  if(formData.get("recovery_actor")!==user.id)return {status:"error",message:"Vuelve a iniciar sesión con la cuenta original."};
   if (!["owner", "admin", "seller"].includes(role)) {
     return { status: "error", message: "No tienes permiso para abrir caja." };
   }
@@ -178,7 +179,8 @@ export async function closeCashAction(
   });
   if (!parsed.success)
     return { status: "error", message: "Revisa el efectivo contado y la clave de operación." };
-  const { supabase } = await requireDatabaseIdentity();
+  const { supabase, user } = await requireDatabaseIdentity();
+  if(formData.get("recovery_actor")!==user.id)return {status:"error",message:"Vuelve a iniciar sesión con la cuenta original."};
   const { error } = await invokeDatabaseRpc(
     supabase.rpc("rpc_close_cash", {
       p_session_id: parsed.data.session_id,
@@ -209,7 +211,8 @@ export async function createSaleAction(
   });
   if (!parsed.success)
     return { status: "error", message: "Revisa artículos, cantidades y método de pago." };
-  const { supabase } = await requireDatabaseIdentity();
+  const { supabase,user } = await requireDatabaseIdentity();
+  if(formData.get("recovery_actor")!==user.id)return {status:"error",message:"Vuelve a iniciar sesión con la cuenta original."};
   const { data, error } = await invokeDatabaseRpc(
     supabase.rpc("rpc_create_sale", {
       p_items: parsed.data.items,
@@ -242,7 +245,8 @@ export async function receivePurchaseAction(
   });
   if (!parsed.success)
     return { status: "error", message: "Revisa proveedor, artículo, cantidad, costo y pago." };
-  const { supabase, role } = await requireDatabaseIdentity();
+  const { supabase, role, user } = await requireDatabaseIdentity();
+  if(formData.get("recovery_actor")!==user.id)return {status:"error",message:"Vuelve a iniciar sesión con la cuenta original."};
   if (role === "seller")
     return { status: "error", message: "Solo administración puede registrar compras." };
   const { data, error } = await invokeDatabaseRpc(

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function DatabaseWorkspacePage() {
   const identity = await requireDatabaseIdentity();
   const [workspace,catalogResult]=await Promise.all([
-    readDatabaseWorkspace(identity.supabase,identity.user.id,identity.role,{includeProducts:identity.role!=="seller"}),
+    readDatabaseWorkspace(identity.supabase,identity.user.id,identity.role),
     identity.supabase.rpc("rpc_pos_catalog"),
   ]);
   const catalog=posCatalogPage.safeParse(catalogResult.data);
@@ -37,7 +37,6 @@ export default async function DatabaseWorkspacePage() {
         <DatabaseOperations
           actorId={identity.user.id}
           role={identity.role}
-          products={workspace.products}
           initialCatalog={!catalogResult.error&&catalog.success?catalog.data:null}
           suppliers={workspace.suppliers}
           categories={workspace.categories}
