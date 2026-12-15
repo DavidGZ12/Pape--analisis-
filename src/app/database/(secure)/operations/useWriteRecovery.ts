@@ -17,7 +17,7 @@ export function useWriteRecovery<T>({
   actor,operation,slot=operation,action,onConfirmed,onSettled,legacy,
 }:{
   actor:string;operation:string;slot?:string;action:WriteAction;
-  onConfirmed?:()=>void;onSettled?:()=>void;legacy?:()=>Draft<T>|null;
+  onConfirmed?:(via:"write"|"receipt")=>void;onSettled?:()=>void;legacy?:()=>Draft<T>|null;
 }) {
   const key="plb.supabase-test.recovery."+actor+"."+slot;
   const lock=useRef(false);
@@ -43,7 +43,7 @@ export function useWriteRecovery<T>({
       const result=await action(previous,body);
       if(result.status==="success"){
         clear();
-        onConfirmed?.();
+        onConfirmed?.("write");
         setStatus("confirmed");
       } else {
         setStatus("unknown");

@@ -11,7 +11,7 @@ import type { LedgerFilters } from "@/lib/supabase/ledger-filters";
 const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());
 export function LedgerForm({actorId,kind,categories}:{actorId:string;kind:"operating_expense"|"other_income"|"capital_contribution"|"owner_withdrawal"|"equipment_investment";categories:string[]}){
  const router=useRouter();
- const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_record_financial_entry_v2",slot:"ledger."+kind,action:recordFinancialEntryAction,onConfirmed:()=>router.refresh()});
+ const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_record_financial_entry_v2",slot:"ledger."+kind,action:recordFinancialEntryAction,onConfirmed:via=>{if(via==="receipt")router.refresh();}});
  const pending=write.busy||Boolean(write.pending);
  const state=write.feedback;
  const title=kind==="operating_expense"?"Registrar gasto":kind==="other_income"?"Registrar otro ingreso":kind==="equipment_investment"?"Registrar inversión en equipo":kind==="capital_contribution"?"Registrar aportación":"Registrar retiro personal";
@@ -51,10 +51,10 @@ export function LedgerTable({rows,actorId,allowCorrections=false,pagination,filt
 type CorrectionRow={id:string;occurred_on:string;category:string;description:string;amount:number|string;correction_reason?:string|null};
 function CorrectionForm({row,actorId}:{row:CorrectionRow;actorId:string}){
  const router=useRouter();
- const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_correct_financial_entry",slot:"correction."+row.id,action:correctFinancialEntryAction,onConfirmed:()=>router.refresh()});
+ const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_correct_financial_entry",slot:"correction."+row.id,action:correctFinancialEntryAction,onConfirmed:via=>{if(via==="receipt")router.refresh();}});
  const pending=write.busy||Boolean(write.pending);
  const state=write.feedback;
- if(row.correction_reason)return <WriteRecoveryControls write={write} label="corrección" />;
+ if(row.correction_reason)return <><WriteRecoveryControls write={write} label="corrección" />{state.message&&<p role={state.status==="error"?"alert":"status"}>{state.message}</p>}</>;
  return <details open={write.pending?true:undefined}><summary className="cursor-pointer">Corregir</summary>
  <form onSubmit={event=>write.submit(event,null)}>
   <fieldset disabled={pending} className="mt-2 grid min-w-56 gap-2">

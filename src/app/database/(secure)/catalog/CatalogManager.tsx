@@ -1,5 +1,6 @@
 "use client";
 import type { WorkspaceCatalog } from "@/lib/supabase/workspace-catalog";
+import { useHydrated } from "./useHydrated";
 import { useWorkspaceCatalog } from "./useWorkspaceCatalog";
 
 import { useActionState, useEffect, useState, type FormEvent } from "react";
@@ -36,6 +37,7 @@ function KeyCleanup({state,name}:{state:ActionState;name:string}) {
   return null;
 }
 export function CatalogManager({role,initialCatalog,categories,suppliers,movements}:Props) {
+  const hydrated=useHydrated();
   const [query,setQuery]=useState("");
   const [generatedSku,setGeneratedSku]=useState("");
   const [category,setCategory]=useState("");
@@ -61,7 +63,7 @@ export function CatalogManager({role,initialCatalog,categories,suppliers,movemen
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div><p className="text-sm font-semibold text-[#247A57]">Supabase de pruebas · datos del servidor</p><h1 className="mt-1 font-display text-3xl font-bold text-[#142B24]">Catálogo e inventario</h1><p className="mt-2 text-sm text-gray-600">Los cambios se validan con RPC transaccionales. No hay fallback a DEMO LOCAL.</p></div>
-      <div className="grid w-full gap-2 sm:max-w-xl sm:grid-cols-[minmax(0,1fr)_12rem]"><input type="search" maxLength={120} value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}} placeholder="Buscar por nombre o SKU" aria-label="Buscar productos" className="w-full rounded-lg border px-4 py-3"/><select value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}} aria-label="Filtrar por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+      <div className="grid w-full gap-2 sm:max-w-xl sm:grid-cols-[minmax(0,1fr)_12rem]"><input type="search" disabled={!hydrated} maxLength={120} value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}} placeholder="Buscar por nombre o SKU" aria-label="Buscar productos" className="w-full rounded-lg border px-4 py-3"/><select value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}} aria-label="Filtrar por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
     </div>
     {canManage&&<details className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
       <summary className="cursor-pointer font-display text-lg font-bold text-[#142B24]">Alta de producto</summary>

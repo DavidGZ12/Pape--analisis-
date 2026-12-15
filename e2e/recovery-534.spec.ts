@@ -47,7 +47,9 @@ test("committed sale with a lost response stays bound to its actor and receipt @
     data:{actor,operation:"rpc_create_sale",key,retire:false},
   })).status()).toBe(403);
   await page.goto("/database/catalog");
+  const catalogResponse3=page.waitForResponse(response=>response.url().includes("/database/catalog/results?")&&response.url().includes("query=POS042-1053"));
   await page.getByRole("searchbox",{name:"Buscar productos",exact:true}).fill("POS042-1053");
+  expect((await catalogResponse3).ok()).toBe(true);
   const catalogItem=page.getByRole("article").filter({hasText:"POS042-1053"});
   await catalogItem.getByLabel("Nuevo precio MXN").fill("13");
   await catalogItem.getByRole("button",{name:"Cambiar precio"}).click();
@@ -78,7 +80,9 @@ test("administration edits, adjusts and purchases a product beyond the API cap @
   test.setTimeout(90000);
   await login(page,"RECOVERY");
   await page.goto("/database/catalog");
+  const catalogResponse4=page.waitForResponse(response=>response.url().includes("/database/catalog/results?")&&response.url().includes("query=POS042-1054"));
   await page.getByRole("searchbox",{name:"Buscar productos",exact:true}).fill("POS042-1054");
+  expect((await catalogResponse4).ok()).toBe(true);
   const item=page.getByRole("article").filter({hasText:"POS042-1054"});
   await expect(item).toHaveCount(1);
   await expect(item.getByText(/Costo promedio/)).toBeVisible();

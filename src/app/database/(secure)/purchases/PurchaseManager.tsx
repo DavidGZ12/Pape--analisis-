@@ -55,7 +55,7 @@ export function PurchaseManager({
   suppliers: Supplier[];
 }) {
   const router=useRouter();
-  const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_receive_purchase_packages",action:receiveMultiPurchaseAction,onConfirmed:()=>router.refresh()});
+  const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_receive_purchase_packages",action:receiveMultiPurchaseAction,onConfirmed:via=>{if(via==="receipt")router.refresh();}});
   const state=write.feedback;
   const pending=write.busy||Boolean(write.pending);
   const [rows, setRows] = useState<Row[]>([emptyRow()]);

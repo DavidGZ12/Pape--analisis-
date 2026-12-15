@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ProductOption, WorkspaceCatalog } from "@/lib/supabase/workspace-catalog";
+import { useHydrated } from "./useHydrated";
 import { useWorkspaceCatalog } from "./useWorkspaceCatalog";
 
 export function ProductPicker({initial,label="Producto",name,selectedId,defaultId="",onChange,required=true,all=false}:{
@@ -14,6 +15,7 @@ export function ProductPicker({initial,label="Producto",name,selectedId,defaultI
   required?:boolean;
   all?:boolean;
 }) {
+  const hydrated=useHydrated();
   const [query,setQuery]=useState("");
   const [page,setPage]=useState(0);
   const [revision,retry]=useState(0);
@@ -24,12 +26,12 @@ export function ProductPicker({initial,label="Producto",name,selectedId,defaultI
   const options=selected?.id===current&&!rows.some(row=>row.id===current)?[selected,...rows]:rows;
   return (
     <div className="min-w-0 space-y-1">
-      <input type="search" aria-label="Buscar por nombre o SKU" maxLength={120}
+      <input type="search" disabled={!hydrated} aria-label="Buscar por nombre o SKU" maxLength={120}
         placeholder="Buscar por nombre o SKU" value={query}
         onChange={event=>{setQuery(event.target.value);setPage(0);}}
         className="block w-full rounded-lg border px-3 py-2" />
       <label className="block text-sm">{label}
-        <select name={name} required={required} value={current}
+        <select name={name} disabled={!hydrated} required={required} value={current}
           onChange={event=>{
             const id=event.target.value;
             setSelected(options.find(row=>row.id===id)??null);

@@ -49,8 +49,8 @@ function Feedback({ state }: { state: ActionState }) {
 
 function CashPanel({ session, actorId }: { session: CashSession | null; actorId:string }) {
   const router=useRouter();
-  const open=useWriteRecovery<null>({actor:actorId,operation:"rpc_open_cash",action:openCashAction,onConfirmed:()=>router.refresh()});
-  const close=useWriteRecovery<null>({actor:actorId,operation:"rpc_close_cash",action:closeCashAction,onConfirmed:()=>router.refresh()});
+  const open=useWriteRecovery<null>({actor:actorId,operation:"rpc_open_cash",action:openCashAction,onConfirmed:via=>{if(via==="receipt")router.refresh();}});
+  const close=useWriteRecovery<null>({actor:actorId,operation:"rpc_close_cash",action:closeCashAction,onConfirmed:via=>{if(via==="receipt")router.refresh();}});
   const locked=open.busy||close.busy||Boolean(open.pending||close.pending);
   return (
     <section className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
@@ -150,10 +150,10 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
     onSettled:()=>{
       for(const suffix of ["",".cart",".payload"])sessionStorage.removeItem(oldKey+suffix);
     },
-    onConfirmed:()=>{
+    onConfirmed:via=>{
       setEdits({});
       reload(value=>value+1);
-      router.refresh();
+      if(via==="receipt")router.refresh();
     },
   });
   const selectedPayment=write.pending?.display.payment??payment;
@@ -272,7 +272,7 @@ type Service = { id: string; sku: string; name: string; sale_price: number; is_a
 
 export function ServiceSalePanel({ actorId, services, hasOpenCash }: { actorId:string; services: Service[]; hasOpenCash: boolean }) {
   const router=useRouter();
-  const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_create_service_sale",action:createServiceSaleAction,onConfirmed:()=>router.refresh()});
+  const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_create_service_sale",action:createServiceSaleAction,onConfirmed:via=>{if(via==="receipt")router.refresh();}});
   const pending=write.busy||Boolean(write.pending);
   const [serviceId, setServiceId] = useState("");
   const [quantity, setQuantity] = useState("1");
@@ -300,7 +300,7 @@ export function ServiceSalePanel({ actorId, services, hasOpenCash }: { actorId:s
 
 function PurchasePanel({ suppliers,actorId }: { suppliers: Supplier[];actorId:string }) {
   const router=useRouter();
-  const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_receive_purchase",action:receivePurchaseAction,onConfirmed:()=>router.refresh()});
+  const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_receive_purchase",action:receivePurchaseAction,onConfirmed:via=>{if(via==="receipt")router.refresh();}});
   const pending=write.busy||Boolean(write.pending);
   if (!suppliers.length) {
     return (

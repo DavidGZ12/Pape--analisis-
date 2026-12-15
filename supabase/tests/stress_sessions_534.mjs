@@ -137,7 +137,12 @@ for(const product of await must(db.from("products").select("id,stock").in("id",[
 }
 assert.equal(seen.size,216);
 assert.equal(soldServices.size,216);
-const sales=await must(db.from("sales").select("id,total,status").in("id",[...soldServices]),"venta neta de servicios");
+const serviceIds=[...soldServices];
+const sales=[];
+for(let offset=0;offset<serviceIds.length;offset+=50){
+  sales.push(...await must(db.from("sales").select("id,total,status")
+    .in("id",serviceIds.slice(offset,offset+50)),"venta neta de servicios"));
+}
 assert.equal(sales.length,216);
 assert.equal(sales.reduce((sum,sale)=>sum+Number(sale.total),0),432);
 console.log("Carga independiente completa: 216 tickets revertidos, 216 servicios y cortes conciliados.");

@@ -12,7 +12,7 @@ function Feedback({state}:{state:ActionState}){return state.message?<p role={sta
 function SaleCard({sale,actorId}:{sale:Sale;actorId:string}){
  const [reason,setReason]=useState("");
  const router=useRouter();
- const onConfirmed=()=>router.refresh();
+ const onConfirmed=(via:"write"|"receipt")=>{if(via==="receipt")router.refresh();};
  const product=useWriteRecovery<null>({actor:actorId,operation:"rpc_process_return",slot:"return."+sale.id,action:processReturnAction,onConfirmed});
  const cancel=useWriteRecovery<null>({actor:actorId,operation:"rpc_cancel_sale",slot:"cancel."+sale.id,action:cancelSaleAction,onConfirmed});
  const service=useWriteRecovery<null>({actor:actorId,operation:"rpc_process_service_return",slot:"service-return."+sale.id,action:processServiceReturnAction,onConfirmed});
