@@ -13,14 +13,14 @@ test("independent recovery after timeouts and authentication loss @supabase @com
     await page.getByRole("button",{name:"Iniciar sesión"}).click();
     await expect(page).toHaveURL(/\/database$/);
   };
+  const sku="RECOVER534-"+info.project.name;
+  let catalogTimedOut=false;
+  await context.route("**/database/sales/catalog**",async route=>{catalogTimedOut=true;await route.fulfill({status:504,contentType:"application/json",body:JSON.stringify({error:"timeout"})})},{times:1});
   await login();
   await page.getByLabel(/Fondo inicial MXN/).fill("0");
   await page.getByRole("button",{name:"Abrir caja"}).click();
   await expect(page.getByText("Caja abierta en Supabase.",{exact:true})).toBeVisible();
   await page.goto("/database/sales");
-  const sku="RECOVER534-"+info.project.name;
-  let catalogTimedOut=false;
-  await page.route("**/database/sales/catalog**",async route=>{catalogTimedOut=true;await route.fulfill({status:504,contentType:"application/json",body:JSON.stringify({error:"timeout"})})},{times:1});
   const search=page.getByRole("searchbox",{name:"Buscar productos para vender"});
   await search.fill(sku);
   await search.press("Enter");
