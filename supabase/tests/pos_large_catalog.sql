@@ -12,4 +12,7 @@ select id,4 from public.products where sku in ('POS042-0001','POS042-1053','POS0
 insert into public.products(sku,name,unit,sale_price,stock,min_stock)
 select 'WRITE534-'||engine,'AA Compatibilidad '||engine,'pieza',12,0,0
 from unnest(array['chromium','firefox','webkit','stress']) engine;
+insert into public.products(sku,name,unit,sale_price,stock,min_stock)
+select 'RECOVER534-'||engine,'AA Recuperación '||engine,'pieza',10,2,0
+from unnest(array['chromium','firefox','webkit']) engine;
 commit;

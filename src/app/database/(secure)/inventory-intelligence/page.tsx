@@ -102,14 +102,14 @@ export default async function InventoryIntelligence({searchParams}:{
             </li>
           )}</ul>
           <nav aria-label="Paginación de alertas" className="flex gap-4">
-            {findingPage>1&&<Link href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage,findings:findingPage-1}}}>Alertas anteriores</Link>}
-            {findingPage*50<signals.data.total&&<Link href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage,findings:findingPage+1}}}>Siguientes alertas</Link>}
+            {findingPage>1&&<Link className="print:hidden" href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage,findings:findingPage-1}}}>Alertas anteriores</Link>}
+            {findingPage*50<signals.data.total&&<Link className="print:hidden" href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage,findings:findingPage+1}}}>Siguientes alertas</Link>}
           </nav>
         </>}
       </section>
       <nav aria-label="Paginación de inventario" className="flex gap-4">
-        {currentPage>1&&<Link href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage-1}}}>Anterior</Link>}
-        {currentPage*50<parsed.data.total&&<Link href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage+1}}}>Siguiente</Link>}
+        {currentPage>1&&<Link className="print:hidden" href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage-1}}}>Anterior</Link>}
+        {currentPage*50<parsed.data.total&&<Link className="print:hidden" href={{query:{from,to,a,b,metric,margin,lead,safety,page:currentPage+1}}}>Siguiente</Link>}
       </nav>
     </>}
   </div>;

@@ -669,3 +669,9 @@ El head aprobado de continuidad es `0c555c69e5061e6afc874ce4cd8d4ecaf297e9e7` ([
 La [regresión de interfaz #289](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535977601/job/152512238670) incluyó la venta del SKU posterior a la fila 1,000, una solicitud de consulta interrumpida y un cobro reintentado desde un carrito recuperado tras recargar. El carrito de un cobro pendiente se vincula a la cuenta autenticada para que otro operador en la misma pestaña no herede la operación. En #289 aprobaron las 59 pruebas unitarias, DEMO y el job PostgreSQL. La aceptación del incremento requiere verificar los resultados del head final.
 
 [CI #287](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535370559/artifacts/16878915842) produjo el comparativo servido, el resultado de estrés hasta 20 VU y los hallazgos de axe usados en las correcciones. [CI #290](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49537199082/job/152516516868) aprobó el paso de escritura en los tres motores. Quedan documentados los límites de rendimiento, accesibilidad y recuperación. La Fase 5.3.4 continúa abierta.
+
+## Fase 5.3.4 · tercer incremento
+
+Continuidad desde `e6161226`, referencia de CI #294. Las migraciones 043 y 044 añaden paginación de catálogo y recuperación de escrituras por comprobante transaccional. POS, compras, caja, servicios, devoluciones, cancelaciones y movimientos financieros conservan la solicitud original por cuenta y pestaña. El artículo posterior al límite de 1,000 se prueba en catálogo, movimiento de stock y compras.
+
+La matriz 534 registra las pruebas previstas, resultados ejecutados y límites. Se inspeccionaron 47 capturas y 26 páginas de siete PDF de CI #294. La fase continúa abierta.

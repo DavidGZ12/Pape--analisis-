@@ -3,7 +3,8 @@ import {resolve} from "node:path";
 import {mkdir,writeFile} from "node:fs/promises";
 import type {AxeResults} from "axe-core";
 
-const paths=["sales","catalog","purchases","cash","reports","analytics","planning","inventory-intelligence"];
+const paths=["sales","catalog","purchases","cash","reports","analytics","planning","inventory-intelligence",
+  "suppliers","services","users","income","expenses","investments","capital","reports/downloads"];
 test.describe.configure({mode:"parallel"});
 for(const path of paths)test(`axe records accessibility findings in ${path} @supabase @axe`,async({page},info)=>{
   test.setTimeout(150000);
@@ -13,6 +14,7 @@ for(const path of paths)test(`axe records accessibility findings in ${path} @sup
   await page.getByRole("button",{name:"Iniciar sesión"}).click();
   await expect(page).toHaveURL(/\/database$/);
   const scans=[];
+  const fileKey=path.replaceAll("/","-");
   await page.goto("/database/"+path);
   await expect(page.getByRole("main").getByRole("heading",{level:1})).toBeVisible();
   if(path==="catalog"){
@@ -38,13 +40,34 @@ for(const path of paths)test(`axe records accessibility findings in ${path} @sup
     });
     expect(scan.passed,path+" "+theme).toBeGreaterThan(0);
     scans.push({path,theme,...scan});
-    if(theme==="dark")await page.screenshot({path:info.outputPath(path+"-dark.png")});
+    if(theme==="dark")await page.screenshot({path:info.outputPath(fileKey+"-dark.png")});
   }
   await mkdir("lab534",{recursive:true});
-  await writeFile(`lab534/axe-${path}.json`,JSON.stringify(scans,null,2));
+  await writeFile(`lab534/axe-${fileKey}.json`,JSON.stringify(scans,null,2));
   const regressions=scans.flatMap(scan=>scan.violations)
     .filter(rule=>["label","button-name","select-name","color-contrast"].includes(rule.id));
   if(path==="catalog"||path==="sales"){
     expect(regressions,"Nombres accesibles y contraste en POS y catálogo").toEqual([]);
+  }
+});
+
+test("purchase and POS controls reflow and respect keyboard focus at narrow widths @supabase @axe",async({page})=>{
+  await page.goto("/database/login");
+  await page.getByLabel("Correo").fill(process.env.PLB_E2E_OWNER_EMAIL!);
+  await page.getByLabel("Contraseña").fill(process.env.PLB_E2E_OWNER_PASSWORD!);
+  await page.getByRole("button",{name:"Iniciar sesión"}).click();
+  await expect(page).toHaveURL(/\/database$/);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  for(const width of [640,320]){
+    await page.setViewportSize({width,height:800});
+    for(const path of ["sales","purchases"]){
+      await page.goto("/database/"+path);
+      await expect(page.getByRole("main").getByRole("heading",{level:1})).toBeVisible();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth),path+" "+width).toBeLessThanOrEqual(width+1);
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link",{name:"Saltar al contenido"})).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("main")).toBeFocused();
+    }
   }
 });

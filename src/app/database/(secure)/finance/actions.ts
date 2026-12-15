@@ -19,6 +19,7 @@ export async function recordFinancialEntryAction(_state:ActionState,form:FormDat
  const parsed=schema.safeParse(Object.fromEntries(["kind","category","description","amount","payment_method","occurred_on","reference","receipt_url","idempotency_key"].map(k=>[k,get(form,k)])));
  if(!parsed.success)return{status:"error",message:"Revisa fecha, categoría, concepto, importe y método de pago."};
  const identity=await requireDatabaseIdentity();
+ if(form.get("recovery_actor")!==identity.user.id)return {status:"error",message:"Vuelve a iniciar sesión con la cuenta original."};
  if(identity.role==="seller")return{status:"error",message:"No tienes permiso para registrar movimientos financieros."};
  const {error}=await invokeDatabaseRpc(identity.supabase.rpc("rpc_record_financial_entry_v2",{
   p_kind:parsed.data.kind,p_category:parsed.data.category,p_description:parsed.data.description,

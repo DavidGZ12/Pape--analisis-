@@ -20,7 +20,7 @@ export default async function IncomePage({searchParams}:{searchParams:Params}){
  const parsed=parseIncomeBreakdown(breakdownResult.data);if(!parsed.success)return <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-900">El desglose de ingresos devolvió datos no válidos.</p>;
  const saleRows=(sales.data||[]).map(s=>({id:s.id,occurred_on:s.created_at.slice(0,10),kind:"sale",category:"Mercancía / servicio",description:"Folio "+s.id.slice(0,8)+(s.status==="completed"?"":" · "+s.status),amount:s.total,payment_method:s.payment_method,reference:s.id}));
  return <div className="space-y-5"><header><p className="text-sm font-semibold text-[#247A57]">Base de pruebas · ventas POS enlazadas automáticamente</p><h1 className="font-display text-3xl font-bold text-[#142B24]">Ingresos</h1><p className="mt-2 text-sm text-gray-600">Las ventas se consultan del POS, sin duplicar registros. El desglose incluye mercancía, servicios y otros ingresos; devoluciones y cancelaciones por fecha efectiva. Periodo: {from}–{to}.</p></header>
- <LedgerForm kind="other_income" categories={(categories.data||[]).map(c=>c.name)}/>
+ <LedgerForm actorId={identity.user.id} kind="other_income" categories={(categories.data||[]).map(c=>c.name)}/>
  <section><h2 className="mb-3 font-display text-xl font-bold">Ingresos netos por categoría</h2><div className="overflow-x-auto rounded-2xl border bg-white"><table className="w-full text-left text-sm"><thead className="bg-[#f7f8f4]"><tr>{["Tipo","Categoría","Bruto","Cancelaciones","Devoluciones","Neto"].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody>
  {parsed.data.map((row)=> (
   <tr key={row.income_type+row.category} className="border-t">
@@ -34,5 +34,5 @@ export default async function IncomePage({searchParams}:{searchParams:Params}){
  {!parsed.data.length&&<tr><td colSpan={6} className="p-5 text-gray-500">Sin ingresos en el periodo seleccionado.</td></tr>}
  </tbody></table></div></section>
  <section><h2 className="mb-3 font-display text-xl font-bold">Ventas POS (solo lectura)</h2><LedgerTable rows={saleRows}/><PageNavigation pathname="/database/income" param="salesPage" page={sp} pageSize={size} total={sales.count||0} filters={ledgerFilterParams(filters)}/></section>
- <section><h2 className="mb-3 font-display text-xl font-bold">Otros ingresos</h2><LedgerTable rows={entries.data||[]} allowCorrections filters={filters} categories={(categories.data||[]).map(c=>c.name)} pagination={{pathname:"/database/income",param:"entriesPage",page:ep,pageSize:size,total:entries.count||0,filters:ledgerFilterParams(filters)}}/></section></div>
+ <section><h2 className="mb-3 font-display text-xl font-bold">Otros ingresos</h2><LedgerTable rows={entries.data||[]} actorId={identity.user.id} allowCorrections filters={filters} categories={(categories.data||[]).map(c=>c.name)} pagination={{pathname:"/database/income",param:"entriesPage",page:ep,pageSize:size,total:entries.count||0,filters:ledgerFilterParams(filters)}}/></section></div>
 }

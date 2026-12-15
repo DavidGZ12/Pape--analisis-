@@ -220,6 +220,15 @@ jobs:
         run: |
           node supabase/tests/stress_534.mjs
           node supabase/tests/stress_sessions_534.mjs
+      - name: Measure isolated export resources and interruptions
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_MODE: test
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_TEST_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.SUPABASE_TEST_ANON_KEY }}
+        run: |
+          test -d .next/server || npm run build
+          node supabase/tests/export_layers_534.mjs
       - name: Preserve production performance evidence
         if: always()
         uses: actions/upload-artifact@v4

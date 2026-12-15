@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { readSupabaseTestConfig } from "./public-config";
 import { createSupabaseServerClient } from "./server";
 
 export type DatabaseRole = "owner" | "admin" | "seller";
 
-export async function requireDatabaseIdentity() {
+export const requireDatabaseIdentity = cache(async function requireDatabaseIdentity() {
   if (!readSupabaseTestConfig()) redirect("/mode?reason=config");
   const supabase = await createSupabaseServerClient();
   let auth: Awaited<ReturnType<typeof supabase.auth.getUser>>["data"];
@@ -37,4 +38,4 @@ export async function requireDatabaseIdentity() {
     displayName: profile.display_name || auth.user.email || "Usuario",
     role: profile.role as DatabaseRole
   };
-}
+});

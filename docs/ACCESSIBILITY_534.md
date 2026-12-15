@@ -20,3 +20,78 @@ El recorrido produce un inventario de reglas, gravedad, selectores y comprobacio
 En [CI #287](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535370559/artifacts/16878915842) se completaron 14 escaneos de siete módulos. Axe detectó seis instancias de contraste insuficiente en el formulario de cancelación del POS en tema oscuro, con gravedad seria. El catálogo agotó el tiempo al renderizar cientos de tarjetas editables. Se corrigió el color del formulario y se limitó el montaje del catálogo a 30 tarjetas por página, con nombres accesibles en tipo y motivo de movimiento. El nuevo escaneo verifica estos criterios. El paginado administrativo de presentación conserva el conjunto actualmente recuperado. La búsqueda global por servidor corresponde al POS.
 
 En [CI #291](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49537889031/artifacts/16878757564), axe completó los 16 escaneos. El POS quedó sin infracciones automáticas confirmadas. El catálogo mostró 30 instancias serias de contraste insuficiente en la etiqueta de edición en tema oscuro. El formulario usa ahora el fondo secundario del tema y la prueba exige ausencia de infracciones de contraste en ambos módulos. Las revisiones manuales sugeridas por axe incluyen encabezados de caja y contrastes no evaluados automáticamente en caja y POS. La cobertura manual de lector de pantalla, zoom y movimiento reducido sigue pendiente.
+
+## Tercer incremento
+
+Revisión del [artefacto de CI #294](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49539560094/artifacts/16879412957). Se inspeccionaron 47 capturas y las 26 páginas de siete PDF. Las capturas largas se revisaron a escala reducida para detectar cortes y problemas de composición. La legibilidad de cada celda requiere la vista original.
+
+| Evidencia | Archivo | Resultado |
+|---:|---|---|
+| 1 | `sales-dark.png` | La opción de categoría se recorta en el ancho capturado. Se amplió la columna. |
+| 2 | `cash-dark.png` | Encabezado claro sobre la tabla oscura. Se aplicó el fondo del tema, encabezados con alcance de columna y estado vacío independiente. |
+| 3 | `catalog-dark.png` | Paginación y movimientos visibles. La captura inferior no cubre el encabezado de la pantalla. |
+| 4 | `planning-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 5 | `purchases-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 6 | `analytics-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 7 | `inventory-intelligence-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 8 | `reports-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 9 | `keyboard-pos.png` | Foco visible en el buscador (Chromium). |
+| 10 | `reports-print.pdf` | Páginas renderizadas y revisadas. |
+| 11 | `keyboard-pos.png` | Foco visible en el buscador (Firefox). |
+| 12 | `keyboard-pos.png` | Foco visible en el buscador (WebKit). |
+| 13 | `analytics-desktop-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 14 | `analytics-desktop-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 15 | `analytics-mobile-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 16 | `analytics-mobile-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 17 | `analytics-print.pdf` | Páginas renderizadas y revisadas. |
+| 18 | `analytics-tablet-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 19 | `analytics-tablet-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 20 | `inventory-intelligence-desktop-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 21 | `inventory-intelligence-desktop-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 22 | `inventory-intelligence-mobile-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 23 | `inventory-intelligence-mobile-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 24 | `inventory-intelligence-print.pdf` | Páginas renderizadas y revisadas. El paginador aparece impreso. Se excluyeron sus enlaces de la impresión. |
+| 25 | `inventory-intelligence-tablet-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 26 | `inventory-intelligence-tablet-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 27 | `planning-desktop-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 28 | `planning-desktop-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 29 | `planning-mobile-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 30 | `planning-mobile-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 31 | `planning-print.pdf` | Páginas renderizadas y revisadas. |
+| 32 | `planning-tablet-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 33 | `planning-tablet-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 34 | `reports-desktop-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 35 | `reports-desktop-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 36 | `reports-downloads-desktop-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 37 | `reports-downloads-desktop-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 38 | `reports-downloads-mobile-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 39 | `reports-downloads-mobile-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 40 | `reports-downloads-print.pdf` | Páginas renderizadas y revisadas. |
+| 41 | `reports-downloads-tablet-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 42 | `reports-downloads-tablet-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 43 | `reports-mobile-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 44 | `reports-mobile-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 45 | `reports-print.pdf` | Páginas renderizadas y revisadas. |
+| 46 | `reports-supplier-insights-desktop-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 47 | `reports-supplier-insights-desktop-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 48 | `reports-supplier-insights-mobile-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 49 | `reports-supplier-insights-mobile-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 50 | `reports-supplier-insights-print.pdf` | Páginas renderizadas y revisadas. |
+| 51 | `reports-supplier-insights-tablet-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 52 | `reports-supplier-insights-tablet-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 53 | `reports-tablet-dark.png` | Composición revisada en la captura. Validación interactiva aparte. |
+| 54 | `reports-tablet-light.png` | Composición revisada en la captura. Validación interactiva aparte. |
+
+Las cuatro comprobaciones pendientes de axe en CI #294 comprendían encabezados en caja en ambos temas y contraste en caja y POS en oscuro. Caja usa encabezados con alcance de columna, un aviso de sesión sin movimientos y el fondo del tema en la tabla. El incremento amplía axe a proveedores, servicios, usuarios, ingresos, gastos, inversiones, capital y descargas. El recorrido interactivo comprueba el enlace de salto, el foco y el reflujo a 640 y 320 CSS px con movimiento reducido emulado.
+
+| Criterio WCAG 2.2 AA | Evidencia del incremento | Estado |
+|---|---|---|
+| 1.3.1 Información y relaciones | Alcance de columna en tablas de caja y finanzas. Casos de tabla vacía y encabezados en axe. | Verificar artefacto nuevo. |
+| 1.4.3 Contraste mínimo | Corrección de caja oscura y comprobación automática en ambos temas. | Revisión manual de estados interactivos pendiente. |
+| 1.4.4 Cambio de tamaño de texto y 1.4.10 Reflujo | Prueba de anchos 640 y 320 CSS px en POS y compras. | Pendiente zoom real en cliente y revisión de tablas extensas. |
+| 2.1.1 Teclado, 2.4.3 Orden, 2.4.7 Foco visible | Playwright, enlace de salto y captura de foco. | Foco en errores, todos los formularios y modales pendientes. |
+| 2.5.8 Tamaño del objetivo | Controles de recuperación con mínimo 44 px. | Falta muestreo manual del resto de módulos. |
+| 3.3.1 Identificación de errores y 4.1.3 Mensajes de estado | Alerta de red, recuperación de operación y mensajes anunciados por roles de estado. | Pendiente validación con lector de pantalla real. |
+| 1.1.1 Contenido no textual | Se preservan tablas y alternativas textuales de las gráficas. | Revisión manual de todas las gráficas pendiente. |
+
+La evaluación completa por criterio, el uso de lectores de pantalla y las comprobaciones manuales pendientes siguen abiertos. Los escaneos sirven como evidencia automatizada.

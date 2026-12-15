@@ -1,5 +1,5 @@
 "use client";
-import Decimal from "decimal.js";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useWriteRecovery } from "./operations/useWriteRecovery";
 import { WriteRecoveryControls } from "./operations/WriteRecoveryControls";
@@ -127,6 +127,7 @@ function CashPanel({ session, actorId }: { session: CashSession | null; actorId:
 }
 
 type CartItem={product_id:string;quantity:string;product:PosProduct|null};
+const CartEstimate=dynamic(()=>import("./sales/CartEstimate"),{loading:()=> <p role="status">Calculando total estimado…</p>});
 const mxn=new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"});
 
 export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
@@ -198,9 +199,6 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
   const cart=write.pending?Object.fromEntries(write.pending.display.items.map(item=>[item.product_id,item])):edits;
   const items=Object.values(cart).filter(row=>Number(row.quantity)>0);
   const payload=items.map(({product_id,quantity})=>({product_id,quantity}));
-  const estimate=items.every(item=>item.product)
-    ?items.reduce((sum,item)=>sum.plus(new Decimal(item.product!.sale_price).mul(item.quantity).toDecimalPlaces(2)),new Decimal(0))
-    :null;
   const pageCount=Math.max(1,Math.ceil((catalog?.total??0)/30));
   return (
     <section className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
@@ -253,7 +251,7 @@ export function SalePanel({actorId,initialCatalog,categories,hasOpenCash}: {
               <button type="button" disabled={locked} className="min-h-11 rounded border px-3" aria-label={"Quitar "+(item.product?.name??item.product_id)} onClick={()=>setEdits(old=>({...old,[item.product_id]:{...item,quantity:""}}))}>Quitar</button>
             </li>)}
           </ul>
-          <p>Total estimado: {estimate===null?"Se confirmará en servidor":mxn.format(estimate.toNumber())}</p>
+          {items.length?<CartEstimate items={items}/>:<p>Total estimado: {mxn.format(0)}</p>}
         </section>
         <label className="mt-3 block text-sm">Método de pago
           <select name="payment_method" value={selectedPayment} disabled={locked} onChange={event=>setPayment(event.target.value)} className="mt-1 block rounded-lg border bg-white px-3 py-2">

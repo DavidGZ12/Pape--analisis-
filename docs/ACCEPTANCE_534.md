@@ -1,4 +1,30 @@
-# Matriz de avance y aceptación 5.3.4
+# Matriz de aceptación de Fase 5.3.4
+
+## Tercer incremento
+
+La matriz usa la numeración de la autorización de 16 secciones. **La fase sigue abierta.** CI #294 es la referencia aprobada. Las ejecuciones posteriores y sus veredictos corresponden al head indicado en el PR.
+
+| Sección | Avance y evidencia | Limitación vigente |
+|---|---|---|
+| 1. Condiciones iniciales | Continuidad desde `e6161226`. Migraciones aditivas 043 y 044 y pruebas conservadas. | Entorno local Windows con Node 24. CI usa Node 22. |
+| 2. Diagnóstico inicial | Artefacto de laboratorio con seis muestras de arranque por build, caché de navegador fría y caliente, interacción, LCP, CLS, JS y solicitudes de servidor. | INP de campo y memoria en producción sin evaluar. |
+| 3. Frontend | Catálogo, compras, proveedores y analítica consultan páginas reales. Costos acotados a los ID de cada página. ECharts y el cálculo del carrito se cargan bajo demanda. | La evaluación de paquetes se registra en la comparación; queda pendiente perfil por componente. |
+| 4. POS | Búsqueda global, Enter para SKU, bloqueo por comprobante pendiente e idempotencia por actor. Prueba de respuesta perdida después del cobro. | Conservación en la misma pestaña. Otros dispositivos deben tener la clave para consultar un comprobante. |
+| 5. Base de datos | RLS de catálogo compartido, costos restringidos y registro transaccional de solicitud y comprobante. Planes EXPLAIN ANALYZE con BUFFERS. | Índices adicionales sujetos a medición reproducible. |
+| 6. Exportaciones | Comparación materializada frente a cursor de solo lectura. Sondas SQL, PostgREST, Next.js y navegador, con validación de filas, IDs, importes y bytes. Propagación de cancelación. | Memoria muestreada en contenedor y RSS. La prueba nativa de archivo incompleto usa una conexión controlada. |
+| 7. Carga y estrés | Escala SQL 1k, 10k, 50k y 100k. Se preserva el actor compartido y se añade 1, 5, 10 y 20 sesiones independientes con conciliación por usuario. | Infraestructura efímera y muestreo de bloqueos. |
+| 8. Accesibilidad | Revisión de 47 capturas y 26 páginas de siete PDF. Axe ampliado, foco y reflujo automatizado. [Registro](ACCESSIBILITY_534.md). | Quedan lector de pantalla real, zoom nativo, objetivos táctiles, modales y contraste interactivo para revisión integral. |
+| 9. Experiencia de usuario | Estado de operación pendiente, consulta de comprobante, reintento y descarte seguro. Selectores globales y mejora del ancho de categoría. | Evaluación integral de flujos por usuarios todavía abierta. |
+| 10. Compatibilidad | Chromium, Firefox y WebKit conservan escritura. Se agregan timeout simulado, interrupción de transferencia, pérdida de sesión y recuperación por motor. | La simulación de expiración usa limpieza de cookies; la vigencia del JWT y cuentas inactivas se verifican en Auth/PostgREST. |
+| 11. Estabilidad | Recuperación por clave en venta, compras, caja, servicios, devoluciones, cancelaciones y movimientos financieros. Prueba de solicitud retrasada después de reservar la clave. | Pendiente cobertura exhaustiva de todos los puntos de error y recuperación desde dispositivos distintos. |
+| 12. Seguridad e integridad | Comprobantes por actor, denegación a usuario distinto, JWT anterior y permisos administrativos. Stock e importes conciliados en pruebas ficticias. | El historial del navegador depende de la sesión de almacenamiento local de esa pestaña. |
+| 13. Aceptación | Resultados por job, artefactos y límites explícitos en PR #1. | La aceptación integral requiere cerrar los criterios manuales pendientes. |
+| 14. Entregables | [Rendimiento](PERFORMANCE_534.md), [Accesibilidad](ACCESSIBILITY_534.md), [Carga](LOAD_TESTS_534.md), [Estado](PROJECT_STATUS.md) y [Permisos](ROLE_PERMISSIONS.md). | La evidencia íntegra vive en artefactos de CI. |
+| 15. Orden | Recuperación transaccional y catálogo, luego medición, carga, accesibilidad y compatibilidad. | Validación y remediación por resultado de CI. |
+| 16. Restricciones | PR en borrador y pruebas efímeras con datos ficticios. | Fase 6 sujeta al dictamen definitivo. |
+
+<details><summary>Matrices históricas hasta el segundo incremento</summary>
+
 
 La resolución del 14 de diciembre de 2026 autoriza implementación en entorno aislado. La evidencia por head y estado de cada job se publica en el [PR #1](https://github.com/DavidGZ12/Pape--analisis-/pull/1).
 
@@ -34,3 +60,5 @@ La resolución del 14 de diciembre de 2026 autoriza implementación en entorno a
 | Compatibilidad | [CI #290](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49537199082/job/152516516868). Chromium, Firefox y WebKit completaron apertura, compra, venta, devolución, cancelación, cobro de servicio y cierre con datos independientes. | Timeout y sesión expirada en cada motor requieren escenarios adicionales. |
 | Seguridad y regresión | [CI #289](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49535977601), PostgreSQL, Auth/PostgREST, RLS, RPC y regresión UI. Se conservan 59 pruebas unitarias y DEMO. | Verificar los tres jobs en el head de entrega. |
 | Entrega | Documentos 534, matriz y PR #1 actualizados. | Fase abierta. |
+
+</details>

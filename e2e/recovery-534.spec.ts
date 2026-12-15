@@ -46,6 +46,16 @@ test("committed sale with a lost response stays bound to its actor and receipt @
   expect((await page.request.post("/database/operations/receipt",{
     data:{actor,operation:"rpc_create_sale",key,retire:false},
   })).status()).toBe(403);
+  await page.goto("/database/catalog");
+  await page.getByRole("searchbox",{name:"Buscar productos",exact:true}).fill("POS042-1053");
+  const catalogItem=page.getByRole("article").filter({hasText:"POS042-1053"});
+  await catalogItem.getByLabel("Nuevo precio MXN").fill("13");
+  await catalogItem.getByRole("button",{name:"Cambiar precio"}).click();
+  await expect(catalogItem.getByText("$13.00",{exact:true})).toBeVisible();
+  await catalogItem.getByLabel("Cantidad de ajuste").fill("1");
+  await catalogItem.getByLabel(/Motivo del movimiento/).fill("Stock posterior al cobro de prueba");
+  await catalogItem.getByRole("button",{name:"Registrar movimiento"}).click();
+  await expect(page.getByText(/Stock posterior al cobro de prueba/)).toBeVisible();
   await page.getByRole("button",{name:"Cerrar sesión"}).click();
   await expect(page).toHaveURL(/login/);
   await login(page,"RECOVERY");
@@ -56,6 +66,8 @@ test("committed sale with a lost response stays bound to its actor and receipt @
   const ticket=page.getByRole("article").filter({hasText:"POS042-1053"});
   await expect(ticket).toHaveCount(1);
   await expect(ticket.getByText("$10.00",{exact:true}).first()).toBeVisible();
+  await page.getByRole("searchbox",{name:"Buscar productos para vender"}).fill("POS042-1053");
+  await expect(page.getByText(/POS042-1053 · stock 2/)).toBeVisible();
   await page.goto("/database");
   await page.getByLabel("Efectivo contado",{exact:true}).fill("10");
   await page.getByRole("button",{name:"Cerrar caja",exact:true}).click();
