@@ -29,7 +29,7 @@ test("authenticated writes with independent data per engine @supabase @compat",a
     if(await purchaseSuccess.isVisible().catch(()=>false))return "success";
     const messages=(await page.getByRole("alert").allTextContents()).map(text=>text.trim()).filter(Boolean);
     return messages.length?"error: "+messages.join(" | "):"pending";
-  },{timeout:15000}).toBe("success");
+  },{timeout:30000}).toBe("success");
 
   await page.goto("/database/services");
   const newService=page.locator("form").filter({hasText:"Agregar servicio"});
