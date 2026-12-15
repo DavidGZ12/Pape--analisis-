@@ -238,7 +238,7 @@ export function SalePanel({initialCatalog,categories,hasOpenCash}: {
   useEffect(()=>{
     if(loadedKey===requestKey)return;
     const controller=new AbortController();
-    let deadline:ReturnType<typeof window.setTimeout>|undefined;
+    let deadline:number|undefined;
     const delay=window.setTimeout(async()=>{
       deadline=window.setTimeout(()=>{
         controller.abort();
