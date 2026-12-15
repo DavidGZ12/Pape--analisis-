@@ -106,7 +106,7 @@ export function useWriteRecovery<T>({
       const result=await response.json();
       if(result.status==="confirmed"){
         clear();
-        onConfirmed?.();
+        onConfirmed?.("receipt");
         setStatus("confirmed");
         setFeedback({status:"success",message:"Operación confirmada en Supabase. Identificador: "+result.id});
       } else if(result.status==="rejected") {
