@@ -64,9 +64,12 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
 
   await page.goto("/database/sales");
   await page.getByLabel("Servicio").selectOption({ label: "Fotocopia demo · SERVICE-COPY" });
+  await expect(page.getByText(/Precio unitario:/)).toBeVisible({timeout:15000});
   const serviceCard = page.locator("article").filter({ hasText: "Fotocopia demo" }).first();
   await page.getByLabel("Cantidad", { exact: true }).fill("2");
-  await page.getByRole("button", { name: "Cobrar servicio" }).click();
+  const serviceCharge=page.getByRole("button", { name: "Cobrar servicio" });
+  await expect(serviceCharge).toBeEnabled({timeout:15000});
+  await serviceCharge.click();
   await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible();
   await serviceCard.getByLabel("Cantidad", { exact: true }).fill("1");
   await serviceCard.getByLabel("Motivo", { exact: true }).fill("Devolución parcial de prueba");

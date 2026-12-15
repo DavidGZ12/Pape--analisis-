@@ -55,7 +55,11 @@ test("authenticated writes with independent data per engine @supabase @compat",a
   await expect(sale.getByText(/Venta cancelada y auditada/)).toBeVisible({timeout:15000});
 
   await page.getByRole("combobox",{name:/^Servicio/}).selectOption({label:"Servicio 534 "+engine+" · "+serviceSku});
-  await page.getByRole("button",{name:"Cobrar servicio"}).click();
+  const servicePrice=page.getByText(/Precio unitario:/);
+  const serviceCharge=page.getByRole("button",{name:"Cobrar servicio"});
+  await expect(servicePrice).toBeVisible({timeout:15000});
+  await expect(serviceCharge).toBeEnabled({timeout:15000});
+  await serviceCharge.click();
   await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible({timeout:15000});
   await page.goto("/database");
   await page.getByLabel("Efectivo contado",{exact:true}).fill("2");
