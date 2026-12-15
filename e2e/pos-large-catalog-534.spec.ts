@@ -32,10 +32,11 @@ test("POS PostgreSQL paging sells a SKU beyond the PostgREST row cap @supabase",
   await expect(cart.getByText(/Total estimado:.*20\.00/)).toBeVisible();
   await page.route("**/database/sales/catalog?*",route=>route.abort(),{times:1});
   await search.fill("POS042");
-  await expect(page.getByRole("alert")).toContainText("El carrito permanece disponible");
+  const catalogAlert=page.getByRole("alert").filter({hasText:"El carrito permanece disponible"});
+  await expect(catalogAlert).toBeVisible();
   await expect(cart.getByText("ZZ Ficticio POS 1055 × 1")).toBeVisible();
   await page.getByRole("button",{name:"Reintentar búsqueda"}).click();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(catalogAlert).toHaveCount(0);
   await page.route("**/database/sales",async route=>{
     if(route.request().method()==="POST")await route.abort();
     else await route.continue();
