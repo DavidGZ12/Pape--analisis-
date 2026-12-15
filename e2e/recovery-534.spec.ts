@@ -78,7 +78,7 @@ test("committed sale with a lost response stays bound to its actor and receipt @
 
 test("administration edits, adjusts and purchases a product beyond the API cap @supabase",async({page})=>{
   test.setTimeout(90000);
-  await login(page,"RECOVERY");
+  await login(page,"CATALOG");
   await page.goto("/database/catalog");
   const catalogResponse4=page.waitForResponse(response=>response.url().includes("/database/catalog/results?")&&response.url().includes("query=POS042-1054"));
   await page.getByRole("searchbox",{name:"Buscar productos",exact:true}).fill("POS042-1054");
