@@ -1,9 +1,12 @@
 "use client";
+import Decimal from "decimal.js";
+import {posCatalogPage,type PosCatalogPage,type PosProduct} from "@/lib/supabase/pos-catalog";
 
 import {
   useActionState,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent
@@ -37,6 +40,7 @@ type CashSession = {
 };
 
 const idle: ActionState = { status: "idle", message: "" };
+const pendingCartKey="plb.supabase-test.pending.create-sale.cart";
 const pendingSaleEvent = "plb-supabase-pending-sale";
 
 function subscribePendingSale(callback: () => void) {
@@ -45,7 +49,7 @@ function subscribePendingSale(callback: () => void) {
 }
 
 function getPendingSaleSnapshot() {
-  return window.sessionStorage.getItem("plb.supabase-test.pending.create-sale.payload") || "";
+  return window.sessionStorage.getItem(pendingCartKey) || window.sessionStorage.getItem("plb.supabase-test.pending.create-sale.payload") || "";
 }
 
 function newKey() {
@@ -74,9 +78,10 @@ function useIdempotencySubmit(name: string, state: ActionState) {
     if (state.status === "success") {
       sessionStorage.removeItem(storageKey);
       sessionStorage.removeItem(storageKey + ".payload");
+      if(name==="create-sale")sessionStorage.removeItem(pendingCartKey);
       window.dispatchEvent(new Event(pendingSaleEvent));
     }
-  }, [name, state.message, state.status, storageKey]);
+  }, [name, state, storageKey]);
   return prepare;
 }
 
@@ -175,150 +180,156 @@ function CashPanel({ session }: { session: CashSession | null }) {
   );
 }
 
-export function SalePanel({ products, categories, hasOpenCash }: { products: Product[]; categories: Category[]; hasOpenCash: boolean }) {
-  const [state, action, pending] = useActionState(createSaleAction, idle);
-  const prepareSale = useIdempotencySubmit("create-sale", state);
-  const savedPayload = useSyncExternalStore(subscribePendingSale, getPendingSaleSnapshot, () => "");
-  const savedQuantities=useMemo<Record<string,string>>(()=>{
+type CartItem={product_id:string;quantity:string;product:PosProduct|null};
+const mxn=new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"});
+
+export function SalePanel({initialCatalog,categories,hasOpenCash}: {
+  initialCatalog:PosCatalogPage|null;categories:Category[];hasOpenCash:boolean;
+}) {
+  const [edits,setEdits]=useState<Record<string,CartItem>>({});
+  const [payment,setPayment]=useState<string|null>(null);
+  const blocked=useRef(false);
+  const [revision,reload]=useState(0);
+  const [state,action,pending]=useActionState(async(previous:ActionState,body:FormData)=>{
     try {
-      const savedItems=JSON.parse(savedPayload) as {product_id:string;quantity:string}[];
-      return Object.fromEntries(savedItems.map(item=>[item.product_id,item.quantity]));
+      const next=await createSaleAction(previous,body);
+      if(next.status==="success"){
+        setEdits({});
+        reload(value=>value+1);
+      }
+      return next;
     } catch {
-      return {};
+      return {status:"error",message:"No se recibió confirmación. Reintenta con el mismo carrito y método de pago."} satisfies ActionState;
+    } finally {
+      blocked.current=false;
+    }
+  },idle);
+  const prepareSale=useIdempotencySubmit("create-sale",state);
+  const savedPayload=useSyncExternalStore(subscribePendingSale,getPendingSaleSnapshot,()=>"");
+  const saved=useMemo(()=>{
+    try {
+      const value=JSON.parse(savedPayload);
+      const array=Array.isArray(value)?value:value.items;
+      if(!Array.isArray(array))return {rows:{},payment:null};
+      const rows:Record<string,CartItem>={};
+      for(const row of array){
+        if(row&&typeof row.product_id==="string"&&typeof row.quantity==="string"){
+          rows[row.product_id]={product_id:row.product_id,quantity:row.quantity,product:row.product??null};
+        }
+      }
+      return {rows,payment:!Array.isArray(value)&&["cash","card","transfer"].includes(value.payment)?String(value.payment):null};
+    } catch {
+      return {rows:{},payment:null};
     }
   },[savedPayload]);
-  const [quantities, setQuantities] = useState<Record<string, string>>({});
-  const [payment, setPayment] = useState("cash");
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const selectedPayment=payment??saved.payment??"cash";
+  const [query,setQuery]=useState("");
+  const [category,setCategory]=useState("");
+  const [favorites,setFavorites]=useState(false);
   const [page,setPage]=useState(0);
+  const search=new URLSearchParams({query,favorites:favorites?"1":"0",page:String(page)});
+  if(category)search.set("category",category);
+  const searchKey=search.toString();
+  const requestKey=searchKey+"#"+revision;
+  const [loaded,setLoaded]=useState<{key:string;result:PosCatalogPage|null}|null>(()=>
+    initialCatalog?{key:"query=&favorites=0&page=0#0",result:initialCatalog}:null);
+  const loadedKey=loaded?.key;
+  useEffect(()=>{
+    if(loadedKey===requestKey)return;
+    const controller=new AbortController();
+    const delay=window.setTimeout(async()=>{
+      try{
+        const response=await fetch("/database/sales/catalog?"+searchKey,{
+          signal:controller.signal,cache:"no-store",redirect:"error",
+        });
+        const data=response.ok?posCatalogPage.safeParse(await response.json()):null;
+        if(!controller.signal.aborted)setLoaded({key:requestKey,result:data?.success?data.data:null});
+      } catch {
+        if(!controller.signal.aborted)setLoaded({key:requestKey,result:null});
+      }
+    },220);
+    return ()=>{window.clearTimeout(delay);controller.abort();};
+  },[requestKey,searchKey,loadedKey]);
+  const loading=loaded?.key!==requestKey;
+  const catalog=loading?null:loaded?.result??null;
   const names=useMemo(()=>new Map(categories.map(item=>[item.id,item.name])),[categories]);
-  const searchable=useMemo(()=>[...products]
-    .sort((left,right)=>Number(right.is_favorite)-Number(left.is_favorite)||left.name.localeCompare(right.name,"es"))
-    .map(product=>({product,name:product.name.toLowerCase(),sku:product.sku.toLowerCase()})),[products]);
-  const matching=useMemo(()=>{
-    const term=query.toLowerCase();
-    return searchable.filter(({product,name,sku})=>(!category||product.category_id===category)
-      &&(!favoritesOnly||product.is_favorite)&&(name.includes(term)||sku.includes(term)));
-  },[searchable,query,category,favoritesOnly]);
-  const pageSize=30;
-  const lastPage=Math.max(0,Math.ceil(matching.length/pageSize)-1);
-  const currentPage=Math.min(page,lastPage);
-  const visibleProducts=matching.slice(currentPage*pageSize,(currentPage+1)*pageSize).map(item=>item.product);
-  const effectiveQuantities = { ...savedQuantities, ...quantities };
-  const payload = products
-    .filter((product) => Number(effectiveQuantities[product.id] || 0) > 0)
-    .map((product) => ({ product_id: product.id, quantity: effectiveQuantities[product.id] }));
+  const cart={...saved.rows,...edits};
+  const items=Object.values(cart).filter(row=>Number(row.quantity)>0);
+  const payload=items.map(({product_id,quantity})=>({product_id,quantity}));
+  const estimate=items.every(item=>item.product)
+    ?items.reduce((sum,item)=>sum.plus(new Decimal(item.product!.sale_price).mul(item.quantity).toDecimalPlaces(2)),new Decimal(0))
+    :null;
+  const pageCount=Math.max(1,Math.ceil((catalog?.total??0)/30));
   return (
     <section className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
-      <h2 className="font-display text-lg font-bold text-[#142B24]">
-        Punto de venta · base de pruebas
-      </h2>
-      <p className="mt-1 text-sm text-gray-600">
-        El servidor vuelve a consultar precio y stock. No se aceptan totales calculados por el
-        navegador.
-      </p>
+      <h2 className="font-display text-lg font-bold text-[#142B24]">Punto de venta · base de pruebas</h2>
+      <p className="mt-1 text-sm text-gray-600">El servidor confirma precio, cantidades y stock antes del cobro.</p>
       <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
-        <input type="search" value={query} onChange={(event) => {setQuery(event.target.value);setPage(0);}} aria-label="Buscar productos para vender" placeholder="Buscar por nombre o SKU" className="rounded-lg border px-3 py-3" />
-        <select value={category} onChange={(event) => {setCategory(event.target.value);setPage(0);}} aria-label="Filtrar venta por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-        <button type="button" aria-pressed={favoritesOnly} onClick={() => {setFavoritesOnly(value=>!value);setPage(0);}} className="rounded-lg border px-4 py-3 font-semibold">{favoritesOnly ? "Ver todos" : "★ Favoritos"}</button>
+        <input type="search" maxLength={120} value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}} aria-label="Buscar productos para vender" placeholder="Buscar por nombre o SKU" className="rounded-lg border px-3 py-3" />
+        <select value={category} onChange={event=>{setCategory(event.target.value);setPage(0);}} aria-label="Filtrar venta por categoría" className="rounded-lg border bg-white px-3 py-3"><option value="">Todas las categorías</option>{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        <button type="button" aria-pressed={favorites} onClick={()=>{setFavorites(value=>!value);setPage(0);}} className="rounded-lg border px-4 py-3 font-semibold">★ Favoritos</button>
       </div>
-      {!hasOpenCash && (
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-          Abre caja antes de confirmar ventas.
-        </p>
-      )}
-      {products.length ? (
-        <form
-          action={action}
-          onSubmit={(event) => {
-            prepareSale(event);
-            const itemsField = event.currentTarget.elements.namedItem("items");
-            if (itemsField instanceof HTMLInputElement) {
-              sessionStorage.setItem(
-                "plb.supabase-test.pending.create-sale.payload",
-                itemsField.value
-              );
-            }
-          }}
-          className="mt-4"
-        >
-          <input type="hidden" name="idempotency_key" defaultValue="" />
-          <input type="hidden" name="items" value={JSON.stringify(payload)} />
-          <div className="divide-y">
-            {visibleProducts.map((product) => (
-              <label
-                key={product.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto_4rem] sm:grid-cols-[minmax(0,1fr)_8rem_6rem] items-center gap-3 py-3 text-sm"
-              >
-                <span>
-                  <strong>{product.name}</strong>
-                  {product.image_url && <span role="img" aria-label={"Foto de " + product.name} className="mt-1 block h-12 w-12 rounded-md bg-cover bg-center" style={{ backgroundImage: `url("${product.image_url}")` }} />}
-                  {product.is_favorite && <small className="ml-2 text-[#8a7440]">★ Favorito</small>}
-                  {product.category_id && <small className="mt-1 block text-gray-500">{names.get(product.category_id) || "Sin categoría"}</small>}
-                  <small className="block text-gray-500">
-                    {product.sku} · stock {product.stock}
-                  </small>
-                </span>
-                <span className="text-right">
-                  {Number(product.sale_price).toLocaleString("es-MX", {
-                    style: "currency",
-                    currency: "MXN"
-                  })}
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  max={product.stock}
-                  step="1"
-                  inputMode="numeric"
-                  aria-label={"Cantidad " + product.name}
-                  value={effectiveQuantities[product.id] || ""}
-                  onChange={(event) =>
-                    setQuantities((old) => ({ ...old, [product.id]: event.target.value }))
-                  }
-                  className="w-full rounded-lg border px-2 py-2"
-                />
-              </label>
-            ))}
-            {!visibleProducts.length && <p className="py-4 text-sm text-gray-600">No hay artículos que coincidan con estos filtros.</p>}
-          </div>
-          {lastPage>0&&<nav aria-label="Páginas de artículos" className="mt-3 flex flex-wrap items-center gap-3">
-            <button type="button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)} className="min-h-11 rounded border px-3 disabled:opacity-50">Anterior</button>
-            <span role="status">Página {currentPage+1} de {lastPage+1}</span>
-            <button type="button" disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)} className="min-h-11 rounded border px-3 disabled:opacity-50">Siguiente</button>
-          </nav>}
-          <label className="mt-3 block text-sm">
-            Método de pago
-            <select
-              name="payment_method"
-              value={payment}
-              onChange={(event) => setPayment(event.target.value)}
-              className="mt-1 block rounded-lg border bg-white px-3 py-2"
-            >
-              <option value="cash">Efectivo</option>
-              <option value="card">Tarjeta</option>
-              <option value="transfer">Transferencia</option>
-            </select>
-          </label>
-          <button
-            disabled={!payload.length || !hasOpenCash || pending}
-            className="mt-4 rounded-lg bg-[#142B24] px-5 py-3 font-semibold text-white disabled:opacity-50"
-          >
-            {pending ? "Confirmando en servidor..." : "Confirmar venta"}
-          </button>
-          <Feedback state={state} />
-        </form>
-      ) : (
-        <p className="mt-4 text-sm text-gray-600">
-          No hay artículos activos en el catálogo de pruebas.
-        </p>
-      )}
+      {!hasOpenCash&&<p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Abre caja antes de confirmar ventas.</p>}
+      <form action={action} onSubmit={event=>{
+        if(blocked.current){event.preventDefault();return;}
+        try {
+          prepareSale(event);
+          sessionStorage.setItem(pendingCartKey,JSON.stringify({items,payment:selectedPayment}));
+          blocked.current=true;
+        }catch{
+          event.preventDefault();
+        }
+      }} className="mt-4">
+        <input type="hidden" name="idempotency_key" defaultValue="" />
+        <input type="hidden" name="items" value={JSON.stringify(payload)} />
+        <div aria-busy={loading} className="divide-y">
+          {loading&&<p role="status">Buscando artículos…</p>}
+          {!loading&&!catalog&&<div className="py-3"><p role="alert">No se pudo consultar el catálogo. El carrito permanece disponible. Si tu sesión expiró, inicia sesión de nuevo.</p><button type="button" className="mt-2 rounded border px-3 py-2" onClick={()=>reload(value=>value+1)}>Reintentar búsqueda</button></div>}
+          {catalog?.items.map(product=><label key={product.id} className="grid grid-cols-[minmax(0,1fr)_auto_4rem] items-center gap-3 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_8rem_6rem]">
+            <span>
+              <strong>{product.name}</strong>
+              {product.image_url&&<span role="img" aria-label={"Foto de "+product.name} className="mt-1 block h-12 w-12 rounded-md bg-cover bg-center" style={{backgroundImage:`url("${product.image_url}")`}}/>}
+              {product.is_favorite&&<small className="ml-2">★ Favorito</small>}
+              <small className="block text-gray-500">{product.sku} · stock {product.stock}{product.category_id?" · "+(names.get(product.category_id)??"Sin categoría"):""}</small>
+            </span>
+            <span className="text-right">{mxn.format(product.sale_price)}</span>
+            <input type="number" min="0" max={product.stock} step="1" inputMode="numeric" aria-label={"Cantidad "+product.name} value={cart[product.id]?.quantity??""} disabled={pending} onChange={event=>{
+              const quantity=event.target.value;
+              setEdits(old=>({...old,[product.id]:{product_id:product.id,quantity,product}}));
+            }} className="w-full rounded-lg border px-2 py-2"/>
+          </label>)}
+          {catalog?.total===0&&<p className="py-4 text-sm">No hay artículos que coincidan con estos filtros.</p>}
+        </div>
+        {catalog&&<p role="status">{catalog.total} artículos encontrados</p>}
+        {catalog&&pageCount>1&&<nav aria-label="Páginas de artículos" className="mt-3 flex flex-wrap items-center gap-3">
+          <button type="button" disabled={catalog.page===0} onClick={()=>setPage(catalog.page-1)} className="min-h-11 rounded border px-3">Anterior</button>
+          <span>Página {catalog.page+1} de {pageCount}</span>
+          <button type="button" disabled={catalog.page+1===pageCount} onClick={()=>setPage(catalog.page+1)} className="min-h-11 rounded border px-3">Siguiente</button>
+        </nav>}
+        <section aria-label="Carrito" className="mt-4 rounded-lg border p-3">
+          <h3 className="font-semibold">Carrito</h3>
+          {items.length===0&&<p>Carrito vacío.</p>}
+          <ul className="divide-y">
+            {items.map(item=><li key={item.product_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span>{item.product?.name??item.product_id} × {item.quantity}</span>
+              <button type="button" disabled={pending} className="min-h-11 rounded border px-3" aria-label={"Quitar "+(item.product?.name??item.product_id)} onClick={()=>setEdits(old=>({...old,[item.product_id]:{...item,quantity:""}}))}>Quitar</button>
+            </li>)}
+          </ul>
+          <p>Total estimado: {estimate===null?"Se confirmará en servidor":mxn.format(estimate.toNumber())}</p>
+        </section>
+        <label className="mt-3 block text-sm">Método de pago
+          <select name="payment_method" value={selectedPayment} disabled={pending} onChange={event=>setPayment(event.target.value)} className="mt-1 block rounded-lg border bg-white px-3 py-2">
+            <option value="cash">Efectivo</option>
+            <option value="card">Tarjeta</option>
+            <option value="transfer">Transferencia</option>
+          </select>
+        </label>
+        <button disabled={!payload.length||!hasOpenCash||pending} className="mt-4 rounded-lg bg-[#142B24] px-5 py-3 font-semibold text-white disabled:opacity-50">{pending?"Confirmando en servidor...":"Confirmar venta"}</button>
+        <Feedback state={state}/>
+      </form>
     </section>
   );
 }
-
 
 type Service = { id: string; sku: string; name: string; sale_price: number; is_active: boolean };
 

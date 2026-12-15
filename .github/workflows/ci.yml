@@ -141,6 +141,8 @@ jobs:
         run: npm run test:supabase
       - name: Create ephemeral administrator and seller accounts for role checks
         run: node supabase/tests/create_e2e_users.mjs
+      - name: Seed isolated catalog beyond API row limit
+        run: psql "$SUPABASE_TEST_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pos_large_catalog.sql
       - name: Install Playwright browser for Supabase UI
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Exercise authenticated Supabase UI
