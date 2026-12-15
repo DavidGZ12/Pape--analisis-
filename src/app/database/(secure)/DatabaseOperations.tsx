@@ -291,7 +291,10 @@ export function SalePanel({initialCatalog,categories,hasOpenCash}: {
           {catalog?.items.map(product=><label key={product.id} className="grid grid-cols-[minmax(0,1fr)_auto_4rem] items-center gap-3 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_8rem_6rem]">
             <span>
               <strong>{product.name}</strong>
-              {product.image_url&&<span role="img" aria-label={"Foto de "+product.name} className="mt-1 block h-12 w-12 rounded-md bg-cover bg-center" style={{backgroundImage:`url("${product.image_url}")`}}/>}
+              {product.image_url&&(
+                // eslint-disable-next-line @next/next/no-img-element -- authorized catalog URLs can come from multiple hosts
+                <img src={product.image_url} alt="" width={48} height={48} loading="lazy" decoding="async" className="mt-1 block h-12 w-12 rounded-md object-cover"/>
+              )}
               {product.is_favorite&&<small className="ml-2">★ Favorito</small>}
               <small className="block text-gray-500">{product.sku} · stock {product.stock}{product.category_id?" · "+(names.get(product.category_id)??"Sin categoría"):""}</small>
             </span>
