@@ -28,6 +28,14 @@ explain (analyze,buffers)
 select public.rpc_financial_summary(:'day_from'::date,:'day_to'::date);
 explain (analyze,buffers)
 select public.rpc_report_export('sale-lines',:'day_from'::date,:'day_to'::date,'transfer');
+\echo Candidate cursor executor plan: no JSON aggregation or network serialization
+explain (analyze,buffers)
+select *
+from public.export_sale_lines
+where created_at>=(:'day_from'::date::timestamp at time zone 'America/Mexico_City')
+  and created_at<((:'day_to'::date+1)::timestamp at time zone 'America/Mexico_City')
+  and payment_method='transfer'
+order by id;
 do $$
 declare
   start_day date:=(now() at time zone 'America/Mexico_City')::date-14;

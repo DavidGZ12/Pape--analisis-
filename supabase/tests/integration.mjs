@@ -847,6 +847,14 @@ async function run() {
   assertExpectedFailure(anonymousBatch.error,"Anónimo obtuvo detalles de tickets.",{codes:["42501"],statuses:[401,403]});
   const oversized=await owner.rpc("rpc_recent_sale_details",{p_sale_ids:Array(11).fill(ids[0])});
   assertExpectedFailure(oversized.error,"Se aceptó un lote mayor al límite.",{codes:["22023"]});
+  for(const account of [owner,admin,sellerA]){
+    const page=await account.rpc("rpc_pos_catalog",{p_query:"TEST-PENCIL",p_page:100});
+    assert(!page.error&&page.data.page===0&&page.data.total===1&&page.data.items[0].sku==="TEST-PENCIL",
+      "Catálogo POS debe devolver el resultado exacto y corregir la página fuera de rango.");
+    assert(!Object.hasOwn(page.data.items[0],"unit_cost"),"El catálogo POS expuso costo.");
+  }
+  const publicCatalog=await client(anonKey).rpc("rpc_pos_catalog");
+  assertExpectedFailure(publicCatalog.error,"El catálogo POS fue visible al anónimo.",{codes:["42501"],statuses:[401,403]});
   // All calls use normal Auth bearer tokens and the public API of the isolated stack.
   const dateRange={p_from:reportToday,p_to:reportToday};
   const analyticRpcs=[
@@ -898,6 +906,8 @@ async function run() {
     auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+adminToken}}
   });
   await assertAnalyticsMatrix(staleAdmin,"administrador desactivado con JWT anterior",false);
+  const staleCatalog=await staleAdmin.rpc("rpc_pos_catalog");
+  assertExpectedFailure(staleCatalog.error,"JWT anterior a desactivación leyó el catálogo POS.",{codes:["42501"],statuses:[401,403]});
   await assertAnalyticsMatrix(await signIn(adminUser),"cuenta inactiva con JWT nuevo",false);
 
 }

@@ -36,3 +36,15 @@ Mediciones individuales del mismo recorrido Chromium/Next.js dev en [CI #272, l�
 | CSV de flujo a cuerpo completo | 1,391 ms | 1,268 ms |
 
 El conteo del navegador excluye las llamadas Supabase servidor a servidor. Una observación por corrida no aísla variaciones de arranque, compilación o carga entre runners, ni atribuye a este cambio las diferencias observadas en reportes.
+
+## Segundo incremento — comparación Next.js servida
+
+El benchmark `@production` ejecuta `next build` y `next start` para el head aprobado y el candidato en el mismo job con el mismo catálogo ficticio y orden fijo referencia-candidato. Seis contextos por build, cada uno con visita del POS con caché de navegador fría, repetición caliente y navegación a reportes. El servidor ya está listo al comenzar ambos recorridos. El servidor de Supabase es el mismo para las dos compilaciones. La instrumentación de red se copia a ambas fuentes antes de compilar y registra solo un marcador por petición del cliente de servidor, sin URLs ni credenciales. El conteo no incluye el middleware de renovación de sesión.
+
+El artefacto contiene muestras, medianas, IQR, bytes de chunks, TTFB, LCP, CLS observado y la mayor interacción de teclado que supera el umbral del observador. Esta última es una aproximación en laboratorio, de alcance más estrecho que INP de campo. Un valor ausente significa que el observador no registró una entrada adecuada. El orden fijo puede afectar cachés del servidor. La comparación de cobro y arranque de proceso frío por separado sigue pendiente.
+
+### Referencia CI #277
+
+La ejecución aprobada anterior midió 1,422 ms hasta encabezado POS, 950 ms de TTFB, 366 ms de búsqueda, 350 ms hasta el acuse de venta, 24 solicitudes visibles y 21,900 bytes JS transferidos para la navegación al POS. El build tenía 2,116,159 bytes en chunks. Son observaciones individuales en modo de desarrollo, separadas del benchmark servido. [Job de integración](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49476076819/job/152307865841)
+
+La migración 042 filtra y cuenta en PostgreSQL por nombre/SKU, categoría y favorito antes de limitar a 30 filas. El orden incluye favorito, nombre, SKU e ID. El navegador usa una espera de 220 ms, cancela solicitudes desplazadas y expone reintento al fallar o alcanzar 10 segundos. Se conserva el carrito y su estimación decimal. Los módulos de gráficas se dividen en chunks cargados desde sus rutas y las imágenes del POS se solicitan con carga diferida nativa.

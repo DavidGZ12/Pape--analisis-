@@ -125,3 +125,7 @@ Propietario y administrador activos pueden ejecutar `rpc_report_export`, `rpc_go
 ## Fase 5.3.4 — lectura por lote de tickets
 
 `rpc_recent_sale_details(uuid[])` exige cuenta comercial activa y conserva la autorización por cada ticket de `rpc_sale_items_for_current_user`. Es invocadora, carece de permiso anónimo, limita la solicitud a diez IDs y no devuelve costos. La prueba de integración compara campos e importes y ejerce propietario, administrador, vendedor, anónimo e inactivación con JWT anterior.
+
+## Catálogo POS paginado (042)
+
+`rpc_pos_catalog` es invocadora, aplica RLS y exige cuenta comercial activa. Propietario, administrador y vendedor pueden consultar artículos activos con filtros antes de paginar. Anónimo, cuenta desactivada y JWT de una cuenta desactivada quedan fuera. La respuesta de 30 filas incluye precio de venta, stock y conteo, con una proyección explícita de campos SIN costos. El endpoint autenticado evita almacenamiento en caché y las escrituras siguen en sus RPC transaccionales aprobadas.
