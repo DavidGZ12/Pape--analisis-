@@ -829,6 +829,24 @@ async function run() {
     p_reason:"Fixture de aceptación de meta cerrada",p_request_key:randomUUID()
   });
   assert(!pastGoal.error,"No se pudo registrar la meta ficticia del mes cerrado.");
+  const recent=await owner.from("sales").select("id").eq("cashier_id",ownerUser.id).limit(2);
+  assert(!recent.error&&recent.data.length>0,"No hay tickets de prueba para validar el lote.");
+  const ids=recent.data.map(row=>row.id);
+  const combined=await owner.rpc("rpc_recent_sale_details",{p_sale_ids:ids});
+  assert(!combined.error,"Lote autorizado: "+sanitizedError(combined.error));
+  for(const id of ids){
+    const individual=await owner.rpc("rpc_sale_items_for_current_user",{p_sale_id:id});
+    assert(!individual.error&&combined.data[id].length===individual.data.length,"El lote omitió partidas de un ticket.");
+    for(const row of individual.data)for(const [field,value] of Object.entries(row)){
+      assert(combined.data[id].find(line=>line.sale_item_id===row.sale_item_id)?.[field]===value,"El lote cambió el detalle o sus importes.");
+    }
+  }
+  const forbiddenBatch=await sellerA.rpc("rpc_recent_sale_details",{p_sale_ids:ids});
+  assert(forbiddenBatch.error&&!forbiddenBatch.data,"Vendedor obtuvo detalles de otro cajero.");
+  const anonymousBatch=await client(anonKey).rpc("rpc_recent_sale_details",{p_sale_ids:ids});
+  assertExpectedFailure(anonymousBatch.error,"Anónimo obtuvo detalles de tickets.",{codes:["42501"],statuses:[401,403]});
+  const oversized=await owner.rpc("rpc_recent_sale_details",{p_sale_ids:Array(11).fill(ids[0])});
+  assertExpectedFailure(oversized.error,"Se aceptó un lote mayor al límite.",{codes:["22023"]});
   // All calls use normal Auth bearer tokens and the public API of the isolated stack.
   const dateRange={p_from:reportToday,p_to:reportToday};
   const analyticRpcs=[
@@ -840,6 +858,7 @@ async function run() {
     ["rpc_inventory_valuation",{...dateRange,p_product:pencilId}],
     ["rpc_report_export",{p_module:"expenses",...dateRange,p_category:"CI Bulk Movements"}],
     ["rpc_goal_export",{p_month:"2099-05-01",p_findings:false}],
+    ["rpc_recent_sale_details",{p_sale_ids:ids}],
   ];
   const analyticalViews=["export_sale_lines","export_purchase_lines","export_refund_lines","export_cancellation_totals",
     "monthly_goal_history","supply_parameter_history","financial_entry_history","financial_entries_effective","product_costs","service_cost_settings"];
@@ -847,7 +866,7 @@ async function run() {
     for(const [name,args] of analyticRpcs) {
       const result=await account.rpc(name,args);
       if(allowed)assert(!result.error,label+" denied "+name+": "+sanitizedError(result.error));
-      else assertExpectedFailure(result.error,label+" obtained "+name,{codes:["42501"],statuses:[401,403]});
+      else assertExpectedFailure(result.error,label+" obtained "+name,{codes:["42501"],statuses:[401,403],messagePatterns:name==="rpc_recent_sale_details"?[/Sale not found or not authorized/]:[]});
     }
     const mutations=[
       ["rpc_save_monthly_goal_once",{p_month:"2099-06-01",p_sales:20,p_profit:2,p_margin:10,p_reason:"Prueba matriz",p_request_key:randomUUID()}],
