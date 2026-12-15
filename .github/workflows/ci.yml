@@ -147,6 +147,13 @@ jobs:
           export PLB_E2E_OWNER_EMAIL="$PLB_E2E_OWNER_EMAIL"
           export PLB_E2E_OWNER_PASSWORD="$PLB_E2E_OWNER_PASSWORD"
           npx playwright test --grep @supabase
+      - name: Measure standalone application bundle
+        shell: bash
+        env:
+          NEXT_PUBLIC_SUPABASE_MODE: test
+        run: |
+          npm run build
+          du -sb .next/static/chunks
       - name: Preserve isolated visual evidence
         if: always()
         uses: actions/upload-artifact@v4

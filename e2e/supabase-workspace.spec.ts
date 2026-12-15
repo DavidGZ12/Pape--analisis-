@@ -51,8 +51,10 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
 
   await page.goto("/database/sales");
   await page.getByLabel("Cantidad Cuaderno ficticio CI").fill("1");
+  const saleStarted=performance.now();
   await page.getByRole("button", { name: "Confirmar venta" }).click();
   await expect(page.getByText(/Venta confirmada en Supabase/)).toBeVisible();
+  console.log("LAB534 "+JSON.stringify({operation:"pos-confirmation",ms:performance.now()-saleStarted}));
 
   const saleCard = page.locator("article").filter({ hasText: "Cuaderno ficticio CI" }).first();
   await saleCard.getByLabel("Motivo de cancelación").fill("Prueba de cancelación ficticia");
