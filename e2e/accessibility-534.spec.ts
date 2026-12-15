@@ -1,9 +1,7 @@
 import {expect,test} from "@playwright/test";
-import {createRequire} from "node:module";
+import {resolve} from "node:path";
 import {mkdir,writeFile} from "node:fs/promises";
 import type {AxeResults} from "axe-core";
-
-const require=createRequire(import.meta.url);
 
 test("axe records operational and administrative accessibility findings @supabase",async({page})=>{
   test.setTimeout(120000);
@@ -17,7 +15,7 @@ test("axe records operational and administrative accessibility findings @supabas
     await page.goto("/database/"+path);
     await expect(page.getByRole("main").getByRole("heading",{level:1})).toBeVisible();
     await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
-    await page.addScriptTag({path:require.resolve("axe-core/axe.min.js")});
+    await page.addScriptTag({path:resolve("node_modules/axe-core/axe.min.js")});
     for(const theme of ["light","dark"]){
       await page.evaluate(mode=>{document.documentElement.dataset.theme=mode;},theme);
       const scan=await page.evaluate(async()=>{
