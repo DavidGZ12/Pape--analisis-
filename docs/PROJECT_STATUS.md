@@ -709,3 +709,12 @@ Limitaciones abiertas: revisión manual completa WCAG, captura homogénea de mem
 CI #315 aprobó los tres jobs en el head `18688bdfa64e1e817425a8da2b5069d1df61c889`. Se conservaron las migraciones 001–044, 59 pruebas unitarias, flujos de interfaz y evidencia aprobada. En esta corrida aprobaron 13 pruebas Supabase autenticadas, nueve recorridos de compatibilidad Chromium/Firefox/WebKit, 17 axe, comparación pareada, carga y exportación. Sin migraciones nuevas.
 
 La prueba de timeout de catálogo ahora usa un mock de navegador limitado al SKU de escenario y el recorrido de compra confirma la disponibilidad de la interfaz de servicio antes del cobro. La batería Supabase con sesión de propietario compartida corre secuencialmente para aislar estado. Las pruebas concurrentes permanecen separadas por usuario ficticio. Los pendientes continúan documentados: memoria por capa, revisiones manuales WCAG y respuestas de exportación HTTP para volúmenes grandes. [CI #315](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49674265931). Fase 5.3.4 abierta, sin despliegue ni datos reales.
+
+
+### Estado vigente CI #319
+
+La rama \`phase4/cash-reports-insights\` quedó en el head \`66092f3bbcd04333827db99317eaae72fc8674a6\`. CI #319 aprobó \`verify\`, \`database\` y \`supabase-integration\`. Pasaron 59 pruebas unitarias, 13 pruebas UI Supabase, nueve escenarios de compatibilidad en Chromium/Firefox/WebKit, 17 pruebas axe, recuperación de resultado posterior a una venta confirmada y pruebas de concurrencia/carga/exportación. Se conservaron las migraciones 001–044 y no se añadió migración.
+
+El catálogo y las compras/operaciones administrativas continúan paginados y consultados desde servidor con permisos de costo. La recuperación de escritura mantiene actor y clave originales. El timeout de catálogo en WebKit pasó tras sincronizar la interacción con el espacio cargado, sin retirar aserciones.
+
+No se considera cerrada la Fase 5.3.4. Continúan documentadas las revisiones manuales WCAG, la instrumentación de pico de memoria por capa y el límite operativo de exportaciones HTTP de 50,000/100,000 filas. El PR #1 sigue abierto en borrador, sin fusionar, despliegue o datos reales. [CI #319](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49683181374).

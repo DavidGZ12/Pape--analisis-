@@ -117,3 +117,10 @@ Esto no acredita conformidad WCAG 2.2 AA integral. Continúan pendientes pruebas
 ### CI #315
 
 Pasaron 17 escaneos automatizados axe, incluidas pantallas operativas/administrativas, los temas y la prueba de reflujo/foco ya descrita. Las evidencias están en el [artefacto visual de CI #315](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49674265931/artifacts/16942938121). La ejecución no sustituye evaluación manual ni acredita conformidad integral WCAG 2.2 AA. Permanecen pendientes lector de pantalla real, zoom nativo al 200%, contraste de estados interactivos y objetivos táctiles en todos los módulos/temas.
+
+
+## Evidencia automatizada CI #319
+
+Pasaron 17 escaneos axe en Chromium, incluyendo controles POS/compra, pantallas administrativas y reflujo/foco a anchura móvil. La batería de compatibilidad verificó navegación y escrituras independientes en Chromium, Firefox y WebKit. La evidencia visual se conserva en [artefacto CI #319](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49683181374/artifacts/16949185054).
+
+El resultado automatizado no certifica WCAG 2.2 AA integral. Siguen pendientes la revisión manual con lector de pantalla, contraste de estados interactivos, zoom nativo al 200%, objetivos táctiles y verificación completa de movimiento reducido/temas. Esos puntos impiden afirmar conformidad total.

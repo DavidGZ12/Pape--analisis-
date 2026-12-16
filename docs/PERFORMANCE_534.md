@@ -104,3 +104,24 @@ Referencia y candidato se ejecutaron seis veces por condición en el mismo runne
 En caché caliente, mediana/IQR de navegación 223.286/23.206→208.226/6.691 ms; búsqueda 357.151/5.848→357.672/2.771 ms; TTFB 53.500/14.825→49.800/4.525 ms; LCP 400/15→394/19 ms; CLS 0→0; interacción 24/6→36/8 ms. Se observaron 49 solicitudes por cada build caliente. El recorrido completo registró 504 llamadas servidor→Supabase en referencia y 444 candidato. Tamaño total de chunks 2,135,145→2,155,729 bytes. No se presenta una mejora global porque algunas métricas candidatas empeoraron y los chunks crecieron.
 
 Seis descargas de 97,129 bytes midieron 116.7–150 ms en referencia y 112–140.9 ms en candidato. La cancelación de consulta/transferencia en el escenario de 1,000 filas reportó 63,050 bytes parciales. La suite no capturó pico de memoria por capa. Son mediciones de laboratorio efímero, no de producción.
+
+
+## Medición pareada CI #319
+
+Se compararon seis repeticiones por condición sobre builds de producción, fixture Supabase ficticio y el mismo runner. Referencia y candidato tienen seis muestras por condición. Resultados mediana (IQR):
+
+| Medida | Frío referencia → candidato | Caliente referencia → candidato |
+|---|---:|---:|
+| Preparación del navegador | 544.275 (19.232) → 555.329 (42.374) ms | 419.302 (18.112) → 413.492 (9.483) ms |
+| Búsqueda extremo a extremo | 890.155 (4.122) → 881.339 (6.433) ms | 883.561 (16.018) → 879.835 (6.523) ms |
+| Espera previa a solicitud | 272.250 (4.125) → 266.900 (4.675) ms | 264.450 (6.675) → 258.550 (5.200) ms |
+| Respuesta de búsqueda | 127.950 (9.300) → 123.750 (10.150) ms | 125.150 (4.300) → 124.000 (2.850) ms |
+| Navegación a reportes | 217.443 (2.959) → 215.930 (13.330) ms | 245.369 (10.372) → 242.058 (3.977) ms |
+| TTFB | 35.250 (1.950) → 36.550 (7.075) ms | 51.200 (5.975) → 45.850 (1.675) ms |
+| LCP | 482 (36) → 484 (55) ms | 406 (19) → 396 (12) ms |
+| CLS | 0.002 → 0.002 | 0 → 0 |
+| Interacción controlada | 40 (6) → 28 (14) ms | 40 (6) → 36 (8) ms |
+| JavaScript transferido | 194,637 → 186,007 bytes | 0 → 0 bytes en caché |
+| Solicitudes del recorrido | 46 → 46 | 49 → 49 |
+
+El tiempo mediano de entrada inmediata por Enter fue 924.935 ms en la referencia y 310.130 ms en el candidato, con seis cobros pareados. La confirmación de venta fue 276.980 ms y 107.480 ms respectivamente. El total de chunks fue 2,135,145 → 2,155,729 bytes y las llamadas servidor→Supabase 519 → 450. No se afirma una mejora global: preparación fría, TTFB frío, LCP frío y tamaño de chunks no mejoraron todos a la vez. Artefacto: [comparación CI #319](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49683181374/artifacts/16947004503). Exportación de 97,129 bytes: seis muestras referencia 169.3–197 ms total y candidato 167.7–210.9 ms. La memoria máxima por capa no está instrumentada.

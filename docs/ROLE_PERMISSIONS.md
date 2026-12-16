@@ -150,3 +150,8 @@ Las pruebas de interfaz autenticada y compatibilidad Supabase pasaron en CI #309
 ### Controles y prueba de sesión CI #315
 
 CI #315 pasó las 13 pruebas de interfaz Supabase con un trabajador para evitar interferencia por la sesión de caja de propietario compartida. Los nueve escenarios de compatibilidad utilizan cuentas independientes por navegador y pasaron en Chromium, Firefox y WebKit. El cambio afecta únicamente aislamiento/orden de tests y espera de UI. No alteró RLS, matriz de roles, columnas visibles, permisos de costos o seguridad de recuperación de comprobantes. [Resultado CI](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49674265931).
+
+
+### Verificación de autorización y recuperación CI #319
+
+CI #319 aprobó las matrices de roles/RLS y los 13 recorridos de UI Supabase. Nueve recorridos de compatibilidad cubrieron Chromium, Firefox y WebKit con cuentas ficticias independientes. La recuperación después de perder la respuesta de una venta consultó el comprobante con el actor original y comprobó un único ticket. Los flujos de escritura (caja, venta, compra, servicio y devolución/cancelación) aprobaron sin cambiar las políticas ni exponer costos al vendedor. Los 17 escaneos axe y pruebas de carga usaron datos ficticios. No se utilizaron datos comerciales reales ni service_role en el navegador. Evidencia: [CI #319](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49683181374).

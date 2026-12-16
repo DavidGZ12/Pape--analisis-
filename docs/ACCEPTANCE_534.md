@@ -102,3 +102,12 @@ El head de código previo a esta actualización documental `18688bdfa64e1e817425
 La corrección de la prueba de búsqueda instala el mock de timeout antes de navegar y lo limita al SKU buscado. Las pruebas de cobro esperan el precio y el estado habilitado antes de enviar. Las confirmaciones de compra/servicio siguen exigidas. La suite Supabase que comparte sesión se ejecuta secuencialmente; los escenarios concurrentes mantienen usuarios independientes.
 
 Limitaciones aceptadas para continuidad: revisión manual WCAG completa pendiente, no se capturó memoria máxima por proceso/capa, y en esta corrida las exportaciones HTTP de 50,000 y 100,000 filas devolvieron 500/502. La fase permanece abierta hasta atender los pendientes y recibir dictamen.
+
+
+### Incremento consolidado — CI #319
+
+El head \`66092f3bbcd04333827db99317eaae72fc8674a6\` pasó los tres jobs (\`verify\`, \`database\` y \`supabase-integration\`). Se conservaron las migraciones 001–044 y las 59 pruebas unitarias. Pasaron 13 pruebas de interfaz Supabase, nueve recorridos de compatibilidad (Chromium, Firefox y WebKit), 17 escaneos axe, recuperación de venta confirmada tras perder la respuesta y pruebas de escritura independiente. Evidencia: [CI #319](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49683181374).
+
+La espera de carga del espacio y la entrada por Enter estabilizaron el escenario de timeout del catálogo en WebKit. La prueba conserva comprobaciones del error visible, reintento, operación confirmada, un solo ticket y conciliación. No se debilitó ninguna aserción.
+
+La exportación materializada concurrente conservó 1,051 gastos ante inserción, corrección y cancelación dentro del mismo corte. PostgREST, Next.js y navegador completaron 1,000 y 10,000 filas. A 50,000 y 100,000, PostgREST devolvió 500 y las capas siguientes 502. La cancelación se detectó en 1,000 filas con 72,828 bytes parciales. La carga SQL completó hasta 100,000; los percentiles con dos muestras se consideran descriptivos. La fase permanece abierta por estas limitaciones y las revisiones manuales de accesibilidad.
