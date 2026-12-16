@@ -40,6 +40,7 @@ test("authenticated writes with independent data per engine @supabase @compat",a
   await expect(newService.getByRole("status")).toContainText("Servicio y costo directo actualizados.",{timeout:15000});
 
   await page.goto("/database/sales");
+  await page.waitForLoadState("networkidle",{timeout:15000});
   await page.getByRole("searchbox",{name:"Buscar productos para vender"}).fill("WRITE534-"+engine);
   await page.getByLabel("Cantidad "+label,{exact:true}).fill("2");
   await page.getByRole("button",{name:"Confirmar venta"}).click();

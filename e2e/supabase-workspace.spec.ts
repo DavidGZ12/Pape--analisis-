@@ -63,6 +63,7 @@ test("Supabase browser purchase, sale, cancellation and stock sync @supabase", a
   await expect(saleCard.getByText(/Venta cancelada y auditada/)).toBeVisible();
 
   await page.goto("/database/sales");
+  await page.waitForLoadState("networkidle",{timeout:15000});
   await page.getByLabel("Servicio").selectOption({ label: "Fotocopia demo · SERVICE-COPY" });
   await expect(page.getByText(/Precio unitario:/)).toBeVisible({timeout:15000});
   const serviceCard = page.locator("article").filter({ hasText: "Fotocopia demo" }).first();

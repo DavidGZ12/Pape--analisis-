@@ -33,7 +33,9 @@ test("independent recovery after timeouts and authentication loss @supabase @com
   await expect(page.getByText("Caja abierta en Supabase.",{exact:true})).toBeVisible();
   await page.goto("/database/sales");
   const search=page.getByRole("searchbox",{name:"Buscar productos para vender"});
+  await page.waitForLoadState("networkidle",{timeout:15000});
   await search.fill(sku);
+  await search.press("Enter");
   await expect.poll(()=>page.evaluate(()=> (window as Window&{__catalogTimeout?:boolean}).__catalogTimeout===true),{timeout:30000}).toBe(true);
   const alert=page.getByRole("alert").filter({hasText:"No se pudo consultar el catálogo"});
   await expect(alert).toBeVisible({timeout:15000});
