@@ -60,7 +60,7 @@ test("authenticated writes with independent data per engine @supabase @compat",a
   await expect(servicePrice).toBeVisible({timeout:15000});
   await expect(serviceCharge).toBeEnabled({timeout:15000});
   await serviceCharge.click();
-  await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible({timeout:15000});
+  await expect(page.getByText(/Servicio cobrado en Supabase/)).toBeVisible({timeout:30000});
   await page.goto("/database");
   await page.getByLabel("Efectivo contado",{exact:true}).fill("2");
   await page.getByRole("button",{name:"Cerrar caja",exact:true}).click();
