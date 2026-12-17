@@ -150,3 +150,7 @@ Marcar aprobado, no aprobado, no aplicable con justificación o pendiente. Conse
 ### Resultado automatizado CI #322
 
 Los 17 recorridos axe aprobaron con exigencia de cero violaciones en ambos temas para las pantallas escaneadas. CI #321 había registrado selectores de rol sin nombre en usuarios y contraste en etiquetas de proveedores. Se añadieron nombres accesibles y se corrigió el color de fondo de edición. [Evidencia CI #322](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50123300551/artifacts/17150195594). La revisión humana de la tabla anterior continúa pendiente.
+
+### CI #323
+
+[Escaneos y evidencia visual](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50126064830/artifacts/17151330111). Los 17 recorridos automatizados aprobaron tras corregir nombres de selectores y contraste de etiquetas. La auditoría manual con lector real, zoom nativo y revisión interactiva completa permanece pendiente. Aplicar la tabla de validación anterior.

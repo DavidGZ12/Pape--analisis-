@@ -147,3 +147,17 @@ El laboratorio registra memoria de contenedores PostgreSQL y PostgREST mediante 
 | Navegación fría | 184.802 / 7.564 | 184.184 / 5.795 |
 
 La búsqueda fría tuvo una mediana mayor en el candidato. Las muestras describen este laboratorio y no acreditan mejora general.
+
+### Comparación CI #323
+
+[Artefacto de producción](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50126064830/artifacts/17150616563). Seis muestras por condición. Referencia 0b2f260, candidato 601fe3d. Mediana / RIQ en ms.
+
+| Métrica | Referencia | Candidato |
+|---|---:|---:|
+| Búsqueda inmediata | 429.3 / 5.5 | 427.9 / 11.8 |
+| Confirmación de venta | 82.5 / 12.4 | 92.6 / 13.5 |
+| Inicio frío | 453.203 / 146.458 | 464.768 / 12.582 |
+| Búsqueda fría | 381.172 / 63.724 | 350.787 / 27.905 |
+| Navegación fría | 169.654 / 38.569 | 169.163 / 40.844 |
+
+La confirmación de venta tuvo mayor mediana en el candidato. Las peticiones del servidor fueron 444 y 468 respectivamente. Los tamaños de paquetes fueron 2155729 y 2155797 bytes. Las diferencias del laboratorio no acreditan mejora general.

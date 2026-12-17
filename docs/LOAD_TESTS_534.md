@@ -119,3 +119,25 @@ Memoria observada durante la descarga de navegador de 100k, en MiB. PostgreSQL y
 | browser | 1989.88 | 2087.40 | 97.53 | 2060.80 | 40 |
 
 Intervalo máximo observado en esta muestra 119.8 ms. La prueba verificó identificadores ordenados, importes y liberación de cortes después de abortar y desconectar.
+
+### Validación CI #323
+
+[CI #323](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50126064830) · [Artefacto de exportación](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50126064830/artifacts/17150272067). Tres muestras por escala, dos HTTP y una de navegador. RIQ indica rango intercuartílico.
+
+| Filas | Bytes | TTFB mediana / RIQ ms | Total mediana / RIQ ms |
+|---|---:|---:|---:|
+| 1000 | 199156 | 76.5 / 57.6 | 91.0 / 68.8 |
+| 10000 | 1990156 | 152.2 / 10.4 | 329.8 / 18.7 |
+| 50000 | 9950156 | 637.0 / 11.3 | 1452.9 / 36.0 |
+| 100000 | 19900156 | 1288.5 / 9.6 | 2865.0 / 71.0 |
+
+El RPC materializado anterior devolvió 500, SQLSTATE 57014 por statement timeout, en ambas escalas grandes alrededor de 8 s. El nuevo corte completó 100k con conciliación y sin cortes abandonados. En la prueba de aborto previo, aborto durante transferencia y desconexión se verificó liberación. Conexiones y estados se registraron antes y después en el artefacto.
+
+Memoria durante la muestra de navegador de 100k, en MiB. El muestreo nominal es de 100 ms y el intervalo máximo observado fue 112.6 ms. Los picos son observados.
+
+| Capa | Inicial | Pico | Incremento | Después |
+|---|---:|---:|---:|---:|
+| postgresql | 1311.51 | 1479.88 | 168.37 | 1474.77 |
+| postgrest | 69.67 | 71.63 | 1.96 | 69.54 |
+| next | 212.71 | 217.30 | 4.59 | 217.30 |
+| browser | 1967.28 | 2040.71 | 73.43 | 2040.45 |

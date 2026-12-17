@@ -726,3 +726,7 @@ Base autorizada 0b2f2607ff3de58851851811e44440280e0233bc, CI #320. Se incorporó
 ### Seguimiento CI #322
 
 La nueva exportación completó 100k filas en tres muestras y registró memoria de las cuatro capas. El RPC anterior devolvió SQLSTATE 57014 en 50k y 100k. Se corrigieron dos hallazgos de axe. El job de integración falló por una compra WebKit sin confirmación. Se añadió protección durante hidratación y diagnóstico de validación del formulario. Se requiere una nueva corrida completa. [CI #322](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50123300551).
+
+### Candidato técnico CI #323
+
+[CI #323](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50126064830) aprobó los tres jobs para 601fe3db72f68a3f03f54cf3faa37c4aa5d3e501. Pasaron 13 recorridos Supabase, nueve de compatibilidad, 17 pruebas automatizadas de accesibilidad y exportaciones hasta 100k. Se conservaron 65 pruebas unitarias, incluidas seis nuevas de streaming. El formulario de compras espera hidratación y la prueba comprueba validez antes de confirmar. La revisión manual WCAG y el dictamen final de Dirección siguen pendientes. Este registro se incorpora en un commit documental.

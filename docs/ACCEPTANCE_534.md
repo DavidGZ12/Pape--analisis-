@@ -138,3 +138,28 @@ La fase permanece abierta. Una corrida verde requiere revisar los artefactos y l
 ### Revisión de evidencia CI #322
 
 Verificación y base de datos aprobadas. Exportaciones 1k, 10k, 50k y 100k conciliadas, cuatro capas medidas, cancelaciones verificadas. Pasaron 13 flujos Supabase y 17 recorridos axe. Ocho de nueve recorridos de compatibilidad aprobaron. El de compra WebKit quedó sin confirmación y mantiene pendiente la aceptación de regresión. Se protegió el formulario de compras hasta su hidratación y se añadió diagnóstico de campos inválidos. La causa concreta del fallo WebKit sigue sin confirmarse. Validación del nuevo candidato pendiente. WCAG manual y dictamen de Dirección pendientes.
+
+### Dictamen técnico del candidato CI #323
+
+[CI #323](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50126064830) aprobó verify, database y supabase-integration en 601fe3d. Se solicita revisión de Dirección con los siguientes estados.
+
+| Sección | Estado | Evidencia o pendiente |
+|---|---|---|
+| 1 Inicio | Aprobado | Base conservada y compilación aprobada |
+| 2 Diagnóstico | Aprobado en laboratorio | Mediciones por capa y comparación de builds |
+| 3 Frontend | Aprobado en laboratorio | Comparación documentada con regresiones observadas |
+| 4 POS | Aprobado | Regresión y recorridos autenticados |
+| 5 PostgreSQL | Aprobado | Migraciones 001–045 y pruebas SQL |
+| 6 Exportaciones | Aprobado en laboratorio | 100k, orden, importes, aislamiento y liberación |
+| 7 Carga | Aprobado en laboratorio | 1k, 10k, 50k y 100k |
+| 8 WCAG | Parcial | 17 pruebas automáticas aprobadas; revisión humana pendiente |
+| 9 UX | Aprobado en recorridos | Navegación y formularios automatizados |
+| 10 Compatibilidad | Aprobado en recorridos | Nueve recorridos Chromium, Firefox y WebKit |
+| 11 Estabilidad | Aprobado en escenarios | Aborto previo, durante transferencia y desconexión |
+| 12 Integridad | Aprobado en pruebas | RLS, Auth, idempotencia y conciliación |
+| 13 Aceptación | Pendiente | Dictamen de Dirección |
+| 14 Entregables | Aprobado técnico | Documentos y evidencias de CI disponibles |
+| 15 Orden | Aprobado | Corrección de CI y validación del candidato |
+| 16 Restricciones | Vigente | PR en borrador, sin despliegue ni Fase 6 |
+
+La fase permanece abierta hasta el dictamen de Dirección y la revisión manual indicada.
