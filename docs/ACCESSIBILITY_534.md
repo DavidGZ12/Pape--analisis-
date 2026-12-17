@@ -124,3 +124,25 @@ Pasaron 17 escaneos automatizados axe, incluidas pantallas operativas/administra
 Pasaron 17 escaneos axe en Chromium, incluyendo controles POS/compra, pantallas administrativas y reflujo/foco a anchura móvil. La batería de compatibilidad verificó navegación y escrituras independientes en Chromium, Firefox y WebKit. La evidencia visual se conserva en [artefacto CI #319](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49683181374/artifacts/16949185054).
 
 El resultado automatizado no certifica WCAG 2.2 AA integral. Siguen pendientes la revisión manual con lector de pantalla, contraste de estados interactivos, zoom nativo al 200%, objetivos táctiles y verificación completa de movimiento reducido/temas. Esos puntos impiden afirmar conformidad total.
+
+## Revisión manual del cuarto incremento
+
+La evidencia automatizada previa y los escaneos axe del nuevo CI cubren parte de la revisión. La conformidad WCAG 2.2 AA integral sigue pendiente de validación humana. Registrar módulo, tema, navegador, fecha, responsable, resultado y evidencia por cada fila. Repetir en ventas, catálogo, compras, caja, reportes, descargas, analítica, planeación, inventario, proveedores, servicios, usuarios, ingresos, gastos, inversiones y capital, en claro y oscuro.
+
+| Criterio | Estado manual | Procedimiento de validación |
+|---|---|---|
+| 2.1.1 Teclado | Pendiente | Recorrer y operar controles con Tab, Shift+Tab, Enter y espacio. |
+| 2.4.3 y 2.4.7 Foco | Pendiente | Registrar orden y visibilidad del indicador en cada estado. |
+| 2.4.11 Foco no oculto | Pendiente | Revisar cabeceras fijas y controles al desplazarse. |
+| 2.1.2 Sin trampas | Pendiente | Abrir y cerrar cada modal existente con teclado y verificar retorno del foco. |
+| 1.4.3 y 1.4.11 Contraste | Pendiente | Medir texto, bordes, foco, selección, error y deshabilitado en ambos temas. |
+| 1.3.1 y 3.3.1 Formularios | Pendiente | Provocar errores y comprobar asociación de etiquetas y mensajes. |
+| 4.1.2 y 4.1.3 Lector de pantalla | Pendiente | Usar NVDA con Firefox o VoiceOver con Safari y registrar anuncios reales. |
+| 1.4.4 Zoom | Pendiente | Configurar zoom nativo al 200% y verificar contenido y operación. |
+| 1.4.10 Reflujo | Pendiente | Revisar a 320 CSS px y verificar excepciones de tablas bidimensionales. |
+| 2.5.8 Objetivos | Pendiente | Medir objetivos de 24 × 24 CSS px o comprobar excepciones aplicables. |
+| Movimiento reducido | Pendiente | Activar la preferencia del sistema y revisar transiciones. |
+| 1.3.1 Tablas y gráficas | Pendiente | Verificar encabezados y alternativas textuales con lector. |
+| 4.1.3 Estados | Pendiente | Escuchar confirmaciones, errores y operaciones pendientes. |
+
+Marcar aprobado, no aprobado, no aplicable con justificación o pendiente. Conservar capturas, grabaciones o notas de tecnología asistiva sin datos reales.

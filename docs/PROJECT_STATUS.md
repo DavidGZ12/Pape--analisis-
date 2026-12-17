@@ -718,3 +718,7 @@ La rama \`phase4/cash-reports-insights\` quedó en el head \`66092f3bbcd04333827
 El catálogo y las compras/operaciones administrativas continúan paginados y consultados desde servidor con permisos de costo. La recuperación de escritura mantiene actor y clave originales. El timeout de catálogo en WebKit pasó tras sincronizar la interacción con el espacio cargado, sin retirar aserciones.
 
 No se considera cerrada la Fase 5.3.4. Continúan documentadas las revisiones manuales WCAG, la instrumentación de pico de memoria por capa y el límite operativo de exportaciones HTTP de 50,000/100,000 filas. El PR #1 sigue abierto en borrador, sin fusionar, despliegue o datos reales. [CI #319](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49683181374).
+
+## Fase 5.3.4 — cuarto incremento
+
+Base autorizada 0b2f2607ff3de58851851811e44440280e0233bc, CI #320. Se incorporó la migración aditiva 045 para cortes de reportes, lectura paginada y liberación por cuenta. El job database descubre todas las migraciones y conserva la verificación histórica de las tres iniciales. Se añadieron pruebas de permisos, recuperación, orden, conciliación y cancelación. El laboratorio incluye medición de memoria por capa y descargas hasta 100,000 filas. La revisión manual de accesibilidad sigue pendiente. Validación completa en CI y dictamen de Dirección pendientes. No se despliega ni se fusiona el PR.

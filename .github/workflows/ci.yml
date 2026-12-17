@@ -59,30 +59,15 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Prepare isolated Supabase auth fixture
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
-      - name: Apply base schema and role policies
-        run: |
-          for migration in supabase/migrations/202612030001_*.sql supabase/migrations/202612030002_*.sql; do
-            echo "Applying $migration"
-            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
-          done
-      - name: Seed legacy unit cost before security migration
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/seed_legacy_cost.sql
-      - name: Apply cost migration and verify transfer
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612030003_historical_and_cost_security.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify_legacy_cost.sql
-      - name: Apply Phase 5 migrations
-        run: |
-          for migration in supabase/migrations/20261204*.sql supabase/migrations/20261205*.sql supabase/migrations/20261206*.sql supabase/migrations/20261207*.sql supabase/migrations/20261212*.sql; do
-            echo "Applying $migration"
-            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
-          done
+      - name: Apply and verify every migration with historical cost checks
+        run: bash supabase/tests/apply_ci_migrations.sh
       - name: Verify bootstrap, RLS and idempotency
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase532.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase5321.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase533_commercial.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase534_final.sql
       - name: Measure progressive PostgreSQL fixtures
         run: |
           for scale in 1000 10000 50000 100000; do
@@ -93,7 +78,7 @@ jobs:
 
   supabase-integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     env:
       SUPABASE_TELEMETRY_DISABLED: true
     steps:
@@ -195,10 +180,9 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_TEST_URL"
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_TEST_ANON_KEY"
           export PLB_PRODUCTION_LAB=1
-          base=e6161226c812588c5da350fac2cd446badd6300b
+          base=0b2f2607ff3de58851851811e44440280e0233bc
           git fetch --depth=1 origin "$base"
           git worktree add --detach "$RUNNER_TEMP/plb534-reference" "$base"
-          cp src/lib/supabase/server.ts "$RUNNER_TEMP/plb534-reference/src/lib/supabase/server.ts"
           npm ci --prefix "$RUNNER_TEMP/plb534-reference"
           mkdir -p lab534
           for label in reference candidate; do
@@ -228,7 +212,14 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.SUPABASE_TEST_ANON_KEY }}
         run: |
           test -d .next/server || npm run build
-          node supabase/tests/export_layers_534.mjs
+          node supabase/tests/export_final_534.mjs
+      - name: Preserve export measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase534-export-final
+          path: lab534/export-final.json
+          if-no-files-found: warn
       - name: Preserve production performance evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -111,3 +111,26 @@ El head \`66092f3bbcd04333827db99317eaae72fc8674a6\` pasó los tres jobs (\`veri
 La espera de carga del espacio y la entrada por Enter estabilizaron el escenario de timeout del catálogo en WebKit. La prueba conserva comprobaciones del error visible, reintento, operación confirmada, un solo ticket y conciliación. No se debilitó ninguna aserción.
 
 La exportación materializada concurrente conservó 1,051 gastos ante inserción, corrección y cancelación dentro del mismo corte. PostgREST, Next.js y navegador completaron 1,000 y 10,000 filas. A 50,000 y 100,000, PostgREST devolvió 500 y las capas siguientes 502. La cancelación se detectó en 1,000 filas con 72,828 bytes parciales. La carga SQL completó hasta 100,000; los percentiles con dos muestras se consideran descriptivos. La fase permanece abierta por estas limitaciones y las revisiones manuales de accesibilidad.
+
+## Cuarto incremento — matriz de 16 secciones
+
+| Sección | Criterio y estado al preparar el candidato |
+|---|---|
+| 1 Inicio | Base aprobada preservada por diseño. Validación del candidato pendiente. |
+| 2 Diagnóstico | Instrumentación por capa implementada. Evidencia de ejecución pendiente. |
+| 3 Frontend | Regresión y comparación de producción configuradas. Resultado pendiente. |
+| 4 POS | Recorridos existentes conservados. CI pendiente. |
+| 5 PostgreSQL | Descubrimiento y comprobación de migraciones implementados. CI pendiente. |
+| 6 Exportaciones | Corte fijo, permisos, orden, importes y liberación implementados. Matriz de 100k pendiente de ejecución. |
+| 7 Carga | Escalas 1k a 100k con tres muestras configuradas. Resultados pendientes. |
+| 8 WCAG | 17 pruebas automáticas conservadas. Revisión manual pendiente según ACCESSIBILITY_534.md. |
+| 9 UX | Regresión de navegación existente. Verificación pendiente. |
+| 10 Compatibilidad | Nueve recorridos conservados. CI pendiente. |
+| 11 Estabilidad | Pruebas de aborto y desconexión configuradas. Resultado pendiente. |
+| 12 Integridad | Pruebas de permisos, idempotencia y conciliación configuradas. CI pendiente. |
+| 13 Aceptación | Dictamen de Dirección pendiente. |
+| 14 Entregables | Documentación actualizada para el candidato. Evidencias de CI pendientes. |
+| 15 Orden | Corrección de CI y exportación priorizadas. Revisión pendiente. |
+| 16 Restricciones | Sin despliegue ni fusión. Fase 6 sin iniciar. |
+
+La fase permanece abierta. Una corrida verde requiere revisar los artefactos y los criterios manuales antes del dictamen.

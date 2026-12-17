@@ -155,3 +155,7 @@ CI #315 pasó las 13 pruebas de interfaz Supabase con un trabajador para evitar 
 ### Verificación de autorización y recuperación CI #319
 
 CI #319 aprobó las matrices de roles/RLS y los 13 recorridos de UI Supabase. Nueve recorridos de compatibilidad cubrieron Chromium, Firefox y WebKit con cuentas ficticias independientes. La recuperación después de perder la respuesta de una venta consultó el comprobante con el actor original y comprobó un único ticket. Los flujos de escritura (caja, venta, compra, servicio y devolución/cancelación) aprobaron sin cambiar las políticas ni exponer costos al vendedor. Los 17 escaneos axe y pruebas de carga usaron datos ficticios. No se utilizaron datos comerciales reales ni service_role en el navegador. Evidencia: [CI #319](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49683181374).
+
+## Cortes de reportes del cuarto incremento
+
+La creación y lectura de cortes exige cuenta activa de propietario o administrador. Cada corte pertenece al usuario autenticado. Un administrador distinto no puede leerlo ni eliminarlo. La liberación permite eliminar el corte propio aunque la cuenta se haya desactivado. Las tablas privadas no tienen permisos directos para clientes. La selección de fuentes y filtros está fijada en el servidor. El vendedor conserva la denegación de exportaciones administrativas y de comprobantes administrativos.

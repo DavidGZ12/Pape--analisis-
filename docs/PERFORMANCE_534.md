@@ -125,3 +125,11 @@ Se compararon seis repeticiones por condición sobre builds de producción, fixt
 | Solicitudes del recorrido | 46 → 46 | 49 → 49 |
 
 El tiempo mediano de entrada inmediata por Enter fue 924.935 ms en la referencia y 310.130 ms en el candidato, con seis cobros pareados. La confirmación de venta fue 276.980 ms y 107.480 ms respectivamente. El total de chunks fue 2,135,145 → 2,155,729 bytes y las llamadas servidor→Supabase 519 → 450. No se afirma una mejora global: preparación fría, TTFB frío, LCP frío y tamaño de chunks no mejoraron todos a la vez. Artefacto: [comparación CI #319](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/49683181374/artifacts/16947004503). Exportación de 97,129 bytes: seis muestras referencia 169.3–197 ms total y candidato 167.7–210.9 ms. La memoria máxima por capa no está instrumentada.
+
+## Cuarto incremento — candidato
+
+La comparación de producción del CI usa como referencia el head aprobado 0b2f2607ff3de58851851811e44440280e0233bc. Se mantienen las condiciones del laboratorio y el resumen de medianas e intervalo intercuartílico. Los resultados del candidato se publican en el artefacto de CI.
+
+Para reportes se eligió materializar filas en tablas privadas dentro de un único INSERT SELECT y leer el corte inmutable en bloques de 500. La alternativa de cursor requiere mantener una conexión y transacción abiertas entre solicitudes HTTP. La agregación JSON original concentra el resultado en una respuesta. La paginación directa de las tablas permite cambios entre páginas. El corte agrega almacenamiento temporal y trabajo de escritura, con límites y caducidad. Las demás exportaciones analíticas conservan sus rutas existentes.
+
+El laboratorio registra memoria de contenedores PostgreSQL y PostgREST mediante cgroup y RSS del árbol de procesos Next.js y Chromium. El RSS sumado puede contar páginas compartidas más de una vez. Los valores ausentes se conservan como null. Los intervalos reales de muestreo se incluyen en el artefacto. Los picos observados son límites inferiores del pico real. La causa de los errores del RPC anterior se contrasta con la respuesta de PostgREST en cada escala grande. El dictamen depende de la corrida de CI.
