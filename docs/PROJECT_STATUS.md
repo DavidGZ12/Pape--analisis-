@@ -722,3 +722,7 @@ No se considera cerrada la Fase 5.3.4. Continúan documentadas las revisiones ma
 ## Fase 5.3.4 — cuarto incremento
 
 Base autorizada 0b2f2607ff3de58851851811e44440280e0233bc, CI #320. Se incorporó la migración aditiva 045 para cortes de reportes, lectura paginada y liberación por cuenta. El job database descubre todas las migraciones y conserva la verificación histórica de las tres iniciales. Se añadieron pruebas de permisos, recuperación, orden, conciliación y cancelación. El laboratorio incluye medición de memoria por capa y descargas hasta 100,000 filas. La revisión manual de accesibilidad sigue pendiente. Validación completa en CI y dictamen de Dirección pendientes. No se despliega ni se fusiona el PR.
+
+### Seguimiento CI #322
+
+La nueva exportación completó 100k filas en tres muestras y registró memoria de las cuatro capas. El RPC anterior devolvió SQLSTATE 57014 en 50k y 100k. Se corrigieron dos hallazgos de axe. El job de integración falló por una compra WebKit sin confirmación. Se añadió protección durante hidratación y diagnóstico de validación del formulario. Se requiere una nueva corrida completa. [CI #322](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50123300551).

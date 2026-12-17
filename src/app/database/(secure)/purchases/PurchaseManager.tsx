@@ -9,6 +9,7 @@ import { receiveMultiPurchaseAction } from "./actions";
 
 import type { WorkspaceCatalog } from "@/lib/supabase/workspace-catalog";
 import { ProductPicker } from "../catalog/ProductPicker";
+import { useHydrated } from "../catalog/useHydrated";
 type Supplier = { id: string; name: string };
 type Row = {
   product_id: string;
@@ -55,6 +56,7 @@ export function PurchaseManager({
   suppliers: Supplier[];
 }) {
   const router=useRouter();
+  const hydrated=useHydrated();
   const write=useWriteRecovery<null>({actor:actorId,operation:"rpc_receive_purchase_packages",action:receiveMultiPurchaseAction,onConfirmed:via=>{if(via==="receipt")router.refresh();}});
   const state=write.feedback;
   const pending=write.busy||Boolean(write.pending);
@@ -111,7 +113,7 @@ export function PurchaseManager({
       ) : (
         <section className="rounded-2xl border border-[#dfe6df] bg-white p-5 shadow-sm">
           <form onSubmit={event=>write.submit(event,null,{items:payload})} className="space-y-5">
-            <fieldset disabled={pending} className="space-y-5">
+            <fieldset disabled={pending||!hydrated} className="space-y-5">
             <input type="hidden" name="idempotency_key" defaultValue="" />
             <input type="hidden" name="items" value={payload} />
             <div className="grid gap-3 sm:grid-cols-2">

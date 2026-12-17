@@ -146,3 +146,7 @@ La evidencia automatizada previa y los escaneos axe del nuevo CI cubren parte de
 | 4.1.3 Estados | Pendiente | Escuchar confirmaciones, errores y operaciones pendientes. |
 
 Marcar aprobado, no aprobado, no aplicable con justificación o pendiente. Conservar capturas, grabaciones o notas de tecnología asistiva sin datos reales.
+
+### Resultado automatizado CI #322
+
+Los 17 recorridos axe aprobaron con exigencia de cero violaciones en ambos temas para las pantallas escaneadas. CI #321 había registrado selectores de rol sin nombre en usuarios y contraste en etiquetas de proveedores. Se añadieron nombres accesibles y se corrigió el color de fondo de edición. [Evidencia CI #322](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50123300551/artifacts/17150195594). La revisión humana de la tabla anterior continúa pendiente.

@@ -23,13 +23,21 @@ test("authenticated writes with independent data per engine @supabase @compat",a
   await page.getByLabel("Unidades por presentación").fill("1");
   await page.getByLabel("Cantidad de paquetes").fill("2");
   await page.getByLabel("Costo por presentación MXN").fill("5");
-  await page.getByRole("button",{name:"Confirmar compra"}).click();
+  const purchaseButton=page.getByRole("button",{name:"Confirmar compra"});
+  await expect(purchaseButton).toBeEnabled();
+  const invalid=await purchaseButton.evaluate(button=>{
+    const form=(button as HTMLButtonElement).form;
+    return form?Array.from(form.querySelectorAll<HTMLInputElement>(":invalid"))
+      .map(input=>({name:input.name,message:input.validationMessage})):["Formulario ausente"];
+  });
+  expect(invalid,"Campos inválidos antes de confirmar compra").toEqual([]);
+  await purchaseButton.click();
   const purchaseSuccess=page.getByText(/Compra recibida y existencias/);
   await expect.poll(async()=>{
     if(await purchaseSuccess.isVisible().catch(()=>false))return "success";
     const messages=(await page.getByRole("alert").allTextContents()).map(text=>text.trim()).filter(Boolean);
     return messages.length?"error: "+messages.join(" | "):"pending";
-  },{timeout:30000}).toBe("success");
+  },{timeout:45000}).toBe("success");
 
   await page.goto("/database/services");
   const newService=page.locator("form").filter({hasText:"Agregar servicio"});

@@ -95,3 +95,27 @@ Las exportaciones por capas devolvieron 200 para 1,000 y 10,000 filas, y 500/502
 La prueba obligatoria `export_final_534.mjs` exige HTTP 200, orden estricto e identificadores únicos, número de filas e importe exacto en 1,000, 10,000, 50,000 y 100,000 registros ficticios. Ejecuta dos descargas HTTP y una de navegador por escala. La respuesta del RPC materializado anterior es diagnóstica y se registra por separado. Comprueba interrupción antes de recibir datos, aborto durante lectura y desconexión del socket. Espera liberación de cortes y registra conexiones y estados. Una excepción falla el job. Los datos de medición se guardan en `lab534/export-final.json` como artefacto.
 
 El proceso requiere el Supabase local efímero del job. Los límites son 150,000 filas por corte, dos cortes por usuario y diez globales, con caducidad de 15 minutos. La limpieza se ejecuta al liberar y al crear un corte. Si un proceso termina abruptamente, los cortes vencidos se eliminan en la siguiente creación. Queda pendiente verificar el límite real y el diagnóstico en CI.
+
+### Evidencia CI #322
+
+[CI #322](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50123300551) · [Mediciones completas](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50123300551/artifacts/17150415253). El job de integración falló en una compra WebKit. La matriz de exportación terminó correctamente. Cada escala incluye dos solicitudes HTTP y una de Chromium. Las medianas mezclan ambos recorridos y son descriptivas.
+
+| Filas | Bytes CSV | TTFB mediana / RIQ ms | Total mediana / RIQ ms | RPC anterior |
+|---|---:|---:|---:|---|
+| 1000 | 199156 | 212.2 / 88.7 | 232.2 / 102.0 | Sin medición |
+| 10000 | 1990156 | 204.1 / 32.0 | 460.2 / 29.1 | Sin medición |
+| 50000 | 9950156 | 967.5 / 175.8 | 2177.6 / 183.9 | 500 |
+| 100000 | 19900156 | 2038.0 / 116.9 | 4046.9 / 241.2 | 500 |
+
+El RPC anterior devolvió HTTP 500 con SQLSTATE 57014 y mensaje de cancelación por statement timeout en 50k y 100k, cerca de 8 s. En CI #321 el mismo RPC completó 50k y falló a 100k. La evidencia identifica el timeout de la sentencia en esas corridas. No demuestra agotamiento de memoria ni explica por sí sola el origen de todos los 502 históricos.
+
+Memoria observada durante la descarga de navegador de 100k, en MiB. PostgreSQL y PostgREST se miden por cgroup o Docker, Next y Chromium mediante RSS de sus árboles. Los valores pueden incluir caché y páginas compartidas.
+
+| Capa | Inicial | Pico | Incremento | Después | Muestras |
+|---|---:|---:|---:|---:|---:|
+| postgresql | 1187.19 | 1356.06 | 168.87 | 1333.95 | 40 |
+| postgrest | 45.86 | 49.60 | 3.74 | 45.93 | 40 |
+| next | 209.47 | 210.09 | 0.61 | 209.55 | 40 |
+| browser | 1989.88 | 2087.40 | 97.53 | 2060.80 | 40 |
+
+Intervalo máximo observado en esta muestra 119.8 ms. La prueba verificó identificadores ordenados, importes y liberación de cortes después de abortar y desconectar.

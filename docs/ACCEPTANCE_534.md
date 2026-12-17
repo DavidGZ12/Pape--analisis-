@@ -134,3 +134,7 @@ La exportación materializada concurrente conservó 1,051 gastos ante inserción
 | 16 Restricciones | Sin despliegue ni fusión. Fase 6 sin iniciar. |
 
 La fase permanece abierta. Una corrida verde requiere revisar los artefactos y los criterios manuales antes del dictamen.
+
+### Revisión de evidencia CI #322
+
+Verificación y base de datos aprobadas. Exportaciones 1k, 10k, 50k y 100k conciliadas, cuatro capas medidas, cancelaciones verificadas. Pasaron 13 flujos Supabase y 17 recorridos axe. Ocho de nueve recorridos de compatibilidad aprobaron. El de compra WebKit quedó sin confirmación y mantiene pendiente la aceptación de regresión. Se protegió el formulario de compras hasta su hidratación y se añadió diagnóstico de campos inválidos. La causa concreta del fallo WebKit sigue sin confirmarse. Validación del nuevo candidato pendiente. WCAG manual y dictamen de Dirección pendientes.

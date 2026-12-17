@@ -133,3 +133,17 @@ La comparación de producción del CI usa como referencia el head aprobado 0b2f2
 Para reportes se eligió materializar filas en tablas privadas dentro de un único INSERT SELECT y leer el corte inmutable en bloques de 500. La alternativa de cursor requiere mantener una conexión y transacción abiertas entre solicitudes HTTP. La agregación JSON original concentra el resultado en una respuesta. La paginación directa de las tablas permite cambios entre páginas. El corte agrega almacenamiento temporal y trabajo de escritura, con límites y caducidad. Las demás exportaciones analíticas conservan sus rutas existentes.
 
 El laboratorio registra memoria de contenedores PostgreSQL y PostgREST mediante cgroup y RSS del árbol de procesos Next.js y Chromium. El RSS sumado puede contar páginas compartidas más de una vez. Los valores ausentes se conservan como null. Los intervalos reales de muestreo se incluyen en el artefacto. Los picos observados son límites inferiores del pico real. La causa de los errores del RPC anterior se contrasta con la respuesta de PostgREST en cada escala grande. El dictamen depende de la corrida de CI.
+
+### Comparación de producción CI #322
+
+[Artefacto](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50123300551/artifacts/17150085733). Seis muestras por condición. Valores en ms, mediana / rango intercuartílico. Referencia 0b2f260 y candidato e842fc1.
+
+| Métrica | Referencia | Candidato |
+|---|---:|---:|
+| Búsqueda inmediata | 434.5 / 0.8 | 409.7 / 62.2 |
+| Confirmación de venta | 106.3 / 44.4 | 98.5 / 6.2 |
+| Inicio frío | 392.962 / 171.007 | 470.263 / 9.382 |
+| Búsqueda fría | 397.109 / 78.061 | 358.105 / 4.788 |
+| Navegación fría | 184.802 / 7.564 | 184.184 / 5.795 |
+
+La búsqueda fría tuvo una mediana mayor en el candidato. Las muestras describen este laboratorio y no acreditan mejora general.
