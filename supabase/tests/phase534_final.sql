@@ -51,4 +51,21 @@ begin
  end if;
  perform public.rpc_release_report_export(run_id);
 end $$;
+-- A committed source change after capture must not alter the stored page.
+select public.rpc_create_report_export('inventory',null,null,null,null,'PENCIL-1')->>'id' as snapshot_id \gset
+select public.rpc_read_report_export(:'snapshot_id',0,1)::text as original_page \gset
+reset role;
+update public.products set name='Nombre modificado durante exportación'
+where id='30000000-0000-0000-0000-000000000001';
+set local role authenticated;
+select set_config('plb.test.original_page', :'original_page',true);
+select set_config('plb.test.snapshot_id', :'snapshot_id',true);
+do $$
+begin
+ if public.rpc_read_report_export(current_setting('plb.test.snapshot_id')::uuid,0,1)
+    <>current_setting('plb.test.original_page')::jsonb then
+   raise exception 'Source change altered captured page';
+ end if;
+ perform public.rpc_release_report_export(current_setting('plb.test.snapshot_id')::uuid);
+end $$;
 rollback;

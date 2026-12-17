@@ -44,11 +44,8 @@ for(const path of paths)test(`axe records accessibility findings in ${path} @sup
   }
   await mkdir("lab534",{recursive:true});
   await writeFile(`lab534/axe-${fileKey}.json`,JSON.stringify(scans,null,2));
-  const regressions=scans.flatMap(scan=>scan.violations)
-    .filter(rule=>["label","button-name","select-name","color-contrast"].includes(rule.id));
-  if(path==="catalog"||path==="sales"){
-    expect(regressions,"Nombres accesibles y contraste en POS y catálogo").toEqual([]);
-  }
+  const regressions=scans.flatMap(scan=>scan.violations.map(rule=>({theme:scan.theme,...rule})));
+  expect(regressions,"Violaciones axe en "+path).toEqual([]);
 });
 
 test("purchase and POS controls reflow and respect keyboard focus at narrow widths @supabase @axe",async({page})=>{

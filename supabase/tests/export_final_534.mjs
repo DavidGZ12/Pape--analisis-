@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {execFile,spawn} from "node:child_process";
 import {once} from "node:events";
 import {promisify} from "node:util";
-import {writeFile,mkdir} from "node:fs/promises";
+import {writeFile,mkdir,readFile} from "node:fs/promises";
 import {join} from "node:path";
 import http from "node:http";
 import {chromium} from "@playwright/test";
@@ -38,10 +38,31 @@ const containers=(await command("docker",["ps","--format","{{.Names}}"])).trim()
 const dbName=containers.find(n=>n.startsWith("supabase_db_"));
 const restName=containers.find(n=>n.startsWith("supabase_rest_"));
 assert(dbName&&restName,"No se identificaron contenedores Supabase.");
+// Read the host cgroup of the actual container PID. Minimal PostgREST images
+// do not necessarily contain cat, so docker exec is unsuitable for this probe.
+const cgroups=new Map();
+for(const name of [dbName,restName]){
+ try{
+   const pid=(await command("docker",["inspect","--format","{{.State.Pid}}",name])).trim();
+   assert(/^\d+$/.test(pid)&&Number(pid)>0);
+   const membership=await readFile("/proc/"+pid+"/cgroup","utf8");
+   const group=membership.split("\n").find(line=>line.startsWith("0::"))?.slice(3);
+   if(group&&group!=="/")cgroups.set(name,"/sys/fs/cgroup"+group+"/memory.current");
+ }catch{ /* docker stats is the fallback */ }
+}
 async function containerMemory(name){
  try{
-   const value=Number((await command("docker",["exec",name,"cat","/sys/fs/cgroup/memory.current"])).trim());
-   return Number.isFinite(value)&&value>0?value:null;
+   const path=cgroups.get(name);
+   if(path){
+     const value=Number((await readFile(path,"utf8")).trim());
+     if(Number.isFinite(value)&&value>0)return value;
+   }
+ }catch{ /* use Docker's host-side measurement */ }
+ try{
+   const raw=(await command("docker",["stats","--no-stream","--format","{{.MemUsage}}",name])).trim();
+   const m=raw.match(/^([\d.]+)\s*(B|KiB|MiB|GiB|kB|MB|GB)/);
+   if(!m)return null;
+   return Number(m[1])*({B:1,KiB:1024,MiB:1024**2,GiB:1024**3,kB:1000,MB:1000**2,GB:1000**3}[m[2]]);
  }catch{return null;}
 }
 async function sample(){
@@ -68,7 +89,9 @@ async function sample(){
 async function monitor(task){
  const baseline=await sample(), samples=[baseline];
  let active=true;
- const sampler=(async()=>{while(active){await sleep(400);if(active)samples.push(await sample());}})();
+ const sampler=(async()=>{
+   while(active){samples.push(await sample());if(active)await sleep(100);}
+ })();
  const start=performance.now();
  let result;
  try{result=await task();}finally{active=false;await sampler;}
@@ -76,8 +99,10 @@ async function monitor(task){
  const layers={};
  for(const layer of ["postgresql","postgrest","next","browser"]){
    const values=samples.map(s=>s[layer]).filter(v=>v!==null);
+   assert(baseline[layer]!==null&&after[layer]!==null&&values.length>1,
+     "Medición insuficiente de memoria: "+layer);
    const peak=values.length?Math.max(...values):null;
-   layers[layer]={baseline:baseline[layer],peak,delta:peak!==null&&baseline[layer]!==null?peak-baseline[layer]:null,after:after[layer],samples:values.length};
+   layers[layer]={baseline:baseline[layer],peak,delta:values.length>1&&peak!==null&&baseline[layer]!==null?peak-baseline[layer]:null,after:after[layer],samples:values.length};
  }
  return {result,layers,elapsedMs:performance.now()-start,sampleGapsMs:samples.slice(1).map((s,i)=>s.at-samples[i].at)};
 }
@@ -147,15 +172,21 @@ try{
    const record={count,samples:[],before:await resources()};
    // The old RPC is diagnostic only. Record its actual error, without credentials.
    if(count>=50000){
-     const start=performance.now();
-     const response=await fetch(api+"/rest/v1/rpc/rpc_report_export",{method:"POST",
-       headers:{apikey:key,Authorization:"Bearer "+signed.data.session.access_token,"Content-Type":"application/json"},
-       body:JSON.stringify({p_module:"sale-lines",p_from:day,p_to:day,p_method:"transfer"}),
-       signal:AbortSignal.timeout(120000)});
-     let error=null;
-     if(!response.ok){const body=await response.json().catch(()=>null);error=body?{code:body.code,message:body.message}:null;}
-     else await response.arrayBuffer();
-     record.materialized={status:response.status,error,ms:performance.now()-start};
+     record.materialized=await monitor(async()=>{
+       const start=performance.now();
+       try{
+         const response=await fetch(api+"/rest/v1/rpc/rpc_report_export",{method:"POST",
+           headers:{apikey:key,Authorization:"Bearer "+signed.data.session.access_token,"Content-Type":"application/json"},
+           body:JSON.stringify({p_module:"sale-lines",p_from:day,p_to:day,p_method:"transfer"}),
+           signal:AbortSignal.timeout(120000)});
+         let error=null;
+         if(!response.ok){const body=await response.json().catch(()=>null);error=body?{code:body.code,message:body.message}:null;}
+         else await response.arrayBuffer();
+         return {status:response.status,error,ms:performance.now()-start};
+       }catch(error){
+         return {status:null,error:{name:error.name},ms:performance.now()-start};
+       }
+     });
    }
    for(let repeat=0;repeat<3;repeat++){
      const measured=await monitor(async()=>{
@@ -185,7 +216,7 @@ try{
      await awaitReleased();
    }
    if(count===1000){
-     record.interruptions={};
+     record.interruptions={beforeMemory:await sample(),beforeResources:await resources()};
      record.interruptions.before=await page.evaluate(async path=>{
        const c=new AbortController();const p=fetch(path,{signal:c.signal}).then(()=>false,e=>e.name==="AbortError");
        setTimeout(()=>c.abort(),10);return await p;
@@ -204,6 +235,8 @@ try{
        });req.once("error",reject);
      });
      await awaitReleased();
+     record.interruptions.afterMemory=await sample();
+     record.interruptions.afterResources=await resources();
    }
    record.after=await resources();results.push(record);
    await mkdir("lab534",{recursive:true});
