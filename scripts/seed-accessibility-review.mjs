@@ -5,9 +5,10 @@ import { createClient } from "@supabase/supabase-js";
 const url = process.env.REVIEW_SUPABASE_URL;
 const anon = process.env.REVIEW_ANON_KEY;
 const service = process.env.REVIEW_SERVICE_ROLE_KEY;
-if (url !== "http://127.0.0.1:55321" || !anon || !service) {
+if (url !== "http://127.0.0.1:55321") {
   throw new Error("Solo se permite el Supabase local de revisión en 127.0.0.1:55321.");
 }
+if (!anon || !service) throw new Error("Faltan claves del Supabase local de revisión.");
 if (existsSync(".review-local/accounts.json") || existsSync(".env.local")) {
   throw new Error("Ya existen credenciales o configuración local. No se sobrescribieron.");
 }

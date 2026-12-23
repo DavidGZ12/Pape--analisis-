@@ -20,7 +20,7 @@ if (-not (Test-Path '.review-local/accounts.json') -and -not (Test-Path '.env.lo
   foreach ($line in $status) {
     if ($line -match '^([A-Z_]+)="?(.*?)"?$') { $values[$Matches[1]] = $Matches[2] }
   }
-  $env:REVIEW_SUPABASE_URL = $values['API_URL']
+  $env:REVIEW_SUPABASE_URL = 'http://127.0.0.1:55321'
   $env:REVIEW_ANON_KEY = $values['ANON_KEY']
   $env:REVIEW_SERVICE_ROLE_KEY = $values['SERVICE_ROLE_KEY']
   try {

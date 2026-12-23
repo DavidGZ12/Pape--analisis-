@@ -264,14 +264,29 @@ jobs:
       - name: Stop isolated Supabase stack
         if: always()
         run: supabase stop --no-backup
+
+  accessibility-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3.2.0
+        with:
+          version: 3.5.0
       - name: Verify local accessibility review setup
-        if: success()
         shell: bash
         run: |
           node scripts/prepare-accessibility-review.mjs
           supabase --workdir .review-local start --exclude studio,mailpit,edge-runtime,logflare,vector >/dev/null
           eval "$(supabase --workdir .review-local status --output env 2>/dev/null)"
-          export REVIEW_SUPABASE_URL="$API_URL" REVIEW_ANON_KEY="$ANON_KEY" REVIEW_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export REVIEW_SUPABASE_URL="http://127.0.0.1:55321" REVIEW_ANON_KEY="$ANON_KEY" REVIEW_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           node scripts/seed-accessibility-review.mjs
           node scripts/verify-accessibility-review.mjs
       - name: Stop accessibility review stack
