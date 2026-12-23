@@ -163,3 +163,10 @@ Verificación y base de datos aprobadas. Exportaciones 1k, 10k, 50k y 100k conci
 | 16 Restricciones | Vigente | PR en borrador, sin despliegue ni Fase 6 |
 
 La fase permanece abierta hasta el dictamen de Dirección y la revisión manual indicada.
+### Seguimiento final de limpieza
+
+La migración 046 programa la eliminación de cortes vencidos cada minuto mediante `pg_cron`. Cada ejecución elimina hasta dos cortes y sus filas asociadas. La función privada evita competir con la admisión de exportaciones y conserva los cortes vigentes.
+
+El job `database` comprueba permisos, eliminación y conservación de cortes activos. La integración Supabase comprueba que el programador elimina un corte vencido sin nuevas solicitudes de exportación. La evidencia de esta revisión depende de la nueva corrida de CI.
+
+La sección 8 mantiene la revisión humana WCAG pendiente. La sección 6 incorpora la limpieza periódica y la sección 11 incluye la prueba de expiración sin solicitudes posteriores. Las demás secciones conservan los resultados del cuarto incremento. El dictamen de Dirección sigue pendiente y la fase permanece abierta.

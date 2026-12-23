@@ -154,3 +154,16 @@ Los 17 recorridos axe aprobaron con exigencia de cero violaciones en ambos temas
 ### CI #323
 
 [Escaneos y evidencia visual](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50126064830/artifacts/17151330111). Los 17 recorridos automatizados aprobaron tras corregir nombres de selectores y contraste de etiquetas. La auditoría manual con lector real, zoom nativo y revisión interactiva completa permanece pendiente. Aplicar la tabla de validación anterior.
+# Seguimiento del incremento final
+
+Los 17 recorridos axe de CI #323 siguen siendo evidencia automatizada. La revisión humana completa continúa pendiente. No se ha realizado una sesión con lector de pantalla real en este incremento.
+
+| Criterio | Estado | Validación humana |
+|---|---|---|
+| Teclado, foco y modales | Pendiente | Recorrer cada módulo con Tab y Shift+Tab, abrir y cerrar modales y comprobar el retorno del foco. |
+| Etiquetas, errores y estados | Pendiente | Provocar errores y operaciones pendientes con NVDA y Firefox o VoiceOver y Safari. Registrar los anuncios. |
+| Contraste y objetivos | Pendiente | Medir texto, controles y foco en ambos temas. Comprobar objetivos de 24 × 24 CSS px y sus excepciones. |
+| Zoom y reflujo | Pendiente | Usar zoom nativo al 200% y ancho de 320 CSS px. Revisar tablas y formularios. |
+| Gráficas, tablas y movimiento | Pendiente | Verificar encabezados y alternativas textuales con lector. Activar movimiento reducido. |
+
+Registrar módulo, tema, navegador, fecha, responsable, resultado y evidencia en la tabla de revisión existente. La conformidad integral permanece pendiente hasta completar esas comprobaciones.

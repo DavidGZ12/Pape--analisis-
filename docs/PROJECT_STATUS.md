@@ -730,3 +730,6 @@ La nueva exportación completó 100k filas en tres muestras y registró memoria 
 ### Candidato técnico CI #323
 
 [CI #323](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/50126064830) aprobó los tres jobs para 601fe3db72f68a3f03f54cf3faa37c4aa5d3e501. Pasaron 13 recorridos Supabase, nueve de compatibilidad, 17 pruebas automatizadas de accesibilidad y exportaciones hasta 100k. Se conservaron 65 pruebas unitarias, incluidas seis nuevas de streaming. El formulario de compras espera hidratación y la prueba comprueba validez antes de confirmar. La revisión manual WCAG y el dictamen final de Dirección siguen pendientes. Este registro se incorpora en un commit documental.
+## Fase 5.3.4 — seguimiento final
+
+Se añadió la migración 046 para programar la limpieza de cortes caducados mediante Supabase Cron. Se incorporaron pruebas de permisos, eliminación de filas y ejecución programada sin nuevas exportaciones. La revisión humana de accesibilidad continúa pendiente según `ACCESSIBILITY_534.md`. El resultado de la nueva corrida de CI queda por confirmar. La fase sigue abierta y el PR permanece en borrador.

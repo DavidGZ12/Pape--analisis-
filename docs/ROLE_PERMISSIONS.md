@@ -159,3 +159,4 @@ CI #319 aprobó las matrices de roles/RLS y los 13 recorridos de UI Supabase. Nu
 ## Cortes de reportes del cuarto incremento
 
 La creación y lectura de cortes exige cuenta activa de propietario o administrador. Cada corte pertenece al usuario autenticado. Un administrador distinto no puede leerlo ni eliminarlo. La liberación permite eliminar el corte propio aunque la cuenta se haya desactivado. Las tablas privadas no tienen permisos directos para clientes. La selección de fuentes y filtros está fijada en el servidor. El vendedor conserva la denegación de exportaciones administrativas y de comprobantes administrativos.
+La migración 046 programa la limpieza desde PostgreSQL. La función de mantenimiento es privada y no concede ejecución a `anon` ni `authenticated`. La limpieza solo elimina cortes caducados y sus filas asociadas.
