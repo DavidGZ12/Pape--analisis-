@@ -3,7 +3,7 @@ begin;
 do $$
 declare expired uuid; active uuid; n integer;
 begin
- if not exists(select 1 from cron.job where jobname='plb-expired-report-exports' and active) then
+ if not exists(select 1 from cron.job j where j.jobname='plb-expired-report-exports' and j.active) then
    raise exception 'Cleanup schedule missing';
  end if;
  if has_function_privilege('authenticated','private.cleanup_expired_report_exports()','execute')
