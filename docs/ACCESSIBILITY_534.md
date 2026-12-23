@@ -167,3 +167,5 @@ Los 17 recorridos axe de CI #323 siguen siendo evidencia automatizada. La revisi
 | Gráficas, tablas y movimiento | Pendiente | Verificar encabezados y alternativas textuales con lector. Activar movimiento reducido. |
 
 Registrar módulo, tema, navegador, fecha, responsable, resultado y evidencia en la tabla de revisión existente. La conformidad integral permanece pendiente hasta completar esas comprobaciones.
+
+La limpieza de cortes se validó en [CI #326](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/51371393612). Este resultado no modifica los pendientes de revisión humana indicados en el protocolo.

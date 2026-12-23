@@ -170,3 +170,7 @@ La migración 046 programa la eliminación de cortes vencidos cada minuto median
 El job `database` comprueba permisos, eliminación y conservación de cortes activos. La integración Supabase comprueba que el programador elimina un corte vencido sin nuevas solicitudes de exportación. La evidencia de esta revisión depende de la nueva corrida de CI.
 
 La sección 8 mantiene la revisión humana WCAG pendiente. La sección 6 incorpora la limpieza periódica y la sección 11 incluye la prueba de expiración sin solicitudes posteriores. Las demás secciones conservan los resultados del cuarto incremento. El dictamen de Dirección sigue pendiente y la fase permanece abierta.
+
+### CI #326 — limpieza programada
+
+[CI #326](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/51371393612) aprobó verify, database y supabase-integration en `747322dd54d74171ccb79947a17518d0ac5c4bce`. La prueba de integración observó la eliminación programada sin otra exportación. La sección 8 sigue pendiente de revisión humana y la sección 13 espera dictamen de Dirección.

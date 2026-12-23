@@ -733,3 +733,7 @@ La nueva exportación completó 100k filas en tres muestras y registró memoria 
 ## Fase 5.3.4 — seguimiento final
 
 Se añadió la migración 046 para programar la limpieza de cortes caducados mediante Supabase Cron. Se incorporaron pruebas de permisos, eliminación de filas y ejecución programada sin nuevas exportaciones. La revisión humana de accesibilidad continúa pendiente según `ACCESSIBILITY_534.md`. El resultado de la nueva corrida de CI queda por confirmar. La fase sigue abierta y el PR permanece en borrador.
+
+### Validación de limpieza CI #326
+
+Los tres jobs de [CI #326](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/51371393612) aprobaron. La integración local de Supabase confirmó la ejecución del programador sin nuevas exportaciones. La revisión manual WCAG sigue pendiente. La fase permanece abierta.
