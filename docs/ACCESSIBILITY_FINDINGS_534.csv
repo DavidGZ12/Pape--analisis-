@@ -1,0 +1,6 @@
+fecha,responsable,head,ruta,rol,tema,navegador,tecnologia_asistiva,criterio_wcag,estado,hallazgo,pasos,evidencia,correccion,resultado_repeticion
+,,,/database/sales,owner,,,,2.1.1,pendiente,,,,,
+,,,/database/sales,owner,,,,2.4.7,pendiente,,,,,
+,,,/database/sales,owner,,,,4.1.3,pendiente,,,,,
+,,,/database/catalog,admin,,,,1.4.3,pendiente,,,,,
+,,,/database/reports,admin,,,,1.3.1,pendiente,,,,,

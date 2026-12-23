@@ -22,7 +22,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Run DEMO browser tests (Supabase UI runs in its isolated job)
+        run: npx playwright test --grep-invert @supabase
       - name: Audit dependencies
         run: npm audit --json > npm-audit.json
       - name: Upload lockfile and audit evidence
@@ -34,3 +35,263 @@ jobs:
             package-lock.json
             npm-audit.json
           if-no-files-found: warn
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: papeleria_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d papeleria_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/papeleria_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Enable PostgreSQL Cron in the isolated database
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_CONTAINER" bash -c 'apt-get update && apt-get install -y postgresql-17-cron'
+          docker exec "$PG_CONTAINER" psql -U postgres -d papeleria_test -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_cron'"
+          docker exec "$PG_CONTAINER" psql -U postgres -d papeleria_test -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET cron.database_name = 'papeleria_test'"
+          docker restart "$PG_CONTAINER"
+          for attempt in {1..60}; do
+            if pg_isready -h localhost -U postgres -d papeleria_test; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Prepare isolated Supabase auth fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
+      - name: Apply and verify every migration with historical cost checks
+        run: bash supabase/tests/apply_ci_migrations.sh
+      - name: Verify bootstrap, RLS and idempotency
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase532.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase5321.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase533_commercial.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase534_final.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/export_cleanup_534.sql
+      - name: Measure progressive PostgreSQL fixtures
+        run: |
+          for scale in 1000 10000 50000 100000; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v scale="$scale" -f supabase/tests/load_534.sql || exit $?
+          done
+      - name: Verify concurrent stock protection
+        run: bash supabase/tests/concurrency.sh
+
+  supabase-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_TELEMETRY_DISABLED: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3.2.0
+        with:
+          version: 3.5.0
+      - name: Start isolated local Supabase stack
+        run: |
+          python3 - <<'PY'
+          import os,re,socket
+          from pathlib import Path
+          sockets=[socket.socket() for _ in range(3)]
+          for connection in sockets:
+              connection.bind(("127.0.0.1",0))
+          api,db,shadow=[connection.getsockname()[1] for connection in sockets]
+          config=Path("supabase/config.toml")
+          value=config.read_text()
+          project="plb-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]
+          value=re.sub(r"^project_id = .*",f'project_id = "{project}"',value,flags=re.M)
+          value=value.replace("port = 54321",f"port = {api}").replace("port = 54322",f"port = {db}").replace("shadow_port = 54320",f"shadow_port = {shadow}")
+          config.write_text(value)
+          with open(os.environ["GITHUB_ENV"],"a") as env:
+              env.write(f"PLB_API_PORT={api}\n")
+          PY
+          supabase start --exclude studio,mailpit,edge-runtime,logflare,vector
+      - name: Export ephemeral local credentials to this job only
+        shell: bash
+        run: |
+          eval "$(supabase status --output env)"
+          echo "::add-mask::$JWT_SECRET"
+          TEST_URL="http://127.0.0.1:$PLB_API_PORT"
+          test -n "$TEST_URL"
+          {
+            echo "SUPABASE_TEST_URL=$TEST_URL"
+            echo "SUPABASE_TEST_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_TEST_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "SUPABASE_TEST_JWT_SECRET=$JWT_SECRET"
+            echo "SUPABASE_TEST_DB_URL=$DB_URL"
+          } >> "$GITHUB_ENV"
+      - name: Apply all repository migrations to local Supabase
+        run: supabase db reset --local
+      - name: Verify scheduled cleanup without further export requests
+        run: bash supabase/tests/export_schedule_534.sh
+      - name: Seed fictitious products and supplier
+        run: psql "$SUPABASE_TEST_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/local_seed.sql
+      - name: Create ephemeral browser owner credentials
+        shell: bash
+        run: |
+          E2E_EMAIL="plb-browser-owner@example.test"
+          E2E_PASSWORD="PLB-E2E-$(openssl rand -hex 24)!"
+          echo "::add-mask::$E2E_PASSWORD"
+          {
+            echo "PLB_E2E_OWNER_EMAIL=$E2E_EMAIL"
+            echo "PLB_E2E_OWNER_PASSWORD=$E2E_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Verify Auth, JWT, PostgREST, RLS, RPC and concurrency
+        run: npm run test:supabase
+      - name: Create ephemeral administrator and seller accounts for role checks
+        run: node supabase/tests/create_e2e_users.mjs
+      - name: Seed isolated catalog beyond API row limit
+        run: psql "$SUPABASE_TEST_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pos_large_catalog.sql
+      - name: Install Playwright browser for Supabase UI
+        id: browser_install
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Exercise authenticated Supabase UI
+        shell: bash
+        run: |
+          export NEXT_PUBLIC_SUPABASE_MODE=test
+          export NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_TEST_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_TEST_ANON_KEY"
+          export PLB_E2E_OWNER_EMAIL="$PLB_E2E_OWNER_EMAIL"
+          export PLB_E2E_OWNER_PASSWORD="$PLB_E2E_OWNER_PASSWORD"
+          npx playwright test --grep @supabase --grep-invert '@compat|@production|@axe' --workers=1 --output=test-results/supabase
+      - name: Exercise independent browser write scenarios
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_MODE: test
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_TEST_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.SUPABASE_TEST_ANON_KEY }}
+          PLB_BROWSER_MATRIX: "1"
+        run: npx playwright test --grep @compat --workers=1 --output=test-results/compat
+      - name: Scan operational and administrative accessibility
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_MODE: test
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_TEST_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.SUPABASE_TEST_ANON_KEY }}
+        run: npx playwright test --grep @axe --workers=2 --output=test-results/axe
+      - name: Compare production builds on the same isolated fixture
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        shell: bash
+        run: |
+          export NEXT_PUBLIC_SUPABASE_MODE=test
+          export NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_TEST_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_TEST_ANON_KEY"
+          export PLB_PRODUCTION_LAB=1
+          base=0b2f2607ff3de58851851811e44440280e0233bc
+          git fetch --depth=1 origin "$base"
+          git worktree add --detach "$RUNNER_TEMP/plb534-reference" "$base"
+          npm ci --prefix "$RUNNER_TEMP/plb534-reference"
+          mkdir -p lab534
+          for label in reference candidate; do
+            export PLB_LAB_LABEL="$label"
+            export PLB_APP_DIR="$GITHUB_WORKSPACE"
+            if [[ "$label" == reference ]]; then
+              export PLB_APP_DIR="$RUNNER_TEMP/plb534-reference"
+            fi
+            npm run build --prefix "$PLB_APP_DIR"
+            node supabase/tests/startup_534.mjs
+            du -sb "$PLB_APP_DIR/.next/static/chunks" | cut -f1 > "lab534/$label-chunk-bytes.txt"
+            npx playwright test --grep @production --workers=1 --output="test-results/production-$label" 2>&1 | tee "lab534/$label-server.log"
+            grep -c PLB534_SERVER_TO_SUPABASE "lab534/$label-server.log" > "lab534/$label-server-requests.txt"
+          done
+          rm lab534/*-server.log
+          node supabase/tests/summarize_534.mjs
+      - name: Run concurrent isolated mixed workload
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        run: |
+          node supabase/tests/stress_534.mjs
+          node supabase/tests/stress_sessions_534.mjs
+      - name: Measure isolated export resources and interruptions
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_MODE: test
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_TEST_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.SUPABASE_TEST_ANON_KEY }}
+        run: |
+          test -d .next/server || npm run build
+          node supabase/tests/export_final_534.mjs
+      - name: Preserve export measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase534-export-final
+          path: lab534/export-final.json
+          if-no-files-found: warn
+      - name: Preserve production performance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase534-production-comparison
+          path: |
+            lab534/*.json
+            lab534/*.txt
+          if-no-files-found: warn
+      - name: Measure standalone application bundle
+        shell: bash
+        env:
+          NEXT_PUBLIC_SUPABASE_MODE: test
+        run: |
+          npm run build
+          du -sb .next/static/chunks
+      - name: Preserve isolated visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase533-visual-evidence
+          path: |
+            test-results/**/*.png
+            test-results/**/*.pdf
+          if-no-files-found: warn
+      - name: Stop isolated Supabase stack
+        if: always()
+        run: supabase stop --no-backup
+
+  accessibility-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3.2.0
+        with:
+          version: 3.5.0
+      - name: Verify local accessibility review setup
+        shell: bash
+        run: |
+          node scripts/prepare-accessibility-review.mjs
+          supabase --workdir .review-local start --exclude studio,mailpit,edge-runtime,logflare,vector >/dev/null
+          eval "$(supabase --workdir .review-local status --output env 2>/dev/null)"
+          export REVIEW_SUPABASE_URL="http://127.0.0.1:55321" REVIEW_ANON_KEY="$ANON_KEY" REVIEW_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          node scripts/seed-accessibility-review.mjs
+          node scripts/verify-accessibility-review.mjs
+      - name: Stop accessibility review stack
+        if: always()
+        run: |
+          if [ -f .review-local/supabase/config.toml ]; then
+            supabase --workdir .review-local stop --no-backup
+          fi

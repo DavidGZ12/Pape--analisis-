@@ -1,0 +1,9 @@
+"use client";
+import { useRef } from "react";
+import { exportBackup, parseBackup, toCsv } from "@/lib/demo/backup";
+export function BackupActions({data,onRestore,onNotice}:{data:Record<string,unknown>;onRestore:(value:Record<string,unknown>)=>void;onNotice:(message:string)=>void}){
+ const ref=useRef<HTMLInputElement>(null);
+ function download(name:string,text:string,type:string){const blob=new Blob([text],{type});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);}
+ function restore(file?:File){if(!file)return;const reader=new FileReader();reader.onerror=()=>onNotice("No se pudo leer el respaldo.");reader.onload=()=>{try{const backup=parseBackup(String(reader.result));if(!confirm("Restaurar reemplazará los datos demo actuales. ¿Descargar una copia de seguridad y continuar?"))return;download("leon-bauer-respaldo-previo.json",exportBackup(data),"application/json");onRestore(backup.data);onNotice("Respaldo validado y restaurado en el navegador.")}catch(e){onNotice(e instanceof Error?e.message:"No se pudo restaurar el respaldo.")}};reader.readAsText(file)}
+ return <div className="flex flex-wrap gap-2"><button onClick={()=>download("leon-bauer-demo.json",exportBackup(data),"application/json")} className="rounded-lg border px-3 py-2 text-sm">Exportar respaldo JSON</button><button onClick={()=>download("leon-bauer-productos.csv",toCsv(Array.isArray(data.products)?data.products as Record<string,unknown>[]:[]),"text/csv;charset=utf-8")} className="rounded-lg border px-3 py-2 text-sm">Exportar productos CSV</button><button onClick={()=>ref.current?.click()} className="rounded-lg border px-3 py-2 text-sm">Restaurar respaldo JSON</button><input ref={ref} type="file" accept="application/json,.json" className="hidden" onChange={e=>restore(e.target.files?.[0])}/></div>;
+}
