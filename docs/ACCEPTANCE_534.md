@@ -1,5 +1,11 @@
 # Matriz de aceptación de Fase 5.3.4
 
+## Referencia técnica vigente
+
+El head técnico aprobado es `f348d21976883e393c2b7dd8e4ec276503db3e77`, con los tres jobs de [CI #327](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/51386891484) aprobados. Los resultados siguientes conservan el historial de cada incremento.
+
+La matriz de 16 secciones mantiene la sección 8 pendiente de revisión humana y la sección 13 pendiente de dictamen. La preparación de esa revisión está descrita en [ACCESSIBILITY_REVIEW_534.md](ACCESSIBILITY_REVIEW_534.md). Todavía no procede solicitar el cierre formal.
+
 ## Tercer incremento
 
 La matriz usa la numeración de la autorización de 16 secciones. **La fase sigue abierta.** CI #294 es la referencia aprobada. Las ejecuciones posteriores y sus veredictos corresponden al head indicado en el PR.

@@ -1,5 +1,9 @@
 # Estado del proyecto
 
+## Referencia vigente para preparar el cierre 5.3.4
+
+El head técnico aprobado es `f348d21976883e393c2b7dd8e4ec276503db3e77` con [CI #327](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/51386891484). Se prepararon scripts y una guía para revisar accesibilidad con cuentas ficticias. La ejecución del entorno Supabase local requiere Docker. La revisión humana, sus evidencias y el dictamen formal siguen pendientes. El PR #1 continúa en borrador.
+
 **Actualización:** 2026-12-03  
 **Etapa:** Fase 3.1 — primera versión funcional de demostración y validación de CI.  
 **Repositorio exclusivo:** https://github.com/DavidGZ12/Pape--analisis-

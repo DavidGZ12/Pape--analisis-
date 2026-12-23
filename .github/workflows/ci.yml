@@ -264,3 +264,19 @@ jobs:
       - name: Stop isolated Supabase stack
         if: always()
         run: supabase stop --no-backup
+      - name: Verify local accessibility review setup
+        if: success()
+        shell: bash
+        run: |
+          node scripts/prepare-accessibility-review.mjs
+          supabase --workdir .review-local start --exclude studio,mailpit,edge-runtime,logflare,vector >/dev/null
+          eval "$(supabase --workdir .review-local status --output env 2>/dev/null)"
+          export REVIEW_SUPABASE_URL="$API_URL" REVIEW_ANON_KEY="$ANON_KEY" REVIEW_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          node scripts/seed-accessibility-review.mjs
+          node scripts/verify-accessibility-review.mjs
+      - name: Stop accessibility review stack
+        if: always()
+        run: |
+          if [ -f .review-local/supabase/config.toml ]; then
+            supabase --workdir .review-local stop --no-backup
+          fi

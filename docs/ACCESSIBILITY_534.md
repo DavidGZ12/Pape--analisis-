@@ -1,5 +1,7 @@
 # Accesibilidad 5.3.4
 
+La referencia técnica vigente es [CI #327](https://github.com/DavidGZ12/Pape--analisis-/actions/runs/51386891484), head `f348d21976883e393c2b7dd8e4ec276503db3e77`. La revisión humana continúa pendiente. La guía de arranque, rutas y registro está en [ACCESSIBILITY_REVIEW_534.md](ACCESSIBILITY_REVIEW_534.md).
+
 ## Cambios y protocolo
 
 - El workspace ofrece un enlace de salto visible al enfocar y un destino de contenido principal. El foco de teclado tiene indicador visible en tema claro y oscuro.
